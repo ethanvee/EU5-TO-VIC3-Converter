@@ -33,7 +33,7 @@ func (c *converter) buildBuildings() {
 	}
 	// EU5 control decides the Government Administrations (taxation capacity)
 	admin := c.adminFromControl()
-	reused, noOwner, noTech := 0, 0, 0
+	reused, noOwner, noTech, droppedMil := 0, 0, 0, 0
 	hasAdmin := map[string]bool{}
 	for _, vb := range c.g.Buildings {
 		o := mainOwner[vb.State]
@@ -43,6 +43,12 @@ func (c *converter) buildBuildings() {
 			continue
 		}
 		if admin != nil && btype == "building_government_administration" {
+			continue
+		}
+		// the armies come from EU5 (military.go) and bring their own barracks;
+		// the 1836 ones would stand empty in somebody else's country
+		if len(c.s.Subunits) > 0 && militaryBuilding[btype] {
+			droppedMil++
 			continue
 		}
 		if cc == nil || (cc.Type == "decentralized" && !strings.HasPrefix(btype, "building_subsistence")) {
@@ -154,7 +160,7 @@ func (c *converter) buildBuildings() {
 		c.w.Buildings[cc.Capital][tag] = append(c.w.Buildings[cc.Capital][tag], &buildingOut{n})
 		added++
 	}
-	c.logf("Buildings: re-used %d vanilla buildings, dropped %d (no suitable owner) and %d (owner lacks the technology), added %d government administrations and %d ports.", reused, noOwner, noTech, added, ports)
+	c.logf("Buildings: re-used %d vanilla buildings, dropped %d (no suitable owner), %d (owner lacks the technology) and %d 1836 barracks and naval bases (the armies come from EU5), added %d government administrations and %d ports.", reused, noOwner, noTech, droppedMil, added, ports)
 }
 
 // anyTech: buildings are unlocked by any one of their technologies.
@@ -252,3 +258,6 @@ func (c *converter) ensurePorts() int {
 	}
 	return added
 }
+
+// militaryBuilding are the buildings armies and fleets live in.
+var militaryBuilding = map[string]bool{"building_barrack": true, "building_conscription_center": true, "building_naval_base": true}

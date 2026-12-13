@@ -18,7 +18,7 @@ import (
 // 25,000 people per point; fitArableToJobs (after them) checks every state
 // again: arable land = the levels of the buildings that use arable land + one
 // subsistence level for every 5,000 working adults without a building job,
-// plus 10 % so the farms aren't full to the last man.
+// plus 20 % so the farms aren't full to the last man.
 
 const (
 	subsistenceWorkers = 5000
@@ -59,12 +59,15 @@ func (c *converter) fitArableToJobs() {
 				if arableOK[t] {
 					agri += n
 				}
-				jobs += float64(n) * c.jobsPerLevel(t)
+				if militaryBuilding[t] {
+					continue // soldiers aren't counted here: a barracks level is a battalion, not 5,000 jobs
+				}
+				jobs += float64(n) * c.tech.BuildingJobs[t]
 			}
 		}
 		workers := float64(pop) * workingAdultRatio
 		jobless := math.Max(0, workers-jobs)
-		need := agri + int(math.Ceil(jobless*1.1/subsistenceWorkers))
+		need := agri + int(math.Ceil(jobless*1.2/subsistenceWorkers))
 		have := s.Node.Int("arable_land", 0)
 		if v, ok := c.w.Arable[st]; ok {
 			have = v
@@ -77,6 +80,6 @@ func (c *converter) fitArableToJobs() {
 		}
 	}
 	if raised > 0 {
-		c.logf("Food: %d more states get extra arable land (+%d) so that everyone without a building job has a subsistence farm to work (farm levels + one level per 5,000 jobless workers + 10%%).", raised, extra)
+		c.logf("Food: %d more states get extra arable land (+%d) so that everyone without a building job has a subsistence farm to work (farm levels + one level per 5,000 jobless workers + 20%%).", raised, extra)
 	}
 }
