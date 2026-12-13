@@ -86,7 +86,10 @@ type RegionState struct {
 }
 
 // Pact is a diplomatic pact.
-type Pact struct{ First, Second, Type string }
+type Pact struct {
+	First, Second, Type string
+	Months              int // truces: months left
+}
 
 // World is the converted world.
 type World struct {
@@ -110,9 +113,15 @@ type World struct {
 	Arable map[string]int
 	// RoadInfra is the infrastructure EU5 roads give (state -> owner -> points).
 	RoadInfra map[string]map[string]int
-	Game      *v3.Game
-	Save      *eu5.Save
-	Names     map[string]string
+	// Formations are the armies and fleets converted from EU5 (tag -> formations).
+	Formations map[string][]Formation
+	// Characters are the converted rulers, heirs and commanders (tag -> characters).
+	Characters map[string][]*CharacterOut
+	// CharacterNames is the text of the name keys the characters use.
+	CharacterNames map[string]string
+	Game           *v3.Game
+	Save           *eu5.Save
+	Names          map[string]string
 }
 
 type converter struct {
@@ -181,7 +190,9 @@ func Convert(s *eu5.Save, g *v3.Game, pm *mapping.ProvinceMapping, names map[str
 	c.raiseArableLand()
 	c.buildHomelandsAndClaims()
 	c.buildDiplomacy()
+	c.buildRivalsAndTruces()
 	c.buildBuildings()
+	c.buildCharacters()
 	c.finalChecks()
 	return c.w, nil
 }

@@ -126,6 +126,7 @@ func (c *converter) buildBuildings() {
 	}
 	ports := c.ensurePorts()
 	c.buildRoads()
+	c.buildForces()
 	added := 0
 	adminReq := c.tech.BuildingReq["building_government_administration"]
 	for _, tag := range c.w.Order {

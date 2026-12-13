@@ -282,3 +282,28 @@ func (g *Game) loadRegions() {
 
 // InRegion tells whether a state lies in the named region (state, strategic or geographic region).
 func (g *Game) InRegion(state, region string) bool { return g.Regions[region][state] }
+
+// VanillaForces counts the battalions and ships of the 1836 history
+// (common/history/military_formations), a block without a count being one.
+func (g *Game) VanillaForces() (battalions, ships int) {
+	var walk func(n *pdx.Node)
+	walk = func(n *pdx.Node) {
+		for _, ch := range n.Children {
+			if !ch.IsBlock {
+				continue
+			}
+			switch ch.Key {
+			case "combat_unit":
+				battalions += ch.Int("count", 1)
+			case "ship", "create_ship":
+				ships += ch.Int("count", 1)
+			default:
+				walk(ch)
+			}
+		}
+	}
+	eachFile(filepath.Join(g.Dir, "common", "history", "military_formations"), func(f string, ns []*pdx.Node) {
+		walk(&pdx.Node{IsBlock: true, Children: ns})
+	})
+	return
+}

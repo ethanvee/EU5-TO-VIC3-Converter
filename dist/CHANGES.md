@@ -2,6 +2,13 @@
 
 Versioning: **V1.0** is the rebuilt first version. Every update adds 0.01 (V1.01, V1.02, …).
 
+## V1.16 (2026-12-13): armies, fleets, rulers and commanders from EU5
+Compared with the official ParadoxGameConverters EU5ToVic3 converter (github.com/ParadoxGameConverters/EU5ToVic3) and took over what it does better.
+* **Armies and fleets (new).** Until now every country started Victoria 3 without a single battalion or ship: the 1836 armies were removed with the rest of the vanilla history, and nothing replaced them. Now every EU5 regiment and ship counts. They are scaled so the world has as many battalions and ships as vanilla 1836. A regiment serves in the state where it was raised, or at the capital if that land was lost, and a levy becomes a conscript. Each unit becomes the best Victoria 3 type its owner has the technology for: line or skirmish infantry, hussars, cuirassiers, artillery, frigates, ships of the line. Units the army law has no barracks room for move to the nearest other state. Countries get one army per strategic region and a fleet at their nearest port. The report has a `military` line per country.
+* **Rulers, heirs and commanders (new).** Each converted country's EU5 ruler, heir and active generals, admirals and explorers become Victoria 3 characters, keeping their EU5 name, dynasty, sex, culture, religion and age. Birth dates move forward as many years as Victoria 3 starts after the save, so everyone is as old as they were in EU5. A married ruler stays married. EU5 traits give a personality and conditions (a sickly ruler stays sickly). Adm/dip/mil give a skill trait, and a commander's mil gives their rank. A ruler shared by a personal union rules only the bigger country.
+* **Rivalries and truces (new).** EU5 rivalries become Victoria 3 rivalries, and running truces keep their remaining months.
+* The unit table (`unit_map.txt`) and trait rules (`character_traits.txt`) are taken from the official converter (MIT licence).
+
 ## V1.15 (2026-12-13): culture modifiers Victoria 3 expects
 From the third playtest (V1.13 mod, 1813 save, about 25 minutes of play):
 * **6,212 "Missing expected culture static modifier" errors.** For every culture, Victoria 3 looks for four more modifiers than the standard-of-living ones: cultural acceptance positive/negative and fervor target positive/negative. The 1,553 new EU5 cultures lacked them. The mod now writes them, as vanilla does for its own cultures. This was the bulk of the error log (6,212 of about 7,000 lines).

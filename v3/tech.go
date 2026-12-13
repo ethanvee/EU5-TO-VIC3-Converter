@@ -24,7 +24,9 @@ type TechData struct {
 	PMReq            map[string][]string
 	ReligionHeritage map[string]string
 	Laws             map[string]*LawDef
-	Techs            map[string]bool // every technology that exists
+	Techs            map[string]bool     // every technology that exists
+	UnitReq          map[string][]string // combat unit and ship types -> unlocking_technologies
+	CharacterTraits  map[string]bool
 }
 
 // LawDef is what decides whether a law can be set at game start.
@@ -39,6 +41,8 @@ type LawDef struct {
 	// education access the law gives: flat, and per level of its institution
 	// (state_education_access_wealth_add is counted at a wealth of 10)
 	EduFlat, EduPerLevel float64
+	// most barracks and conscription center levels per state the law allows (0 = no limit from this law)
+	BarrackCap, ConscriptCap int
 }
 
 // HasAll reports whether every tech in req is in set.
@@ -66,7 +70,23 @@ func (g *Game) LoadTech() *TechData {
 	common := filepath.Join(g.Dir, "common")
 	t := &TechData{TierTechs: map[int]map[string]bool{}, LawGroup: map[string]string{}, LawReq: map[string][]string{},
 		BuildingReq: map[string][]string{}, BuildingGroup: map[string]string{}, BuildingJobs: map[string]float64{}, BuildingCoastal: map[string]bool{}, TaxCapacityTechs: map[string]float64{}, PMTaxCapacity: map[string]float64{}, PMGs: map[string][]string{}, BuildingPMGs: map[string][]string{}, PMReq: map[string][]string{}, ReligionHeritage: map[string]string{},
-		Laws: map[string]*LawDef{}, Techs: map[string]bool{}}
+		Laws: map[string]*LawDef{}, Techs: map[string]bool{}, UnitReq: map[string][]string{}, CharacterTraits: map[string]bool{}}
+	for _, dir := range []string{"combat_unit_types", "ship_types"} {
+		eachFile(filepath.Join(common, dir), func(f string, ns []*pdx.Node) {
+			for _, n := range ns {
+				if n.IsBlock {
+					t.UnitReq[n.Key] = n.ListOf("unlocking_technologies")
+				}
+			}
+		})
+	}
+	eachFile(filepath.Join(common, "character_traits"), func(f string, ns []*pdx.Node) {
+		for _, n := range ns {
+			if n.IsBlock {
+				t.CharacterTraits[n.Key] = true
+			}
+		}
+	})
 	eraTechs := map[string][]string{}
 	eachFile(filepath.Join(common, "technology", "technologies"), func(f string, ns []*pdx.Node) {
 		for _, n := range ns {
@@ -125,7 +145,9 @@ func (g *Game) LoadTech() *TechData {
 					RequiresLawOr: n.ListOf("requires_law_or"), Disallowing: n.ListOf("disallowing_laws"), Institution: n.Str("institution", ""),
 					EduFlat: n.Get("modifier").Float("state_education_access_add", 0),
 					EduPerLevel: n.Get("institution_modifier").Float("state_education_access_add", 0) +
-						10*n.Get("institution_modifier").Float("state_education_access_wealth_add", 0)}
+						10*n.Get("institution_modifier").Float("state_education_access_wealth_add", 0),
+					BarrackCap:   n.Get("modifier").Int("state_building_barrack_max_level_add", 0),
+					ConscriptCap: n.Get("modifier").Int("state_building_conscription_center_max_level_add", 0)}
 			}
 		}
 	})

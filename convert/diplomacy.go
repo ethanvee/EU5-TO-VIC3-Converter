@@ -106,7 +106,7 @@ func (c *converter) buildDiplomacy() {
 		}
 		switch t {
 		case "alliance", "defensive_pact", "guarantee_independence", "military_access", "power_bloc", "crown_land":
-			c.w.Pacts = append(c.w.Pacts, Pact{a, b, "friendship"})
+			c.w.Pacts = append(c.w.Pacts, Pact{First: a, Second: b, Type: "friendship"})
 			continue
 		case "embargo":
 			continue
@@ -114,11 +114,11 @@ func (c *converter) buildDiplomacy() {
 		t = validSubjectType(t, c.w.Countries[a], c.w.Countries[b])
 		if t == "" {
 			// Victoria 3 has no subject relation between these two (e.g. a decentralized nation)
-			c.w.Pacts = append(c.w.Pacts, Pact{a, b, "friendship"})
+			c.w.Pacts = append(c.w.Pacts, Pact{First: a, Second: b, Type: "friendship"})
 			nSkip++
 			continue
 		}
-		c.w.Pacts = append(c.w.Pacts, Pact{a, b, t})
+		c.w.Pacts = append(c.w.Pacts, Pact{First: a, Second: b, Type: t})
 		nSub++
 	}
 	for _, r := range c.s.Alliances {
@@ -127,9 +127,9 @@ func (c *converter) buildDiplomacy() {
 			continue
 		}
 		if c.techsOf(c.w.Countries[a])["international_relations"] && c.techsOf(c.w.Countries[b])["international_relations"] {
-			c.w.Pacts = append(c.w.Pacts, Pact{a, b, "alliance"})
+			c.w.Pacts = append(c.w.Pacts, Pact{First: a, Second: b, Type: "alliance"})
 		} else {
-			c.w.Pacts = append(c.w.Pacts, Pact{a, b, "friendship"})
+			c.w.Pacts = append(c.w.Pacts, Pact{First: a, Second: b, Type: "friendship"})
 		}
 		nAll++
 	}

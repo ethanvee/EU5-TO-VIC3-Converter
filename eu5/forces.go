@@ -1,0 +1,189 @@
+package eu5
+
+import (
+	"regexp"
+	"strconv"
+	"strings"
+
+	"eu5tovic3/pdx"
+)
+
+// Subunit is one EU5 regiment or ship (subunit_manager).
+type Subunit struct {
+	Owner int64
+	Home  int // location the regiment was raised in (0 = unknown)
+	Type  string
+	Levy  bool
+}
+
+// Character is an EU5 character (character_db) who is still alive.
+type Character struct {
+	ID        int64
+	FirstName string // localisation key, e.g. name_magnus, or name_paul.name_alvin
+	Country   int64
+	Culture   int
+	Religion  int
+	Dynasty   int64
+	Birth     string
+	Adm, Dip  float64
+	Mil       float64
+	Female    bool
+	Traits    []string
+	Role      string // general, admiral or explorer (an office held today), or ""
+}
+
+// Truce is a truce between two countries and the day it ends.
+type Truce struct {
+	A, B int64
+	End  string
+}
+
+// readForces reads the EU5 armies and fleets (same fields as the
+// ParadoxGameConverters EU5ToVic3 SubunitManager).
+func (s *Save) readForces(b []byte, idx map[string]pdx.Span) {
+	sp, ok := idx["subunit_manager"]
+	if !ok {
+		return
+	}
+	dsp, ok := pdx.FindChildSpan(b, sp, "database")
+	if !ok {
+		return
+	}
+	pdx.ForEachEntry(b, dsp, func(k string, n *pdx.Node) {
+		u := Subunit{Owner: atoi64(n.Str("owner", "0")), Home: n.Int("home", 0), Type: strings.Trim(n.Str("type", ""), "\"")}
+		u.Levy = n.Get("levies") != nil
+		if u.Type == "" || n.Get("owner") == nil {
+			return
+		}
+		s.Subunits = append(s.Subunits, u)
+	})
+}
+
+// readCharacters reads living characters and dynasty names (character_db,
+// dynasty_manager), as the ParadoxGameConverters EU5ToVic3 CharacterManager does.
+func (s *Save) readCharacters(b []byte, idx map[string]pdx.Span) {
+	if sp, ok := idx["dynasty_manager"]; ok {
+		if dsp, ok := pdx.FindChildSpan(b, sp, "database"); ok {
+			pdx.ForEachEntry(b, dsp, func(k string, n *pdx.Node) {
+				name := strings.Trim(n.Str("name", ""), "\"")
+				if name == "" {
+					name = strings.Trim(n.Str("key", ""), "\"")
+				}
+				if name != "" {
+					s.Dynasties[atoi64(k)] = name
+				}
+			})
+		}
+	}
+	sp, ok := idx["character_db"]
+	if !ok {
+		return
+	}
+	dsp, ok := pdx.FindChildSpan(b, sp, "database")
+	if !ok {
+		return
+	}
+	pdx.ForEachEntry(b, dsp, func(k string, n *pdx.Node) {
+		if n.Get("death_data") != nil {
+			return
+		}
+		ch := &Character{ID: atoi64(k), Country: atoi64(n.Str("country", "-1")), Culture: n.Int("culture", -1),
+			Religion: n.Int("religion", -1), Dynasty: atoi64(n.Str("dynasty", "0")), Birth: strings.Trim(n.Str("birth_date", ""), "\""),
+			Adm: n.Float("adm", 0), Dip: n.Float("dip", 0), Mil: n.Float("mil", 0), Female: n.Str("female", "no") == "yes"}
+		if fn := n.Get("first_name"); fn != nil {
+			if fn.IsBlock {
+				ch.FirstName = strings.Trim(fn.Str("name", ""), "\"")
+			} else {
+				ch.FirstName = strings.Trim(fn.Value, "\"")
+			}
+		}
+		for _, t := range n.Get("traits").Kids() {
+			if t.Key == "" && t.Value != "" {
+				ch.Traits = append(ch.Traits, strings.Trim(t.Value, "\""))
+			} else if t.Key != "" {
+				ch.Traits = append(ch.Traits, t.Key)
+			}
+		}
+		// roles={ { type=ADMIRAL start=... end=... } { type=GENERAL start=... } }: only a role without an end is held today
+		for _, r := range n.Get("roles").Kids() {
+			if !r.IsBlock || r.Get("end") != nil {
+				continue
+			}
+			switch strings.ToUpper(strings.Trim(r.Str("type", ""), "\"")) {
+			case "GENERAL":
+				ch.Role = "general"
+			case "ADMIRAL":
+				if ch.Role != "general" {
+					ch.Role = "admiral"
+				}
+			case "EXPLORER":
+				if ch.Role == "" {
+					ch.Role = "explorer"
+				}
+			}
+		}
+		s.Characters[ch.ID] = ch
+	})
+}
+
+// readCountryDiplomacy reads one country's entry of diplomacy_manager:
+// rivals_2 = { list = { { country = X } } } and relations = { X = { truce = ... } }.
+func (s *Save) readCountryDiplomacy(id int64, n *pdx.Node) {
+	for _, r := range n.Get("rivals_2").Get("list").Kids() {
+		if r.IsBlock {
+			if t := atoi64(r.Str("country", "0")); t != 0 {
+				s.Rivals = append(s.Rivals, [2]int64{id, t})
+			}
+		}
+	}
+	for _, rel := range n.Get("relations").Kids() {
+		t, err := strconv.ParseInt(rel.Key, 10, 64)
+		if err != nil || !rel.IsBlock {
+			continue
+		}
+		tr := rel.Get("truce")
+		if tr == nil {
+			continue
+		}
+		end := ""
+		if !tr.IsBlock && dateRe.MatchString(strings.Trim(tr.Value, "\"")) {
+			end = strings.Trim(tr.Value, "\"")
+		} else if lw := strings.Trim(rel.Str("last_war", ""), "\""); lw != "" {
+			// EU5 defines: TRUCE_YEARS = 5 and SCALED_TRUCE_YEARS = 10 at 100 % war score
+			ws := rel.Float("war_score", 0)
+			if ws < 0 {
+				ws = -ws
+			}
+			end = addMonths(lw, 60+int(120*ws/100+0.5))
+		}
+		if end != "" {
+			s.Truces = append(s.Truces, Truce{A: id, B: t, End: end})
+		}
+	}
+}
+
+var dateRe = regexp.MustCompile(`^-?\d+\.\d+\.\d+$`)
+
+// ParseDate splits y.m.d (missing parts are 1).
+func ParseDate(d string) (y, m, day int) {
+	p := strings.Split(strings.Trim(d, "\""), ".")
+	y, m, day = 0, 1, 1
+	if len(p) > 0 {
+		y, _ = strconv.Atoi(p[0])
+	}
+	if len(p) > 1 {
+		m, _ = strconv.Atoi(p[1])
+	}
+	if len(p) > 2 {
+		day, _ = strconv.Atoi(p[2])
+	}
+	return
+}
+
+func addMonths(d string, months int) string {
+	y, m, day := ParseDate(d)
+	m += months
+	y += (m - 1) / 12
+	m = (m-1)%12 + 1
+	return strconv.Itoa(y) + "." + strconv.Itoa(m) + "." + strconv.Itoa(day)
+}

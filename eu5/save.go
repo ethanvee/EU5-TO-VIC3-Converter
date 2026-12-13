@@ -76,6 +76,8 @@ type Country struct {
 	Values          map[string]int // societal values, -100..100
 	ScorePlace      int
 	AdvanceList     []string // researched advances
+	// government: the ruler, heir and consort (character ids, 0 = none)
+	Ruler, Heir, Consort int64
 }
 
 // objects reads { { date=... object=x } ... } lists (reforms, privileges).
@@ -150,6 +152,12 @@ type Save struct {
 	// TaxKey is the location field the tax base was read from ("" = none found).
 	TaxKey string
 	Roads  []Road
+	// armies, fleets and people
+	Subunits   []Subunit
+	Characters map[int64]*Character
+	Dynasties  map[int64]string
+	Rivals     [][2]int64
+	Truces     []Truce
 	// RoadInfo says what was found of the road network (for the log).
 	RoadInfo string
 	// Player is the EU5 id of the country the player played (-1 = none, e.g. observer).
@@ -178,7 +186,7 @@ func Load(b []byte, logf func(string, ...any)) (*Save, error) {
 	idx := pdx.IndexTopLevel(b)
 	s := &Save{
 		Locations: map[int]*Location{}, LocByName: map[string]*Location{},
-		Pops: map[int64]*Pop{}, Countries: map[int64]*Country{},
+		Pops: map[int64]*Pop{}, Countries: map[int64]*Country{}, Characters: map[int64]*Character{}, Dynasties: map[int64]string{},
 		Cultures: map[int]*Culture{}, Religions: map[int]*Religion{},
 	}
 	metaSp, ok := idx["metadata"]
@@ -350,6 +358,7 @@ func Load(b []byte, logf func(string, ...any)) (*Save, error) {
 				}
 				if g := n.Get("government"); g != nil {
 					c.Government = g.Str("type", "")
+					c.Ruler, c.Heir, c.Consort = atoi64(g.Str("ruler", "0")), atoi64(g.Str("heir", "0")), atoi64(g.Str("consort", "0"))
 					if il := g.Get("implemented_laws"); il != nil {
 						for _, law := range il.Children {
 							// law = { law = X ... } or law = { object = X }
@@ -393,6 +402,10 @@ func Load(b []byte, logf func(string, ...any)) (*Save, error) {
 	// diplomacy
 	if sp, ok := idx["diplomacy_manager"]; ok {
 		pdx.ForEachEntry(b, sp, func(k string, n *pdx.Node) {
+			if id, err := strconv.ParseInt(k, 10, 64); err == nil {
+				s.readCountryDiplomacy(id, n)
+				return
+			}
 			if k != "dependency" && k != "scripted_mutual" {
 				return
 			}
@@ -412,7 +425,10 @@ func Load(b []byte, logf func(string, ...any)) (*Save, error) {
 			}
 		})
 	}
-	logf("Read %d subject relations and %d alliances.", len(s.Subjects), len(s.Alliances))
+	logf("Read %d subject relations, %d alliances, %d rivalries and %d truces.", len(s.Subjects), len(s.Alliances), len(s.Rivals), len(s.Truces))
+	s.readForces(b, idx)
+	s.readCharacters(b, idx)
+	logf("Read %d regiments and ships, %d living characters and %d dynasties.", len(s.Subunits), len(s.Characters), len(s.Dynasties))
 	return s, nil
 }
 

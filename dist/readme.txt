@@ -1,10 +1,11 @@
-EU5 to Victoria 3 Converter - V1.15
+EU5 to Victoria 3 Converter - V1.16
 ===================================
 
 Turns a Europa Universalis V save into a Victoria 3 mod: map, countries,
 cultures, religions, population, homelands, claims, subjects, alliances,
-technology, laws, literacy, wealth, buildings and infrastructure (EU5 roads
-and railroads).
+technology, laws, literacy, wealth, buildings, infrastructure (EU5 roads
+and railroads), armies and fleets, rulers, heirs and commanders, rivalries
+and truces.
 
 HOW TO USE
 1. Double-click "EU5 to Vic3 Converter" on your Desktop (or EU5ToVic3Launcher.exe).
@@ -31,7 +32,8 @@ V1.01, V1.02, ... Each version gets its own folder next to this one.
 CREDITS
 The province mapping, culture rules, religion rules, country table, subject
 types, law votes, technology table, country tiers, literacy/wealth steps and the
-EU5-building-to-Victoria-3-building table (buildings_map.txt) in EU5toVic3\data\official come from the
+EU5-building-to-Victoria-3-building table (buildings_map.txt), the unit type
+table (unit_map.txt) and the character trait rules (character_traits.txt) in EU5toVic3\data\official come from the
 ParadoxGameConverters EU5ToVic3 project (MIT licence, see
 data\official\LICENSE-EU5ToVic3.txt). rakaly.dll is from the rakaly project
 (MIT licence), as shipped with EU5ToVic3.

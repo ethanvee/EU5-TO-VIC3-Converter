@@ -36,6 +36,9 @@ type Defs struct {
 	Cultures  map[string]*CultureDef
 	Religions map[string]*ReligionDef
 	Advances  map[string]*AdvanceDef
+	// UnitCategory is each unit type's category (army_light_infantry, navy_heavy_ship, ...),
+	// following copy_from (in_game/common/unit_types).
+	UnitCategory map[string]string
 }
 
 var ageRe = regexp.MustCompile(`age_(\d+)`)
@@ -115,7 +118,8 @@ func walkScript(dir string, fn func(nodes []*pdx.Node)) {
 // LoadDefs reads cultures, languages and religions from EU5 (gameDir = <EU5>/game)
 // and the given mod folders (later ones win).
 func LoadDefs(gameDir string, modDirs []string) *Defs {
-	d := &Defs{Cultures: map[string]*CultureDef{}, Religions: map[string]*ReligionDef{}, Advances: map[string]*AdvanceDef{}}
+	d := &Defs{Cultures: map[string]*CultureDef{}, Religions: map[string]*ReligionDef{}, Advances: map[string]*AdvanceDef{}, UnitCategory: map[string]string{}}
+	copyFrom := map[string]string{}
 	roots := append([]string{gameDir}, reverse(modDirs)...)
 	dialectLang := map[string]string{}
 	for _, r := range roots {
@@ -154,6 +158,21 @@ func LoadDefs(gameDir string, modDirs []string) *Defs {
 				}
 			}
 		})
+		walkScript(filepath.Join(r, "in_game", "common", "unit_types"), func(ns []*pdx.Node) {
+			for _, n := range ns {
+				if !n.IsBlock || n.Key == "" {
+					continue
+				}
+				// a mod overrides a type whole
+				delete(d.UnitCategory, n.Key)
+				delete(copyFrom, n.Key)
+				if c := n.Str("category", ""); c != "" {
+					d.UnitCategory[n.Key] = c
+				} else if f := n.Str("copy_from", ""); f != "" {
+					copyFrom[n.Key] = f
+				}
+			}
+		})
 		walkScript(filepath.Join(r, "in_game", "common", "religions"), func(ns []*pdx.Node) {
 			for _, n := range ns {
 				if !n.IsBlock || n.Key == "" {
@@ -166,6 +185,20 @@ func LoadDefs(gameDir string, modDirs []string) *Defs {
 				d.Religions[n.Key] = rd
 			}
 		})
+	}
+	for t := range copyFrom {
+		cur := t
+		for i := 0; i < 20 && d.UnitCategory[t] == ""; i++ {
+			if c := d.UnitCategory[cur]; c != "" {
+				d.UnitCategory[t] = c
+				break
+			}
+			next, ok := copyFrom[cur]
+			if !ok {
+				break
+			}
+			cur = next
+		}
 	}
 	return d
 }

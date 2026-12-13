@@ -47,7 +47,7 @@ func WriteMod(w *convert.World, outDir, modDir, displayName string, logf func(st
 	}
 	wr := &writer{root: root, w: w, logf: logf}
 	steps := []func() error{wr.metadata(modDir, displayName), wr.states, wr.pops, wr.buildings, wr.countryHistory,
-		wr.diplomacy, wr.countryDefinitions, wr.coatOfArms, wr.religions, wr.cultures, wr.localization, wr.dynamicNames, wr.dynamicMapColors, wr.globalHistory, wr.arableLand, wr.blankVanillaHistory}
+		wr.diplomacy, wr.countryDefinitions, wr.coatOfArms, wr.religions, wr.cultures, wr.localization, wr.dynamicNames, wr.dynamicMapColors, wr.globalHistory, wr.arableLand, wr.military, wr.characters, wr.blankVanillaHistory}
 	for _, s := range steps {
 		if err := s(); err != nil {
 			return "", err
@@ -271,6 +271,8 @@ func (wr *writer) diplomacy() error {
 			switch p.Type {
 			case "alliance", "friendship", "relations":
 				fmt.Fprintf(&sb, "\t\tset_relations = { country = c:%s value = 60 }\n", p.Second)
+			case "truce":
+				fmt.Fprintf(&sb, "\t\tcreate_bidirectional_truce = {\n\t\t\tcountry = c:%s\n\t\t\tmonths = %d\n\t\t}\n", p.Second, p.Months)
 			default:
 				fmt.Fprintf(&sb, "\t\tcreate_diplomatic_pact = {\n\t\t\tcountry = c:%s\n\t\t\ttype = %s\n\t\t}\n", p.Second, p.Type)
 			}
@@ -855,4 +857,108 @@ func keys[T any](m map[string]T) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// military writes the armies and fleets converted from EU5.
+func (wr *writer) military() error {
+	if len(wr.w.Formations) == 0 {
+		return nil
+	}
+	var sb strings.Builder
+	sb.WriteString(bom + "# Armies and fleets converted from EU5 by the EU5 to Victoria 3 converter\nMILITARY_FORMATIONS = {\n")
+	for _, tag := range keys(wr.w.Formations) {
+		fmt.Fprintf(&sb, "\tc:%s ?= {\n", tag)
+		for _, f := range wr.w.Formations[tag] {
+			kind := "army"
+			if f.Fleet {
+				kind = "fleet"
+			}
+			fmt.Fprintf(&sb, "\t\tcreate_military_formation = {\n\t\t\ttype = %s\n\t\t\thq_region = sr:%s\n", kind, f.Region)
+			for _, u := range f.Units {
+				fmt.Fprintf(&sb, "\t\t\tcombat_unit = {\n\t\t\t\ttype = unit_type:%s\n", u.Type)
+				if u.Conscript {
+					sb.WriteString("\t\t\t\tservice_type = conscript\n")
+				}
+				fmt.Fprintf(&sb, "\t\t\t\tstate_region = s:%s\n\t\t\t\tcount = %d\n\t\t\t}\n", u.State, u.Count)
+			}
+			for _, t := range keys(f.Ships) {
+				fmt.Fprintf(&sb, "\t\t\tship = {\n\t\t\t\ttype = ship_type:%s\n\t\t\t\tcount = %d\n\t\t\t}\n", t, f.Ships[t])
+			}
+			sb.WriteString("\t\t}\n")
+		}
+		sb.WriteString("\t}\n")
+	}
+	sb.WriteString("}\n")
+	return wr.write("common/history/military_formations/99_eu5tovic3_formations.txt", sb.String())
+}
+
+// characters writes the rulers, heirs and commanders converted from EU5 and their names.
+func (wr *writer) characters() error {
+	if len(wr.w.Characters) == 0 {
+		return nil
+	}
+	var sb strings.Builder
+	sb.WriteString(bom + "# Rulers, heirs and commanders converted from EU5 by the EU5 to Victoria 3 converter\nCHARACTERS = {\n")
+	for _, tag := range keys(wr.w.Characters) {
+		fmt.Fprintf(&sb, "\tc:%s ?= {\n", tag)
+		for _, ch := range wr.w.Characters[tag] {
+			sb.WriteString("\t\tcreate_character = {\n")
+			fmt.Fprintf(&sb, "\t\t\tfirst_name = %s\n", ch.FirstName)
+			if ch.LastName != "" {
+				fmt.Fprintf(&sb, "\t\t\tlast_name = %s\n", ch.LastName)
+			}
+			if ch.Ruler {
+				sb.WriteString("\t\t\truler = yes\n")
+			}
+			if ch.Heir {
+				sb.WriteString("\t\t\their = yes\n")
+			}
+			if ch.General {
+				sb.WriteString("\t\t\tis_general = yes\n")
+			}
+			if ch.Admiral {
+				sb.WriteString("\t\t\tis_admiral = yes\n")
+			}
+			if ch.Rank != "" {
+				fmt.Fprintf(&sb, "\t\t\tcommander_rank = %s\n", ch.Rank)
+			}
+			if ch.HQ != "" {
+				fmt.Fprintf(&sb, "\t\t\thq = %s\n", ch.HQ)
+			}
+			if ch.Female {
+				sb.WriteString("\t\t\tfemale = yes\n")
+			}
+			if ch.Culture != "" {
+				fmt.Fprintf(&sb, "\t\t\tculture = cu:%s\n", ch.Culture)
+			}
+			if ch.Religion != "" {
+				fmt.Fprintf(&sb, "\t\t\treligion = rel:%s\n", ch.Religion)
+			}
+			if ch.Birth != "" {
+				fmt.Fprintf(&sb, "\t\t\tbirth_date = %s\n", ch.Birth)
+			}
+			if len(ch.Traits) > 0 {
+				fmt.Fprintf(&sb, "\t\t\ttraits = { %s }\n", strings.Join(ch.Traits, " "))
+			}
+			if ch.Married {
+				sb.WriteString("\t\t\ton_created = {\n\t\t\t\tset_variable = is_married\n\t\t\t}\n")
+			}
+			sb.WriteString("\t\t}\n")
+		}
+		sb.WriteString("\t}\n")
+	}
+	sb.WriteString("}\n")
+	if err := wr.write("common/history/characters/99_eu5tovic3_characters.txt", sb.String()); err != nil {
+		return err
+	}
+	var loc strings.Builder
+	for _, k := range keys(wr.w.CharacterNames) {
+		fmt.Fprintf(&loc, " %s:0 \"%s\"\n", k, wr.w.CharacterNames[k])
+	}
+	for _, lang := range languages {
+		if err := wr.write(fmt.Sprintf("localization/%s/eu5tovic3_characters_l_%s.yml", lang, lang), fmt.Sprintf("%sl_%s:\n%s", bom, lang, loc.String())); err != nil {
+			return err
+		}
+	}
+	return nil
 }
