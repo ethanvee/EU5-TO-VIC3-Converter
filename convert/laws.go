@@ -1,0 +1,306 @@
+package convert
+
+import (
+	"eu5tovic3/eu5"
+	"eu5tovic3/pdx"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+)
+
+// Laws from EU5 government, as the ParadoxGameConverters EU5ToVic3 converter does it
+// (data/official/law_map.txt): every EU5 government type, law or policy, reform,
+// privilege and societal-value leaning a country has is one vote for the Victoria 3
+// laws that list it. Per law group the law with most votes wins (a draw goes to the
+// less progressive one), unless technology or other laws block it. Without votes,
+// the cheapest law that is allowed (no institution, least progressive).
+
+type lawRule struct {
+	law                                        string
+	gov, policies, reforms, privileges, values map[string]bool
+	oldWorldOnly, frontierOnly                 bool
+	religions, tags, cultures, notTags, notCul map[string]bool
+}
+
+type lawGroupRules struct {
+	group string
+	laws  []*lawRule
+}
+
+// lawGroupOrder: political first, social last (as EU5ToVic3's PoliticalManager).
+var lawGroupOrder = []string{"lawgroup_governance_principles", "lawgroup_distribution_of_power", "lawgroup_slavery",
+	"lawgroup_citizenship", "lawgroup_education_system", "lawgroup_land_reform", "lawgroup_colonization",
+	"lawgroup_church_and_state", "lawgroup_economic_system", "lawgroup_bureaucracy", "lawgroup_army_model", "lawgroup_navy_model",
+	"lawgroup_taxation", "lawgroup_trade_policy", "lawgroup_internal_security", "lawgroup_migration", "lawgroup_policing",
+	"lawgroup_rights_of_women", "lawgroup_labor_rights", "lawgroup_labour_associations", "lawgroup_childrens_rights",
+	"lawgroup_free_speech", "lawgroup_health_system", "lawgroup_welfare"}
+
+func (c *converter) loadLawMap() map[string]*lawGroupRules {
+	b, err := os.ReadFile(filepath.Join(c.opt.DataDir, "official", "law_map.txt"))
+	if err != nil {
+		return nil
+	}
+	out := map[string]*lawGroupRules{}
+	for _, g := range pdx.Parse(b) {
+		if !g.IsBlock || !strings.HasPrefix(g.Key, "lawgroup_") {
+			continue
+		}
+		gr := &lawGroupRules{group: g.Key}
+		for _, l := range g.Children {
+			if !l.IsBlock || !strings.HasPrefix(l.Key, "law_") {
+				continue
+			}
+			gr.laws = append(gr.laws, &lawRule{law: l.Key, gov: set(l.ListOf("gov")), policies: set(l.ListOf("policies")),
+				reforms: set(l.ListOf("reforms")), privileges: set(l.ListOf("privileges")), values: set(l.ListOf("values")),
+				oldWorldOnly: l.Str("old_world_only", "") == "yes", frontierOnly: l.Str("frontier_only", "") == "yes",
+				religions: set(l.ListOf("religions")), tags: set(l.ListOf("tags")), cultures: set(l.ListOf("cultures")),
+				notTags: set(l.ListOf("not_tags")), notCul: set(l.ListOf("not_cultures"))})
+		}
+		out[g.Key] = gr
+	}
+	return out
+}
+
+// governmentElements: what an EU5 country has that can vote.
+func governmentElements(ec *eu5.Country) map[string]bool {
+	el := map[string]bool{}
+	if ec.Government != "" {
+		el[ec.Government] = true
+	}
+	for law, policy := range ec.Laws {
+		el[law] = true
+		if policy != "" {
+			el[policy] = true
+		}
+	}
+	for _, r := range ec.Reforms {
+		el[r] = true
+	}
+	for _, p := range ec.Privileges {
+		el[p] = true
+	}
+	for v, n := range ec.Values {
+		i := strings.Index(v, "_vs_")
+		if i < 0 || n < -100 || n > 100 {
+			continue
+		}
+		if n <= -30 {
+			el[v[:i]] = true
+		} else if n >= 30 {
+			el[v[i+4:]] = true
+		}
+	}
+	return el
+}
+
+func (r *lawRule) score(gov string, el map[string]bool) float64 {
+	s := 0.0
+	if r.gov[gov] {
+		s += 0.01 // fallback vote only
+	}
+	for e := range el {
+		for _, m := range []map[string]bool{r.policies, r.reforms, r.privileges, r.values} {
+			if m[e] {
+				s++
+			}
+		}
+	}
+	return s
+}
+
+// lawBlocked: technology missing, required laws missing, or a conflict with laws already set.
+func (c *converter) lawBlocked(law string, have map[string]bool, techs map[string]bool) bool {
+	d := c.tech.Laws[law]
+	if d == nil {
+		return true
+	}
+	for h := range have {
+		for _, x := range d.Disallowing {
+			if x == h {
+				return true
+			}
+		}
+		if hd := c.tech.Laws[h]; hd != nil {
+			for _, x := range hd.Disallowing {
+				if x == law {
+					return true
+				}
+			}
+		}
+	}
+	var req []string
+	for _, r := range d.UnlockingLaws {
+		if rd := c.tech.Laws[r]; rd == nil || rd.Group != d.Group {
+			req = append(req, r)
+		}
+	}
+	if len(req) > 0 && !anyIn(req, have) {
+		return true
+	}
+	if len(d.RequiresLawOr) > 0 && !anyIn(d.RequiresLawOr, have) {
+		return true
+	}
+	if len(d.Techs) > 0 && !anyIn(d.Techs, techs) {
+		return true
+	}
+	return false
+}
+
+func anyIn(list []string, m map[string]bool) bool {
+	for _, x := range list {
+		if m[x] {
+			return true
+		}
+	}
+	return false
+}
+
+func (c *converter) lawVisible(r *lawRule, cc *Country, oldWorld, frontier bool) bool {
+	if r.frontierOnly && !frontier {
+		return false
+	}
+	if r.oldWorldOnly && !oldWorld {
+		return false
+	}
+	if len(r.religions) > 0 && !r.religions[cc.Religion] {
+		return false
+	}
+	if len(r.tags) > 0 || len(r.cultures) > 0 {
+		ok := r.tags[cc.Tag]
+		for _, cu := range cc.Cultures {
+			ok = ok || r.cultures[cu]
+		}
+		if !ok {
+			return false
+		}
+	}
+	if r.notTags[cc.Tag] {
+		return false
+	}
+	for _, cu := range cc.Cultures {
+		if r.notCul[cu] {
+			return false
+		}
+	}
+	return true
+}
+
+// lawsByVote sets the laws of a converted country. Returns nil when law_map.txt is missing.
+func (c *converter) lawsByVote(cc *Country, lm map[string]*lawGroupRules, decentral map[string]bool) []string {
+	if lm == nil {
+		return nil
+	}
+	ec := cc.EU5
+	techs := c.techsOf(cc)
+	el := governmentElements(ec)
+	oldWorld := cc.Type != "colonial" && (cc.Capital == "" || c.g.InRegion(cc.Capital, "geographic_region_old_world") || c.g.InRegion(cc.Capital, "old_world"))
+	frontier, coastal := false, false
+	for _, regs := range c.w.Regions {
+		r := regs[cc.Tag]
+		if r == nil {
+			continue
+		}
+		if st := c.g.States[r.State]; st != nil && st.Node.Str("naval_exit_id", "") != "" {
+			coastal = true
+		}
+		if !frontier {
+			for _, p := range r.Provinces {
+				for _, q := range c.adj[p] {
+					if decentral[c.w.ProvOwner[q]] {
+						frontier = true
+						break
+					}
+				}
+				if frontier {
+					break
+				}
+			}
+		}
+	}
+	have := map[string]bool{}
+	var laws []string
+	for _, g := range lawGroupOrder {
+		gr := lm[g]
+		if gr == nil || (g == "lawgroup_navy_model" && !coastal) {
+			continue
+		}
+		type cand struct {
+			law   string
+			score float64
+			prog  int
+		}
+		var scored []cand
+		var free []string
+		for _, r := range gr.laws {
+			if c.tech.Laws[r.law] == nil || !c.lawVisible(r, cc, oldWorld, frontier) {
+				continue
+			}
+			if s := r.score(ec.Government, el); s > 0 {
+				scored = append(scored, cand{r.law, s, c.tech.Laws[r.law].Progressiveness})
+			} else if !c.lawBlocked(r.law, have, techs) {
+				free = append(free, r.law)
+			}
+		}
+		sort.SliceStable(scored, func(i, j int) bool {
+			if scored[i].score != scored[j].score {
+				return scored[i].score > scored[j].score
+			}
+			return scored[i].prog < scored[j].prog
+		})
+		pick := ""
+		for _, s := range scored {
+			if !c.lawBlocked(s.law, have, techs) {
+				pick = s.law
+				break
+			}
+		}
+		if pick == "" {
+			pick = c.cheapestLaw(free)
+		}
+		// literate countries without a schools vote get the church's schools
+		if g == "lawgroup_education_system" && (pick == "" || pick == "law_no_schools") && cc.Literacy >= 15 &&
+			c.tech.Laws["law_religious_schools"] != nil && !c.lawBlocked("law_religious_schools", have, techs) {
+			pick = "law_religious_schools"
+		}
+		if pick != "" {
+			have[pick] = true
+			laws = append(laws, pick)
+		}
+	}
+	// institutions of the chosen laws: schools at level 3 for literate countries, the rest at 1
+	cc.Institutions = map[string]int{}
+	for _, l := range laws {
+		if inst := c.tech.Laws[l].Institution; inst != "" {
+			lv := 1
+			if inst == "institution_schools" && cc.Literacy >= 15 {
+				lv = 3
+			}
+			cc.Institutions[inst] = lv
+		}
+	}
+	return laws
+}
+
+func (c *converter) cheapestLaw(free []string) string {
+	sort.Strings(free)
+	best := ""
+	for _, l := range free {
+		if best == "" {
+			best = l
+			continue
+		}
+		ld, bd := c.tech.Laws[l], c.tech.Laws[best]
+		lc, bc := ld.Institution != "", bd.Institution != ""
+		if lc != bc {
+			if !lc {
+				best = l
+			}
+			continue
+		}
+		if ld.Progressiveness < bd.Progressiveness {
+			best = l
+		}
+	}
+	return best
+}

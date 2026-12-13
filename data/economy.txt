@@ -1,0 +1,9 @@
+# EU5 to Victoria 3 converter: economy settings
+
+# The EU5 world tax base (sum over all owned locations) that should give the
+# vanilla Victoria 3 1836 economy. A save with twice this tax base gets twice
+# as many building levels (at most x4), half of it half as many (at least x0.2).
+# 0 = not set: the economy stays at the vanilla 1836 size.
+# Set to the 1813 test save (world tax base 536,573): an EU5 world that rich
+# gets the vanilla 1836 economy; the 1352 save gets proportionally less.
+reference_world_tax_base = 536573

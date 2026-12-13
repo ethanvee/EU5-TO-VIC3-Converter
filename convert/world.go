@@ -1,0 +1,416 @@
+// Package convert turns an EU5 save into a Victoria 3 start-date world.
+package convert
+
+import (
+	"eu5tovic3/eu5"
+	"eu5tovic3/mapping"
+	"eu5tovic3/v3"
+	"fmt"
+	"math"
+	"sort"
+	"strings"
+)
+
+// Options controls the conversion.
+type Options struct {
+	PopulationMode      string  // vanilla | eu5 | blend
+	MergeNatives        bool    // neighbouring native states of one culture share a nation
+	MinCountryProvinces int     // countries owning fewer V3 provinces are absorbed (0 = keep all)
+	Cultures            string  // eu5 (every EU5 culture its own Victoria 3 culture, default) | vanilla (matched to vanilla cultures)
+	Economy             string  // eu5 (buildings from the EU5 economy, default) | vanilla (vanilla 1836 buildings)
+	EconomySize         float64 // world total of the generated buildings, x vanilla 1836 (default 1)
+	DataDir             string
+	Defs                *eu5.Defs // EU5 culture, language and religion definitions (game + mods)
+}
+
+// NewReligion is a Victoria 3 religion created for an EU5 religion without a match.
+type NewReligion struct {
+	Key, Name, Heritage, Icon string
+	Color                     [3]float64
+	Taboos                    []string
+}
+
+// NewCulture is a Victoria 3 culture made for an EU5 culture (one to one). It
+// copies the traits, names and graphics of Base, the vanilla culture the EU5
+// culture would otherwise have become.
+type NewCulture struct {
+	Key, Name, Base, Religion string
+	Color                     [3]int
+	EU5                       string
+}
+
+// Country is a Victoria 3 country in the converted world.
+type Country struct {
+	Tag  string
+	Kind string // converted | vanilla | native
+	EU5  *eu5.Country
+	Name string
+	Adj  string
+	// KeepName: a reused Victoria 3 tag that still gets its EU5 name (the player's country).
+	KeepName     bool
+	Color        [3]int
+	Color2       [3]int
+	Type         string
+	Tier         string
+	Cultures     []string
+	Religion     string
+	Capital      string
+	TechTier     int
+	Laws         []string
+	Politics     string
+	ExtraTechs   []string
+	Literacy     float64
+	Pop          float64
+	Reused       bool
+	Wealth       string
+	Techs        map[string]bool // technologies from EU5 advances (nil = use the tier effect)
+	Institutions map[string]int
+}
+
+// PopOut is one create_pop line.
+type PopOut struct {
+	Culture, Religion string
+	Size              int
+}
+
+// RegionState is the part of a state owned by one country.
+type RegionState struct {
+	State          string
+	Owner          string
+	Provinces      []string
+	Pops           []PopOut
+	EU5Size        float64 // people
+	Total          int
+	Unincorporated bool
+	Literacy       float64 // EU5 literacy of the people here, 0..100; -1 = unknown
+}
+
+// Pact is a diplomatic pact.
+type Pact struct{ First, Second, Type string }
+
+// World is the converted world.
+type World struct {
+	Countries    map[string]*Country
+	Order        []string
+	ProvOwner    map[string]string
+	Regions      map[string]map[string]*RegionState // state -> owner -> region
+	Homelands    map[string][]string
+	Claims       map[string][]string
+	Pacts        []Pact
+	Buildings    map[string]map[string][]*buildingOut // state -> owner -> buildings
+	CultureMap   map[int]string
+	ReligionMap  map[int]string
+	Report       []string
+	NewReligions []*NewReligion
+	NewCultures  []*NewCulture
+	// CultureNames are EU5 names for vanilla cultures an EU5 culture of the same key maps onto.
+	CultureNames map[string]string
+	// Arable is the arable land of states whose EU5 population needed more
+	// than vanilla (state region -> new arable_land).
+	Arable map[string]int
+	// RoadInfra is the infrastructure EU5 roads give (state -> owner -> points).
+	RoadInfra map[string]map[string]int
+	Game      *v3.Game
+	Save      *eu5.Save
+	Names     map[string]string
+}
+
+type converter struct {
+	opt               Options
+	s                 *eu5.Save
+	g                 *v3.Game
+	pm                *mapping.ProvinceMapping
+	w                 *World
+	logf              func(string, ...any)
+	locW              map[string][]provWeight       // eu5 location -> v3 provinces with weight (fraction of location)
+	mainLoc           map[string]string             // v3 province -> dominant eu5 location
+	locPops           map[string]map[[2]int]float64 // eu5 location -> (culture,religion) -> people
+	provPops          map[string]map[[2]int]float64 // v3 province -> (culture,religion) -> people
+	eu5ToTag          map[int64]string
+	provOwnerID       map[string]int64
+	vanillaStateTotal map[string]float64
+	vanillaStateCult  map[string]map[string]float64
+	vanillaStateRel   map[string]map[string]float64
+	vanillaStateCR    map[string]map[[2]string]float64
+	taken             map[string]bool
+	statePos          map[string][2]float64
+	tech              *v3.TechData
+	adj               map[string][]string
+	cultRules         []*cultureRule
+	cultCache         map[cultKey]string
+	geoCulture        map[int]string // EU5 culture id -> V3 culture by geography
+	cultureBase       map[int]string // EU5 culture id -> the vanilla culture it matches
+	newCulture        map[string]*NewCulture
+	cultRelPeople     map[int]map[int]float64
+	cultureHow        map[int]string
+	continentOf       map[string]string
+	provLit           map[string][2]float64
+	wealth            []step
+	litScale          float64
+}
+
+type provWeight struct {
+	Prov string
+	W    float64
+}
+
+func (c *converter) report(f string, a ...any) { c.w.Report = append(c.w.Report, fmt.Sprintf(f, a...)) }
+
+// Convert runs the whole conversion.
+func Convert(s *eu5.Save, g *v3.Game, pm *mapping.ProvinceMapping, names map[string]string, opt Options, logf func(string, ...any)) (*World, error) {
+	c := &converter{opt: opt, s: s, g: g, pm: pm, logf: logf, taken: map[string]bool{}}
+	c.w = &World{Countries: map[string]*Country{}, ProvOwner: map[string]string{}, Regions: map[string]map[string]*RegionState{},
+		Homelands: map[string][]string{}, Claims: map[string][]string{}, Buildings: map[string]map[string][]*buildingOut{},
+		Game: g, Save: s, Names: names}
+	c.tech = g.LoadTechCached()
+	c.loadAdjacency()
+	c.loadStatePositions()
+	c.prepareContinents()
+	c.prepareGeography()
+	c.prepareVanilla()
+	if err := c.mapIdentities(); err != nil {
+		return nil, err
+	}
+	c.assignOwnership()
+	c.absorbSmall()
+	c.assignTags()
+	c.fillUnowned()
+	c.buildRegions()
+	c.setupCountries()
+	c.buildPops()
+	c.raiseArableLand()
+	c.buildHomelandsAndClaims()
+	c.buildDiplomacy()
+	c.buildBuildings()
+	c.finalChecks()
+	return c.w, nil
+}
+
+// ---------- geography ----------
+
+func (c *converter) prepareGeography() {
+	c.locW = map[string][]provWeight{}
+	c.mainLoc = map[string]string{}
+	locTot := map[string]float64{}
+	for prov := range c.g.ProvinceState {
+		area := c.pm.Area[prov]
+		if area == 0 {
+			area = 1
+		}
+		best, bestS := "", -1.0
+		for _, sh := range c.pm.Links[prov] {
+			locTot[sh.Location] += area * sh.Share
+			if sh.Share > bestS {
+				best, bestS = sh.Location, sh.Share
+			}
+		}
+		c.mainLoc[prov] = best
+	}
+	for prov := range c.g.ProvinceState {
+		area := c.pm.Area[prov]
+		if area == 0 {
+			area = 1
+		}
+		for _, sh := range c.pm.Links[prov] {
+			if t := locTot[sh.Location]; t > 0 {
+				c.locW[sh.Location] = append(c.locW[sh.Location], provWeight{prov, area * sh.Share / t})
+			}
+		}
+	}
+	missing := 0
+	for prov := range c.g.ProvinceState {
+		if len(c.pm.Links[prov]) == 0 {
+			missing++
+		}
+	}
+	if missing > 0 {
+		c.logf("WARNING: %d Victoria 3 provinces have no EU5 mapping (the mapping may be out of date).", missing)
+	}
+	// pops per location and per province
+	c.locPops = map[string]map[[2]int]float64{}
+	for _, l := range c.s.Locations {
+		if l.Name == "" || len(l.PopIDs) == 0 {
+			continue
+		}
+		m := map[[2]int]float64{}
+		for _, pid := range l.PopIDs {
+			p := c.s.Pops[pid]
+			if p == nil || p.Size <= 0 {
+				continue
+			}
+			m[[2]int{p.Culture, p.Religion}] += p.Size * 1000
+		}
+		c.locPops[l.Name] = m
+	}
+	c.provPops = map[string]map[[2]int]float64{}
+	unmappedPeople := 0.0
+	for loc, m := range c.locPops {
+		ws := c.locW[loc]
+		if len(ws) == 0 {
+			for _, v := range m {
+				unmappedPeople += v
+			}
+			continue
+		}
+		for _, pw := range ws {
+			pp := c.provPops[pw.Prov]
+			if pp == nil {
+				pp = map[[2]int]float64{}
+				c.provPops[pw.Prov] = pp
+			}
+			for k, v := range m {
+				pp[k] += v * pw.W
+			}
+		}
+	}
+	if unmappedPeople > 0 {
+		c.logf("Note: %.0f EU5 people live in locations that do not overlap any Victoria 3 land province.", unmappedPeople)
+	}
+}
+
+func (c *converter) prepareVanilla() {
+	c.vanillaStateTotal = map[string]float64{}
+	c.vanillaStateCult = map[string]map[string]float64{}
+	c.vanillaStateRel = map[string]map[string]float64{}
+	c.vanillaStateCR = map[string]map[[2]string]float64{}
+	for _, p := range c.g.VanillaPops {
+		if _, ok := c.g.States[p.State]; !ok {
+			continue
+		}
+		rel := p.Religion
+		if rel == "" {
+			rel = c.g.Cultures[p.Culture]
+		}
+		c.vanillaStateTotal[p.State] += p.Size
+		if c.vanillaStateCult[p.State] == nil {
+			c.vanillaStateCult[p.State] = map[string]float64{}
+			c.vanillaStateRel[p.State] = map[string]float64{}
+			c.vanillaStateCR[p.State] = map[[2]string]float64{}
+		}
+		c.vanillaStateCult[p.State][p.Culture] += p.Size
+		c.vanillaStateRel[p.State][rel] += p.Size
+		c.vanillaStateCR[p.State][[2]string{p.Culture, rel}] += p.Size
+	}
+}
+
+// ---------- ownership ----------
+
+func (c *converter) locByName(name string) *eu5.Location { return c.s.LocByName[name] }
+
+func (c *converter) assignOwnership() {
+	c.provOwnerID = map[string]int64{}
+	allVotes := map[string]map[int64]float64{}
+	for prov := range c.g.ProvinceState {
+		votes := map[int64]float64{}
+		allVotes[prov] = votes
+		for _, sh := range c.pm.Links[prov] {
+			l := c.locByName(sh.Location)
+			if l == nil {
+				continue
+			}
+			o := l.Owner
+			if _, ok := c.s.Countries[o]; !ok {
+				o = eu5.Unowned
+			}
+			votes[o] += sh.Share
+		}
+		best, bestV := eu5.Unowned, 0.0
+		for o, v := range votes {
+			if v > bestV || (v == bestV && o < best) {
+				best, bestV = o, v
+			}
+		}
+		c.provOwnerID[prov] = best
+	}
+	c.keepSmallCountries(allVotes)
+}
+
+// keepSmallCountries makes sure every EU5 country with land survives: a country
+// that wins no Victoria 3 province by plurality (Victoria 3 provinces are often
+// larger than its EU5 locations) gets the province where it owns the largest
+// share, taken from an owner that keeps at least one other province.
+func (c *converter) keepSmallCountries(votes map[string]map[int64]float64) {
+	count := map[int64]int{}
+	for _, o := range c.provOwnerID {
+		count[o]++
+	}
+	type cand struct {
+		prov string
+		v    float64
+	}
+	cands := map[int64][]cand{}
+	for _, prov := range sortedKeys(votes) {
+		for o, v := range votes[prov] {
+			if o != eu5.Unowned && count[o] == 0 && v > 0 {
+				cands[o] = append(cands[o], cand{prov, v})
+			}
+		}
+	}
+	ids := make([]int64, 0, len(cands))
+	for o := range cands {
+		ids = append(ids, o)
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	given := map[string]bool{}
+	kept := 0
+	for _, o := range ids {
+		cs := cands[o]
+		sort.SliceStable(cs, func(i, j int) bool { return cs[i].v > cs[j].v })
+		for _, cd := range cs {
+			prev := c.provOwnerID[cd.prov]
+			if given[cd.prov] || (prev != eu5.Unowned && count[prev] <= 1) {
+				continue
+			}
+			c.provOwnerID[cd.prov] = o
+			count[prev]--
+			count[o]++
+			given[cd.prov] = true
+			kept++
+			break
+		}
+	}
+	if kept > 0 {
+		c.logf("%d small EU5 countries each keep the Victoria 3 province where they own the most land, so they are converted too.", kept)
+	}
+}
+
+func (c *converter) provPeople(prov string) float64 {
+	t := 0.0
+	for _, v := range c.provPops[prov] {
+		t += v
+	}
+	return t
+}
+
+// ---------- helpers ----------
+
+func sortedKeys[T any](m map[string]T) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+func argmax(m map[string]float64) string {
+	best, bv := "", math.Inf(-1)
+	for _, k := range sortedKeys(m) {
+		if m[k] > bv {
+			best, bv = k, m[k]
+		}
+	}
+	return best
+}
+
+func prettify(key string) string {
+	key = strings.TrimSuffix(key, "_province")
+	key = strings.TrimSuffix(key, "_culture")
+	parts := strings.Split(key, "_")
+	for i, p := range parts {
+		if p != "" {
+			parts[i] = strings.ToUpper(p[:1]) + p[1:]
+		}
+	}
+	return strings.Join(parts, " ")
+}

@@ -1,0 +1,68 @@
+# EU5 to Victoria 3 converter - configuration
+# Lines starting with # are comments. Command line options (-save, -vic3, ...) override these.
+# EU5ToVic3Launcher.exe edits this file for you.
+
+# Your game installs (the folders that contain the "game" folder)
+EU5Directory = "E:\SteamLibrary\steamapps\common\Europa Universalis V"
+Vic3Directory = "D:\SteamLibrary\steamapps\common\Victoria 3"
+
+# The EU5 save to convert (easiest: pick it in EU5ToVic3Launcher.exe).
+# EU5 saves are in Documents\Paradox Interactive\Europa Universalis V\save games
+SaveGame = ""
+
+# Name of the generated mod (empty = based on the save file name)
+OutputName = ""
+
+# Population per state:
+#   blend   - balance between vanilla 1836 and your EU5 numbers (recommended)
+#   vanilla - vanilla 1836 totals per state, EU5 culture and religion mix
+#   eu5     - your EU5 numbers one to one: every country gets exactly its EU5
+#             population (no scaling to the vanilla world total)
+PopulationMode = blend
+
+# Countries that would own fewer Victoria 3 provinces than this (a state has
+# about 60) are merged into their overlord or biggest neighbour. Hundreds of
+# one-town countries make Victoria 3 slower. 0 = keep every country (default).
+MinCountryProvinces = 0
+
+# yes = neighbouring native (uncolonised) states with the same culture form one
+# nation instead of one per state. Fewer countries = faster game. Default no.
+MergeNativeNations = no
+
+# Cultures: "eu5" makes every EU5 culture its own Victoria 3 culture with its
+# EU5 name, colour and religion (traits, names and graphics from the closest
+# Victoria 3 culture). "vanilla" matches them to existing Victoria 3 cultures.
+Cultures = eu5
+
+# Economy: "eu5" builds every state's farms, plantations, mines, logging camps,
+# fishing wharves, workshops, shipyards and universities from the EU5 buildings
+# and RGOs in that state. "vanilla" keeps the Victoria 3 1836 buildings.
+Economy = eu5
+
+# The size of that economy follows the EU5 world tax base (see data\economy.txt).
+# EconomySize multiplies on top: 1 = just the tax base size, 1.5 = half again.
+EconomySize = 1
+
+# Copy the finished mod into the Victoria 3 mod folder automatically (yes/no)
+InstallMod = yes
+
+# After installing, switch the mod on in Victoria 3: a playset named after the mod
+# becomes the active playset in the Paradox launcher (yes/no). Close the launcher first.
+EnableModInVic3 = yes
+
+# Victoria 3 mod folder to install into. Empty = Documents\Paradox Interactive\Victoria 3\mod
+V3ModDirectory = ""
+
+# Folder the launcher lists saves from. Empty = Documents\Paradox Interactive\Europa Universalis V\save games
+EU5SaveDirectory = ""
+
+# EU5 mod(s) the save was played with, e.g. the output of a CK3 to EU5 converter.
+# Empty = automatic: the mods enabled in your active EU5 playset; for saves converted
+# from CK3 without a playset, the newest "versionN" folder in
+# Documents\Paradox Interactive\Europa Universalis V\mod. "none" = no mod.
+# Several folders can be separated with ;
+EU5ModDirectory = ""
+
+# Unpacks normal (binary) and ironman saves. If Windows blocks it (Smart App Control),
+# start EU5 with -debug_mode and save again: debug-mode saves are plain text.
+RakalyDLL = "rakaly.dll"

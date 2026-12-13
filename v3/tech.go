@@ -1,0 +1,190 @@
+package v3
+
+import (
+	"eu5tovic3/pdx"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+)
+
+// TechData holds what the converter needs to respect Victoria 3's technology rules.
+type TechData struct {
+	TierTechs        map[int]map[string]bool // effect_starting_technology_tier_N_tech -> researched techs
+	LawGroup         map[string]string
+	LawReq           map[string][]string
+	BuildingReq      map[string][]string
+	BuildingGroup    map[string]string
+	BuildingJobs     map[string]float64 // employees per level with the first production method of every group
+	BuildingCoastal  map[string]bool    // potential = { is_coastal = yes }
+	TaxCapacityTechs map[string]float64 // technologies that add state_tax_capacity_add
+	PMTaxCapacity    map[string]float64 // production method -> state_tax_capacity_add per level
+	PMGs             map[string][]string
+	BuildingPMGs     map[string][]string
+	PMReq            map[string][]string
+	ReligionHeritage map[string]string
+	Laws             map[string]*LawDef
+	Techs            map[string]bool // every technology that exists
+}
+
+// LawDef is what decides whether a law can be set at game start.
+type LawDef struct {
+	Group           string
+	Progressiveness int
+	Techs           []string // unlocking_technologies (any one will do)
+	UnlockingLaws   []string // all needed (laws of other groups)
+	RequiresLawOr   []string
+	Disallowing     []string
+	Institution     string
+	// education access the law gives: flat, and per level of its institution
+	// (state_education_access_wealth_add is counted at a wealth of 10)
+	EduFlat, EduPerLevel float64
+}
+
+// HasAll reports whether every tech in req is in set.
+func (t *TechData) HasAll(set map[string]bool, req []string) bool {
+	for _, r := range req {
+		if !set[r] {
+			return false
+		}
+	}
+	return true
+}
+
+var tierRe = regexp.MustCompile(`^effect_starting_technology_tier_(\d+)_tech$`)
+
+// LoadTech reads technologies, starting tech tiers, laws, buildings and production methods.
+// LoadTechCached loads the technology data once per game.
+func (g *Game) LoadTechCached() *TechData {
+	if g.techCache == nil {
+		g.techCache = g.LoadTech()
+	}
+	return g.techCache
+}
+
+func (g *Game) LoadTech() *TechData {
+	common := filepath.Join(g.Dir, "common")
+	t := &TechData{TierTechs: map[int]map[string]bool{}, LawGroup: map[string]string{}, LawReq: map[string][]string{},
+		BuildingReq: map[string][]string{}, BuildingGroup: map[string]string{}, BuildingJobs: map[string]float64{}, BuildingCoastal: map[string]bool{}, TaxCapacityTechs: map[string]float64{}, PMTaxCapacity: map[string]float64{}, PMGs: map[string][]string{}, BuildingPMGs: map[string][]string{}, PMReq: map[string][]string{}, ReligionHeritage: map[string]string{},
+		Laws: map[string]*LawDef{}, Techs: map[string]bool{}}
+	eraTechs := map[string][]string{}
+	eachFile(filepath.Join(common, "technology", "technologies"), func(f string, ns []*pdx.Node) {
+		for _, n := range ns {
+			if n.IsBlock {
+				era := n.Str("era", "")
+				eraTechs[era] = append(eraTechs[era], n.Key)
+				t.Techs[n.Key] = true
+				if v := n.Get("modifier").Float("state_tax_capacity_add", 0); v > 0 {
+					t.TaxCapacityTechs[n.Key] = v
+				}
+			}
+		}
+	})
+	effects := map[int]*pdx.Node{}
+	eachFile(filepath.Join(common, "scripted_effects"), func(f string, ns []*pdx.Node) {
+		for _, n := range ns {
+			if m := tierRe.FindStringSubmatch(n.Key); m != nil && n.IsBlock {
+				i, _ := strconv.Atoi(m[1])
+				effects[i] = n
+			}
+		}
+	})
+	var collect func(n *pdx.Node, out map[string]bool, depth int)
+	collect = func(n *pdx.Node, out map[string]bool, depth int) {
+		if n == nil || depth > 8 {
+			return
+		}
+		for _, c := range n.Children {
+			switch {
+			case c.Key == "add_technology_researched":
+				out[c.Value] = true
+			case c.Key == "add_era_researched":
+				for _, tt := range eraTechs[c.Value] {
+					out[tt] = true
+				}
+			case tierRe.MatchString(c.Key) && c.Value == "yes":
+				i, _ := strconv.Atoi(tierRe.FindStringSubmatch(c.Key)[1])
+				collect(effects[i], out, depth+1)
+			case c.IsBlock:
+				collect(c, out, depth+1)
+			}
+		}
+	}
+	for i := 1; i <= 7; i++ {
+		set := map[string]bool{}
+		collect(effects[i], set, 0)
+		t.TierTechs[i] = set
+	}
+	eachFile(filepath.Join(common, "laws"), func(f string, ns []*pdx.Node) {
+		for _, n := range ns {
+			if n.IsBlock && strings.HasPrefix(n.Key, "law_") {
+				t.LawGroup[n.Key] = n.Str("group", "")
+				t.LawReq[n.Key] = n.ListOf("unlocking_technologies")
+				t.Laws[n.Key] = &LawDef{Group: n.Str("group", ""), Progressiveness: n.Int("progressiveness", 0),
+					Techs: n.ListOf("unlocking_technologies"), UnlockingLaws: n.ListOf("unlocking_laws"),
+					RequiresLawOr: n.ListOf("requires_law_or"), Disallowing: n.ListOf("disallowing_laws"), Institution: n.Str("institution", ""),
+					EduFlat: n.Get("modifier").Float("state_education_access_add", 0),
+					EduPerLevel: n.Get("institution_modifier").Float("state_education_access_add", 0) +
+						10*n.Get("institution_modifier").Float("state_education_access_wealth_add", 0)}
+			}
+		}
+	})
+	pmJobs := map[string]float64{}
+	eachFile(filepath.Join(common, "production_methods"), func(f string, ns []*pdx.Node) {
+		for _, n := range ns {
+			if n.IsBlock && strings.HasPrefix(n.Key, "pm_") {
+				t.PMReq[n.Key] = n.ListOf("unlocking_technologies")
+				jobs := 0.0
+				for _, m := range n.Get("building_modifiers").Get("level_scaled").Kids() {
+					if strings.HasPrefix(m.Key, "building_employment_") && strings.HasSuffix(m.Key, "_add") {
+						if v, err := strconv.ParseFloat(m.Value, 64); err == nil {
+							jobs += v
+						}
+					}
+				}
+				pmJobs[n.Key] = jobs
+				if v := n.Get("state_modifiers").Get("workforce_scaled").Float("state_tax_capacity_add", 0); v > 0 {
+					t.PMTaxCapacity[n.Key] = v
+				}
+			}
+		}
+	})
+	pmgFirst := map[string]string{}
+	eachFile(filepath.Join(common, "production_method_groups"), func(f string, ns []*pdx.Node) {
+		for _, n := range ns {
+			if n.IsBlock {
+				if pms := n.ListOf("production_methods"); len(pms) > 0 {
+					pmgFirst[n.Key] = pms[0]
+					t.PMGs[n.Key] = pms
+				}
+			}
+		}
+	})
+	eachFile(filepath.Join(common, "buildings"), func(f string, ns []*pdx.Node) {
+		for _, n := range ns {
+			if n.IsBlock && strings.HasPrefix(n.Key, "building_") {
+				t.BuildingReq[n.Key] = n.ListOf("unlocking_technologies")
+				t.BuildingGroup[n.Key] = n.Str("building_group", "")
+				t.BuildingCoastal[n.Key] = n.Get("potential").Str("is_coastal", "") == "yes"
+				jobs := 0.0
+				t.BuildingPMGs[n.Key] = n.ListOf("production_method_groups")
+				for _, g := range n.ListOf("production_method_groups") {
+					jobs += pmJobs[pmgFirst[g]]
+				}
+				t.BuildingJobs[n.Key] = jobs
+			}
+		}
+	})
+	for k, n := range g.Religions {
+		h := n.Str("heritage", "")
+		if h == "" {
+			for _, tr := range n.ListOf("traits") {
+				if strings.HasPrefix(tr, "heritage_") {
+					h = tr
+				}
+			}
+		}
+		t.ReligionHeritage[k] = h
+	}
+	return t
+}

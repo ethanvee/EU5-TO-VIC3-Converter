@@ -1,0 +1,253 @@
+package convert
+
+import (
+	"eu5tovic3/pdx"
+	"strings"
+)
+
+type buildingOut struct {
+	Node *pdx.Node
+}
+
+// buildBuildings hands every vanilla 1836 building to the main owner of its
+// state, when that owner has a technology that unlocks it; production methods
+// the owner can't use are removed (the game then picks the default). Company and
+// building ownership becomes plain country ownership. Every converted country
+// gets a government administration in its capital.
+func (c *converter) buildBuildings() {
+	mainOwner := map[string]string{}
+	for st, regs := range c.w.Regions {
+		best, bn := "", -1
+		for _, o := range sortedKeys(regs) {
+			if n := len(regs[o].Provinces); n > bn {
+				best, bn = o, n
+			}
+		}
+		mainOwner[st] = best
+	}
+	// the EU5 economy decides the buildings it has a counterpart for
+	var gen econ
+	var generated map[string]bool
+	if !strings.EqualFold(c.opt.Economy, "vanilla") {
+		gen, generated = c.eu5Economy()
+	}
+	// EU5 control decides the Government Administrations (taxation capacity)
+	admin := c.adminFromControl()
+	reused, noOwner, noTech := 0, 0, 0
+	hasAdmin := map[string]bool{}
+	for _, vb := range c.g.Buildings {
+		o := mainOwner[vb.State]
+		cc := c.w.Countries[o]
+		btype := strings.Trim(vb.Node.Str("building", ""), "\"")
+		if gen != nil && generated[btype] {
+			continue
+		}
+		if admin != nil && btype == "building_government_administration" {
+			continue
+		}
+		if cc == nil || (cc.Type == "decentralized" && !strings.HasPrefix(btype, "building_subsistence")) {
+			noOwner++
+			continue
+		}
+		techs := c.techsOf(cc)
+		if req := c.tech.BuildingReq[btype]; len(req) > 0 && !anyTech(techs, req) {
+			noTech++
+			continue
+		}
+		n := vb.Node.Clone()
+		levels := 0
+		var kept []*pdx.Node
+		for _, ch := range n.Children {
+			switch ch.Key {
+			case "add_ownership":
+				for _, own := range ch.Children {
+					levels += own.Int("levels", 0)
+				}
+				continue
+			case "level":
+				levels += atoiSafe(ch.Value)
+			case "activate_production_methods":
+				var pms []*pdx.Node
+				for _, pm := range ch.Children {
+					if req := c.tech.PMReq[strings.Trim(pm.Value, "\"")]; len(req) == 0 || c.tech.HasAll(techs, req) {
+						pms = append(pms, pm)
+					}
+				}
+				ch.Children = pms
+				if len(pms) == 0 {
+					continue
+				}
+			}
+			kept = append(kept, ch)
+		}
+		if levels <= 0 {
+			levels = n.Int("level", 1)
+		}
+		n.Children = kept
+		if n.Get("level") == nil {
+			n.Children = append(n.Children, &pdx.Node{Key: "add_ownership", Op: "=", IsBlock: true, Children: []*pdx.Node{
+				{Key: "country", Op: "=", IsBlock: true, Children: []*pdx.Node{
+					{Key: "country", Op: "=", Value: "c:" + o},
+					{Key: "levels", Op: "=", Value: itoa(levels)},
+				}},
+			}})
+		}
+		if c.w.Buildings[vb.State] == nil {
+			c.w.Buildings[vb.State] = map[string][]*buildingOut{}
+		}
+		c.w.Buildings[vb.State][o] = append(c.w.Buildings[vb.State][o], &buildingOut{n})
+		if btype == "building_government_administration" {
+			hasAdmin[o] = true
+		}
+		reused++
+	}
+	if gen != nil {
+		for _, st := range sortedKeys(gen) {
+			for _, o := range sortedKeys(gen[st]) {
+				for _, t := range sortedKeys(gen[st][o]) {
+					if c.w.Buildings[st] == nil {
+						c.w.Buildings[st] = map[string][]*buildingOut{}
+					}
+					c.w.Buildings[st][o] = append(c.w.Buildings[st][o], &buildingOut{c.econBuilding(t, st, o, gen[st][o][t])})
+				}
+			}
+		}
+	}
+	if admin != nil {
+		for _, st := range sortedKeys(admin) {
+			for _, o := range sortedKeys(admin[st]) {
+				if c.w.Buildings[st] == nil {
+					c.w.Buildings[st] = map[string][]*buildingOut{}
+				}
+				c.w.Buildings[st][o] = append(c.w.Buildings[st][o], &buildingOut{c.econBuilding("building_government_administration", st, o, admin[st][o])})
+				hasAdmin[o] = true
+			}
+		}
+	}
+	ports := c.ensurePorts()
+	c.buildRoads()
+	added := 0
+	adminReq := c.tech.BuildingReq["building_government_administration"]
+	for _, tag := range c.w.Order {
+		cc := c.w.Countries[tag]
+		if cc == nil || cc.Kind != "converted" || hasAdmin[tag] || cc.Capital == "" || c.w.Regions[cc.Capital][tag] == nil {
+			continue
+		}
+		if len(adminReq) > 0 && !anyTech(c.techsOf(cc), adminReq) {
+			continue
+		}
+		lv := 1 + (7-cc.TechTier)/2
+		n := &pdx.Node{Key: "create_building", Op: "=", IsBlock: true, Children: []*pdx.Node{
+			{Key: "building", Op: "=", Value: "building_government_administration"},
+			{Key: "add_ownership", Op: "=", IsBlock: true, Children: []*pdx.Node{
+				{Key: "country", Op: "=", IsBlock: true, Children: []*pdx.Node{
+					{Key: "country", Op: "=", Value: "c:" + tag},
+					{Key: "levels", Op: "=", Value: itoa(lv)},
+				}},
+			}},
+			{Key: "reserves", Op: "=", Value: "1"},
+		}}
+		if c.w.Buildings[cc.Capital] == nil {
+			c.w.Buildings[cc.Capital] = map[string][]*buildingOut{}
+		}
+		c.w.Buildings[cc.Capital][tag] = append(c.w.Buildings[cc.Capital][tag], &buildingOut{n})
+		added++
+	}
+	c.logf("Buildings: re-used %d vanilla buildings, dropped %d (no suitable owner) and %d (owner lacks the technology), added %d government administrations and %d ports.", reused, noOwner, noTech, added, ports)
+}
+
+// anyTech: buildings are unlocked by any one of their technologies.
+func anyTech(set map[string]bool, req []string) bool {
+	for _, r := range req {
+		if set[r] {
+			return true
+		}
+	}
+	return false
+}
+
+func atoiSafe(s string) int {
+	n := 0
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			break
+		}
+		n = n*10 + int(r-'0')
+	}
+	return n
+}
+
+func itoa(n int) string {
+	if n == 0 {
+		return "0"
+	}
+	neg := n < 0
+	if neg {
+		n = -n
+	}
+	var b []byte
+	for n > 0 {
+		b = append([]byte{byte('0' + n%10)}, b...)
+		n /= 10
+	}
+	if neg {
+		b = append([]byte{'-'}, b...)
+	}
+	return string(b)
+}
+
+// ensurePorts gives every country a port in each strategic region where it
+// holds a state's port province. Victoria 3 positions a country's naval
+// headquarters at a port; without one it logs "no coastal state ... has a port
+// travel position" and its fleets have nowhere to go.
+func (c *converter) ensurePorts() int {
+	has := map[[2]string]bool{}
+	for st, owners := range c.w.Buildings {
+		for o, bs := range owners {
+			for _, b := range bs {
+				if strings.Trim(b.Node.Str("building", ""), "\"") == "building_port" {
+					has[[2]string{o, c.g.StrategicOf[st]}] = true
+				}
+			}
+		}
+	}
+	req := c.tech.BuildingReq["building_port"]
+	added := 0
+	for _, st := range sortedKeys(c.w.Regions) {
+		s := c.g.States[st]
+		if s == nil || s.Node == nil {
+			continue
+		}
+		port := strings.Trim(s.Node.Str("port", ""), "\"")
+		if port == "" {
+			continue
+		}
+		for _, o := range sortedKeys(c.w.Regions[st]) {
+			cc := c.w.Countries[o]
+			if cc == nil || cc.Type == "decentralized" {
+				continue
+			}
+			key := [2]string{o, c.g.StrategicOf[st]}
+			if has[key] {
+				continue
+			}
+			holds := false
+			for _, p := range c.w.Regions[st][o].Provinces {
+				if strings.EqualFold(p, port) {
+					holds = true
+					break
+				}
+			}
+			if !holds || (len(req) > 0 && !anyTech(c.techsOf(cc), req)) {
+				continue
+			}
+			if c.w.Buildings[st] == nil {
+				c.w.Buildings[st] = map[string][]*buildingOut{}
+			}
+			c.w.Buildings[st][o] = append(c.w.Buildings[st][o], &buildingOut{c.econBuilding("building_port", st, o, 1)})
+			has[key] = true
+			added++
+		}
+	}
+	return added
+}
