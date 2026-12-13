@@ -2,6 +2,12 @@
 
 Versioning: **V1.0** is the rebuilt first version. Every update adds 0.01 (V1.01, V1.02, …).
 
+## V1.15 (2026-12-13): culture modifiers Victoria 3 expects
+From the third playtest (V1.13 mod, 1813 save, about 25 minutes of play):
+* **6,212 "Missing expected culture static modifier" errors.** For every culture, Victoria 3 looks for four more modifiers than the standard-of-living ones: cultural acceptance positive/negative and fervor target positive/negative. The 1,553 new EU5 cultures lacked them. The mod now writes them, as vanilla does for its own cultures. This was the bulk of the error log (6,212 of about 7,000 lines).
+* The rest is as before and harmless: Victoria 3's own journal entries and state-name scripts asking about 1836 countries that don't exist in this world, user-interface notices, and the naval headquarters of countries that hold a coastal part of a state whose port province belongs to someone else.
+* V1.14's roads and railroads were not in this run yet.
+
 ## V1.14 (2026-12-13): EU5 roads and railroads become infrastructure
 * **Roads.** The converter reads the save's road network (`road_network`: every road between two locations and its type). Each Victoria 3 state gets a permanent **EU5 Roads** modifier with +5 infrastructure per average EU5 road level of its land: gravel road 1, paved road 2, modern road 3, railroad 4, land without a road 0. A state paved all over gets +10, about what a navigable river gives in Victoria 3; at most +20.
 * **Railroads.** Where EU5 had railroads and the owner has Victoria 3's *Railways* technology, they become state-owned railway buildings: 1 to 3 levels by the share of the state's land along EU5 railroads, each +20 infrastructure. That land still counts as modern road for the EU5 Roads modifier. Railways from the 1836 history count towards the levels. Without the technology, railroads count as level 4 roads.

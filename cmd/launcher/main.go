@@ -30,7 +30,7 @@ import (
 	"eu5tovic3/winpaths"
 )
 
-const version = "1.14" // V1.0; every update adds 0.01
+const version = "1.15" // V1.0; every update adds 0.01
 
 //go:embed ui.html
 var uiFS embed.FS

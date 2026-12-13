@@ -566,6 +566,11 @@ func (wr *writer) cultures() error {
 		}
 		fmt.Fprintf(&sm, "%s_standard_of_living_modifier_positive = {\n\ticon = \"gfx/interface/icons/timed_modifier_icons/modifier_flag_positive.dds\"\n\tstate_%s_standard_of_living_add = 1\n}\n\n", nc.Key, nc.Key)
 		fmt.Fprintf(&sm, "%s_standard_of_living_modifier_negative = {\n\ticon = \"gfx/interface/icons/timed_modifier_icons/modifier_flag_negative.dds\"\n\tstate_%s_standard_of_living_add = 1\n}\n\n", nc.Key, nc.Key)
+		// Victoria 3 also expects these per culture (vanilla 10_culture_cultural_acceptance_modifiers.txt, 11_culture_fervor_target_modifiers.txt)
+		for _, sign := range []string{"positive", "negative"} {
+			fmt.Fprintf(&sm, "%s_cultural_acceptance_modifier_%s = {\n\ticon = \"gfx/interface/icons/timed_modifier_icons/modifier_flag_%s.dds\"\n\tcountry_%s_cultural_acceptance_add = 1\n}\n\n", nc.Key, sign, sign, nc.Key)
+			fmt.Fprintf(&sm, "%s_fervor_target_modifier_%s = {\n\ticon = \"gfx/interface/icons/timed_modifier_icons/modifier_flag_%s.dds\"\n\tcountry_fervor_target_%s_add = 1\n}\n\n", nc.Key, sign, sign, nc.Key)
+		}
 	}
 	if err := wr.write("common/cultures/zz_eu5tovic3_cultures.txt", bom+"# Cultures made by the EU5 to Victoria 3 converter, one per EU5 culture\n"+pdx.Write(nodes, 0)); err != nil {
 		return err
