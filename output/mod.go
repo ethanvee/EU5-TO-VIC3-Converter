@@ -47,7 +47,7 @@ func WriteMod(w *convert.World, outDir, modDir, displayName string, logf func(st
 	}
 	wr := &writer{root: root, w: w, logf: logf}
 	steps := []func() error{wr.metadata(modDir, displayName), wr.states, wr.pops, wr.buildings, wr.countryHistory,
-		wr.diplomacy, wr.countryDefinitions, wr.coatOfArms, wr.religions, wr.cultures, wr.localization, wr.dynamicNames, wr.dynamicMapColors, wr.globalHistory, wr.arableLand, wr.military, wr.characters, wr.blankVanillaHistory}
+		wr.diplomacy, wr.countryDefinitions, wr.coatOfArms, wr.religions, wr.cultures, wr.localization, wr.dynamicNames, wr.dynamicMapColors, wr.globalHistory, wr.arableLand, wr.military, wr.characters, wr.cityNames, wr.blankVanillaHistory}
 	for _, s := range steps {
 		if err := s(); err != nil {
 			return "", err
@@ -957,6 +957,23 @@ func (wr *writer) characters() error {
 	}
 	for _, lang := range languages {
 		if err := wr.write(fmt.Sprintf("localization/%s/eu5tovic3_characters_l_%s.yml", lang, lang), fmt.Sprintf("%sl_%s:\n%s", bom, lang, loc.String())); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// cityNames gives the Victoria 3 cities, ports, mines, farms and logging camps their EU5 names.
+func (wr *writer) cityNames() error {
+	if len(wr.w.CityNames) == 0 {
+		return nil
+	}
+	var loc strings.Builder
+	for _, k := range keys(wr.w.CityNames) {
+		fmt.Fprintf(&loc, " %s: \"%s\"\n", k, wr.w.CityNames[k])
+	}
+	for _, lang := range languages {
+		if err := wr.write(fmt.Sprintf("localization/%s/replace/eu5tovic3_cities_l_%s.yml", lang, lang), fmt.Sprintf("%sl_%s:\n%s", bom, lang, loc.String())); err != nil {
 			return err
 		}
 	}

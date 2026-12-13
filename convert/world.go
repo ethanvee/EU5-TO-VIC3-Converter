@@ -16,6 +16,7 @@ type Options struct {
 	PopulationMode      string  // vanilla | eu5 | blend
 	MergeNatives        bool    // neighbouring native states of one culture share a nation
 	MinCountryProvinces int     // countries owning fewer V3 provinces are absorbed (0 = keep all)
+	CityNames           string  // owner (EU5 names in the owner's language, default) | location (in each location's own culture) | vanilla
 	Cultures            string  // eu5 (every EU5 culture its own Victoria 3 culture, default) | vanilla (matched to vanilla cultures)
 	Economy             string  // eu5 (buildings from the EU5 economy, default) | vanilla (vanilla 1836 buildings)
 	EconomySize         float64 // world total of the generated buildings, x vanilla 1836 (default 1)
@@ -117,6 +118,8 @@ type World struct {
 	Formations map[string][]Formation
 	// Characters are the converted rulers, heirs and commanders (tag -> characters).
 	Characters map[string][]*CharacterOut
+	// CityNames are EU5 names for Victoria 3 hubs (HUB_NAME_<STATE>_<kind> -> name).
+	CityNames map[string]string
 	// CharacterNames is the text of the name keys the characters use.
 	CharacterNames map[string]string
 	Game           *v3.Game
@@ -192,7 +195,9 @@ func Convert(s *eu5.Save, g *v3.Game, pm *mapping.ProvinceMapping, names map[str
 	c.buildDiplomacy()
 	c.buildRivalsAndTruces()
 	c.buildBuildings()
+	c.fitArableToJobs()
 	c.buildCharacters()
+	c.buildCityNames()
 	c.finalChecks()
 	return c.w, nil
 }

@@ -25,7 +25,7 @@ import (
 )
 
 // version: V1.0 is the rebuilt first version; every update adds 0.01 (V1.01, V1.02, ...).
-const version = "1.16"
+const version = "1.17"
 
 func main() {
 	exeDir := "."
@@ -161,7 +161,7 @@ func main() {
 	world, err := convert.Convert(save5, game, pm, names, convert.Options{PopulationMode: popMode, DataDir: *dataDir, Defs: defs, MinCountryProvinces: minCountry,
 		MergeNatives: strings.EqualFold(get(*mergeNatives, "MergeNativeNations", "no"), "yes"),
 		Economy:      strings.ToLower(get("", "Economy", "eu5")), EconomySize: econSize,
-		Cultures: strings.ToLower(get("", "Cultures", "eu5"))}, logf)
+		Cultures: strings.ToLower(get("", "Cultures", "eu5")), CityNames: strings.ToLower(get("", "CityNames", "owner"))}, logf)
 	if err != nil {
 		fail("%v", err)
 	}

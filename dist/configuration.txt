@@ -29,6 +29,12 @@ MinCountryProvinces = 0
 # nation instead of one per state. Fewer countries = faster game. Default no.
 MergeNativeNations = no
 
+# CityNames: "owner" names Victoria 3 cities, ports, mines, farms and logging
+# camps after the EU5 location they stand on, in the language of the owner's
+# culture as EU5 shows it (default). "location" uses the language of the
+# location's own culture, "vanilla" keeps the Victoria 3 names.
+CityNames = owner
+
 # Cultures: "eu5" makes every EU5 culture its own Victoria 3 culture with its
 # EU5 name, colour and religion (traits, names and graphics from the closest
 # Victoria 3 culture). "vanilla" matches them to existing Victoria 3 cultures.
