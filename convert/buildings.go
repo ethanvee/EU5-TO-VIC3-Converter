@@ -2,6 +2,7 @@ package convert
 
 import (
 	"eu5tovic3/pdx"
+	"math"
 	"strings"
 )
 
@@ -33,8 +34,14 @@ func (c *converter) buildBuildings() {
 	}
 	// EU5 control decides the Government Administrations (taxation capacity)
 	admin := c.adminFromControl()
-	reused, noOwner, noTech, droppedMil := 0, 0, 0, 0
+	reused, noOwner, noTech, droppedMil, droppedNaval := 0, 0, 0, 0, 0
 	hasAdmin := map[string]bool{}
+	people := map[string]int{}
+	for _, owners := range c.w.Regions {
+		for o, r := range owners {
+			people[o] += r.Total
+		}
+	}
 	for _, vb := range c.g.Buildings {
 		o := mainOwner[vb.State]
 		cc := c.w.Countries[o]
@@ -53,6 +60,12 @@ func (c *converter) buildBuildings() {
 		}
 		if cc == nil || (cc.Type == "decentralized" && !strings.HasPrefix(btype, "building_subsistence")) {
 			noOwner++
+			continue
+		}
+		// 1836 naval administrations and coastal forts are state-paid; a small country that
+		// inherits Spain's or Britain's (Valencia: 10 levels for 600,000 people) goes bankrupt
+		if (btype == "building_naval_administration" || btype == "building_naval_fortification") && people[o] < smallCountry {
+			droppedNaval++
 			continue
 		}
 		techs := c.techsOf(cc)
@@ -137,13 +150,24 @@ func (c *converter) buildBuildings() {
 	adminReq := c.tech.BuildingReq["building_government_administration"]
 	for _, tag := range c.w.Order {
 		cc := c.w.Countries[tag]
-		if cc == nil || cc.Kind != "converted" || hasAdmin[tag] || cc.Capital == "" || c.w.Regions[cc.Capital][tag] == nil {
+		// with EU5 control the administrations are already decided (control.go: none for small
+		// countries, which can't pay for them); this fallback is only for saves without control
+		if admin != nil || cc == nil || cc.Kind != "converted" || hasAdmin[tag] || cc.Capital == "" || c.w.Regions[cc.Capital][tag] == nil {
 			continue
 		}
 		if len(adminReq) > 0 && !anyTech(c.techsOf(cc), adminReq) {
 			continue
 		}
-		lv := 1 + (7-cc.TechTier)/2
+		people := 0
+		for _, owners := range c.w.Regions {
+			if r := owners[tag]; r != nil {
+				people += r.Total
+			}
+		}
+		lv := int(math.Round(vanillaAdminPerM * float64(people) / 1e6))
+		if lv < 1 {
+			continue
+		}
 		n := &pdx.Node{Key: "create_building", Op: "=", IsBlock: true, Children: []*pdx.Node{
 			{Key: "building", Op: "=", Value: "building_government_administration"},
 			{Key: "add_ownership", Op: "=", IsBlock: true, Children: []*pdx.Node{
@@ -160,7 +184,7 @@ func (c *converter) buildBuildings() {
 		c.w.Buildings[cc.Capital][tag] = append(c.w.Buildings[cc.Capital][tag], &buildingOut{n})
 		added++
 	}
-	c.logf("Buildings: re-used %d vanilla buildings, dropped %d (no suitable owner), %d (owner lacks the technology) and %d 1836 barracks and naval bases (the armies come from EU5), added %d government administrations and %d ports.", reused, noOwner, noTech, droppedMil, added, ports)
+	c.logf("Buildings: re-used %d vanilla buildings, dropped %d (no suitable owner), %d (owner lacks the technology), %d 1836 barracks (the armies come from EU5) and %d naval administrations and coastal forts of countries under 2M people (they can't pay for them), added %d government administrations and %d ports.", reused, noOwner, noTech, droppedMil, droppedNaval, added, ports)
 }
 
 // anyTech: buildings are unlocked by any one of their technologies.
@@ -258,6 +282,9 @@ func (c *converter) ensurePorts() int {
 	}
 	return added
 }
+
+// smallCountry: below this many people a country can't pay for 1836 naval administrations.
+const smallCountry = 2000000
 
 // militaryBuilding are the buildings armies and fleets live in.
 var militaryBuilding = map[string]bool{"building_barrack": true, "building_conscription_center": true, "building_naval_base": true}

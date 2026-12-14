@@ -2,6 +2,14 @@
 
 Versioning: **V1.0** is the rebuilt first version. Every update adds 0.01 (V1.01, V1.02, …).
 
+## V1.20 (2026-12-14): the V1.19 debt fix really applied; admirals, rivalries
+From the V1.19 playtest and the AI trainer's "Test converted world" (simulator, real game files):
+* **Small countries still got Government Administrations.** V1.19 gave them none through EU5 control, but an old fallback from V1.01 then gave every converted country without one 1–4 levels in its capital (255 countries). The fallback now only runs for saves without EU5 control, and then also at the vanilla density.
+* **1836 naval administrations and coastal forts** went to whoever owns the state now: Valencia's new owner, 600,000 people, got 10 levels of Spain's naval administration. Countries under 2 million people no longer inherit them.
+* In the simulator (1 year, V1.19 mod vs these fixes) the countries deep in debt drop from 372 to 218 and the people below standard of living 5 from 38M to 17M. Vanilla 1836 has 237 and 36M with the same game files.
+* **Admirals:** 8 EU5 admirals failed to be created ("Failed to create character") because their country has no port in its capital's sea region. An admiral now gets a region where his country has a port, and a country without any port gets him as a general.
+* **Rivalries:** about 300 errors "Historical diplomatic pact rivalry ... cannot be maintained and will break soon". Victoria 3 keeps a rivalry only while the rival is diplomatically relevant and relations stay below cordial. EU5 rivalries are now carried over only between countries with land in the same strategic region (or two countries of 10M+ people), and never between allies.
+
 ## V1.19 (2026-12-14): no more debt from administrations (found with the Vic3 AI simulator)
 I ran the V1.17 mod's world (states, pops, buildings, arable land) through the economy simulator of the Vic3 AI project (vic3_ai_project\vic3sim), one simulated year with the vanilla AI, against vanilla 1836:
 * Vanilla: 18 of 449 countries deep in debt (over half their yearly GDP), 8M people below standard of living 5.

@@ -25,7 +25,7 @@ import (
 )
 
 // version: V1.0 is the rebuilt first version; every update adds 0.01 (V1.01, V1.02, ...).
-const version = "1.19"
+const version = "1.20"
 
 func main() {
 	exeDir := "."

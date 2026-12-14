@@ -204,6 +204,20 @@ func (c *converter) buildCharacters() {
 			commanders[ch.Country] = append(commanders[ch.Country], ch)
 		}
 	}
+	// where each country can keep a fleet: the capital's region if it has a port there, else its first port
+	portRegion := map[string]string{}
+	for _, st := range sortedKeys(c.w.Buildings) {
+		for o, bs := range c.w.Buildings[st] {
+			for _, b := range bs {
+				if t, _ := buildingLevels(b); t == "building_port" {
+					reg := c.g.StrategicOf[st]
+					if cc := c.w.Countries[o]; portRegion[o] == "" || (cc != nil && reg == c.g.StrategicOf[cc.Capital]) {
+						portRegion[o] = reg
+					}
+				}
+			}
+		}
+	}
 	nRulers, nHeirs, nCommanders := 0, 0, 0
 	for _, tag := range c.w.Order {
 		cc := c.w.Countries[tag]
@@ -278,6 +292,15 @@ func (c *converter) buildCharacters() {
 				}
 				o.Rank = "commander_rank_" + strconv.Itoa(rank)
 				o.HQ = c.g.StrategicOf[cc.Capital]
+				if o.Admiral {
+					// an admiral needs a naval headquarters: a region where the country has a port;
+					// a country without one gets a general instead (Victoria 3 refuses the admiral)
+					if reg := portRegion[tag]; reg != "" {
+						o.HQ = reg
+					} else {
+						o.Admiral, o.General = false, true
+					}
+				}
 			}
 			seed := 0
 			if o.FirstName != "" {
@@ -343,11 +366,45 @@ func (c *converter) buildRivalsAndTruces() {
 		cc := c.w.Countries[tag]
 		return cc != nil && cc.Type != "decentralized"
 	}
+	// Victoria 3 keeps a rivalry only while the rival is diplomatically relevant (in practice:
+	// countries with land in the same strategic region, or two big powers) and relations
+	// stay below cordial (so not with an ally); others break on day one with an error
+	regions := map[string]map[string]bool{}
+	pop := map[string]int{}
+	for st, owners := range c.w.Regions {
+		for o, r := range owners {
+			if regions[o] == nil {
+				regions[o] = map[string]bool{}
+			}
+			regions[o][c.g.StrategicOf[st]] = true
+			pop[o] += r.Total
+		}
+	}
+	relevant := func(a, b string) bool {
+		if pop[a] >= 10e6 && pop[b] >= 10e6 {
+			return true
+		}
+		for r := range regions[a] {
+			if regions[b][r] {
+				return true
+			}
+		}
+		return false
+	}
+	friends := map[[2]string]bool{}
+	for _, p := range c.w.Pacts {
+		friends[[2]string{p.First, p.Second}] = true
+		friends[[2]string{p.Second, p.First}] = true
+	}
 	seen := map[[2]string]bool{}
-	rivals, truces := 0, 0
+	rivals, truces, dropped := 0, 0, 0
 	for _, r := range c.s.Rivals {
 		a, b := c.eu5ToTag[r[0]], c.eu5ToTag[r[1]]
 		if a == "" || b == "" || a == b || !ok(a) || !ok(b) || seen[[2]string{a, b}] {
+			continue
+		}
+		if !relevant(a, b) || friends[[2]string{a, b}] {
+			dropped++
 			continue
 		}
 		seen[[2]string{a, b}] = true
@@ -369,5 +426,5 @@ func (c *converter) buildRivalsAndTruces() {
 		c.w.Pacts = append(c.w.Pacts, Pact{First: a, Second: b, Type: "truce", Months: months})
 		truces++
 	}
-	c.logf("Diplomacy: %d EU5 rivalries and %d truces carried over.", rivals, truces)
+	c.logf("Diplomacy: %d EU5 rivalries and %d truces carried over (%d rivalries dropped: Victoria 3 would break them at once, the rival being out of reach or an ally).", rivals, truces, dropped)
 }
