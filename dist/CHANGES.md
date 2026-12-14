@@ -2,6 +2,13 @@
 
 Versioning: **V1.0** is the rebuilt first version. Every update adds 0.01 (V1.01, V1.02, …).
 
+## V1.19 (2026-12-14): no more debt from administrations (found with the Vic3 AI simulator)
+I ran the V1.17 mod's world (states, pops, buildings, arable land) through the economy simulator of the Vic3 AI project (vic3_ai_project\vic3sim), one simulated year with the vanilla AI, against vanilla 1836:
+* Vanilla: 18 of 449 countries deep in debt (over half their yearly GDP), 8M people below standard of living 5.
+* Converted: **371 of 479 countries** deep in debt, **32M people** below standard of living 5, almost all of them in small countries (under 3M people) in the Americas, Africa and on islands. That matches the starvation seen in the playtests.
+* The main cause was Government Administrations. The V1.11 rule for taxation capacity gave every converted country at least one level, the capital always one, and up to twice the vanilla density. That made 1,249 levels in 394 countries, against vanilla's 769 levels in 76 countries. A country of 600,000 people can't pay the bureaucrats, goes into debt, and its pops pay for it.
+* **New rule:** the vanilla density (0.75 levels per million people) scaled by EU5 control (x0.25 to x1.5), and nothing when that rounds to zero. Small countries tax their people with the 100 points of taxation capacity every state has. In the simulator this halves the people below standard of living 5 (32M -> 16M) and cuts the countries deep in debt from 371 to 217. Most of the remaining debt comes from AI construction sectors in small, poor countries.
+
 ## V1.18 (2026-12-14): starvation in Africa, empty 1836 barracks
 From the V1.17 playtest:
 * **Starvation in Africa.** I recounted the V1.17 mod: 22 states still had people with neither a job nor a subsistence farm, mostly in West and East Africa (Bornu, Mali, Oromia, Hausaland, Nigeria, Gold Coast ...). The check that sizes subsistence farms counted every barracks level as 5,000 jobs. Bornu alone had 15 levels of 1836 barracks, i.e. 75,000 jobs that don't exist. Barracks, conscription centers and naval bases no longer count as jobs, and the spare room on the farms is now 20 % instead of 10 %.

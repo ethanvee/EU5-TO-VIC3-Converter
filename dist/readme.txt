@@ -1,4 +1,4 @@
-EU5 to Victoria 3 Converter - V1.18
+EU5 to Victoria 3 Converter - V1.19
 ===================================
 
 Turns a Europa Universalis V save into a Victoria 3 mod: map, countries,

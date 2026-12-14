@@ -14,9 +14,13 @@ import (
 // should be able to tax (EU5 control x its population): its Government
 // Administration levels cover what the base and the owner's technologies don't.
 //
-// The levels are real buildings with bureaucrats and upkeep. A country gets at
-// most twice the vanilla 1836 density of administration (0.75 levels per million
-// people) scaled by its average EU5 control, so no country starts bankrupt.
+// The levels are real buildings with bureaucrats and upkeep. A country gets the
+// vanilla 1836 density of administration (0.75 levels per million people)
+// scaled by its average EU5 control (x0.25 to x1.5), and none at all when that
+// rounds to nothing. Checked with the Vic3 AI project's economy simulator: the
+// V1.17 rule (twice the density, at least one level for every country) put 371
+// of 479 countries deep in debt within a year and left 32M people below
+// standard of living 5; this one halves the people below 5.
 
 const (
 	peoplePerTaxCapacity = 10000 // INDIVIDUALS_TAXED_PER_TAX_CAPACITY
@@ -140,9 +144,11 @@ func (c *converter) adminFromControl() map[string]map[string]int {
 			continue
 		}
 		avg := wctl / pop
-		budget := int(math.Round(vanillaAdminPerM * pop / 1e6 * math.Max(0.25, math.Min(2, avg/referenceControl))))
+		budget := int(math.Round(vanillaAdminPerM * pop / 1e6 * math.Max(0.25, math.Min(1.5, avg/referenceControl))))
 		if budget < 1 {
-			budget = 1
+			// a small country taxes its people with the 100 points every state has;
+			// an administration it can't pay for would only put it in debt
+			continue
 		}
 		// levels each state would need, cut down to the budget
 		need := 0.0
@@ -179,9 +185,7 @@ func (c *converter) adminFromControl() map[string]map[string]int {
 				levels[r.st]++
 				left--
 			}
-			if levels[cc.Capital] == 0 {
-				levels[cc.Capital] = 1 // the capital always has its administration
-			}
+
 		}
 		for st, lv := range levels {
 			if lv <= 0 {
@@ -196,7 +200,7 @@ func (c *converter) adminFromControl() map[string]map[string]int {
 		countries++
 		c.report("control   %-4s EU5 control %3.0f%%  administration %d levels (%s)", tag, avg*100, sumLevels(levels), adminList(levels))
 	}
-	c.logf("Taxation capacity: %d countries get %d Government Administration levels where EU5 control x population needs them (at most twice the vanilla density, scaled by control).", countries, total)
+	c.logf("Taxation capacity: %d countries get %d Government Administration levels where EU5 control x population needs them (the vanilla density of 0.75 levels per million people, scaled by control; small countries need none).", countries, total)
 	return out
 }
 
