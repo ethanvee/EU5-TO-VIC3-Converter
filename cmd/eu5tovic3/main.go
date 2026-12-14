@@ -25,7 +25,7 @@ import (
 )
 
 // version: V1.0 is the rebuilt first version; every update adds 0.01 (V1.01, V1.02, ...).
-const version = "1.20"
+const version = "1.21"
 
 func main() {
 	exeDir := "."
@@ -189,6 +189,16 @@ func main() {
 	root, err := output.WriteMod(world, outPath, modDir, display, logf)
 	if err != nil {
 		fail("writing mod: %v", err)
+	}
+	// the Vic3 AI project's trained economic AI, if it exists on this PC
+	if best := output.FindTrainedAI(get("", "TrainedAI", "auto"), documentsDir()); best != "" {
+		if msg, err := output.WriteTrainedAI(root, best, vic3Path); err != nil {
+			logf("Trained AI: not used (%v).", err)
+		} else {
+			logf("Trained AI: the AI plays with the parameters of your Vic3 AI project (%s): %s.", best, msg)
+		}
+	} else if !strings.EqualFold(get("", "TrainedAI", "auto"), "off") {
+		logf("Trained AI: no Vic3 AI project found (Documents/Paradox Interactive/Victoria 3/vic3_ai_project/results/best.json); the vanilla AI plays.")
 	}
 	reportPath := filepath.Join(outPath, modDir+"_report.txt")
 	os.WriteFile(reportPath, []byte(strings.Join(world.Report, "\n")+"\n"), 0o644)

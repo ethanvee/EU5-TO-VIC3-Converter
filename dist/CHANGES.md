@@ -2,6 +2,19 @@
 
 Versioning: **V1.0** is the rebuilt first version. Every update adds 0.01 (V1.01, V1.02, …).
 
+## V1.21 (2026-12-14): the trained economic AI plays the converted world
+The Vic3 AI project's "Test converted world" (100 simulated years, 36 simulations, the V1.19 world):
+* Converted world with the vanilla AI: 136.5M people below standard of living 5, 384 of 479 countries deep in debt, GDP £1,358M.
+* Same world with the trained AI: 72.7M, 333 countries, GDP £2,983M.
+* Best experiment: no state-paid buildings in countries under 2M people (V1.20 does most of that) **plus** the trained AI: 39.5M, 160 countries, GDP £3,220M.
+
+So the converter now puts the trained AI into the converted mod. When `Documents\Paradox Interactive\Victoria 3\vic3_ai_project\results\best.json` exists, it writes the trained parameters the same way the project's export_mod.py does (checked file for file against it):
+* `common/defines/zz_eu5tovic3_trained_ai.txt`: the AI's construction-scoring defines (NAI)
+* `common/ai_strategies/00_default_strategy.txt`: wanted construction output and building group weights
+* `common/technology/technologies/*`: technology AI weights per category
+
+It always uses the newest training result, so converting again after more training uses the better AI. The log says which generation was used. Launcher option **AI**: trained (default, if found) or vanilla. Config key `TrainedAI = auto | off | <folder or best.json>`. This changes AI behaviour only. A separate "Trained Economic AI" mod in the same playset isn't needed, and is harmless.
+
 ## V1.20 (2026-12-14): the V1.19 debt fix really applied; admirals, rivalries
 From the V1.19 playtest and the AI trainer's "Test converted world" (simulator, real game files):
 * **Small countries still got Government Administrations.** V1.19 gave them none through EU5 control, but an old fallback from V1.01 then gave every converted country without one 1–4 levels in its capital (255 countries). The fallback now only runs for saves without EU5 control, and then also at the vanilla density.

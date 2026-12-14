@@ -29,6 +29,12 @@ MinCountryProvinces = 0
 # nation instead of one per state. Fewer countries = faster game. Default no.
 MergeNativeNations = no
 
+# TrainedAI: "auto" puts the economic AI trained by your Vic3 AI project
+# (Documents\Paradox Interactive\Victoria 3\vic3_ai_project\results\best.json)
+# into the converted mod, if it exists. "off" keeps the vanilla AI. A folder or
+# a best.json path uses that training result.
+TrainedAI = auto
+
 # CityNames: "owner" names Victoria 3 cities, ports, mines, farms and logging
 # camps after the EU5 location they stand on, in the language of the owner's
 # culture as EU5 shows it (default). "location" uses the language of the

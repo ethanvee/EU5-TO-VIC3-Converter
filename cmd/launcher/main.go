@@ -30,7 +30,7 @@ import (
 	"eu5tovic3/winpaths"
 )
 
-const version = "1.20" // V1.0; every update adds 0.01
+const version = "1.21" // V1.0; every update adds 0.01
 
 //go:embed ui.html
 var uiFS embed.FS
@@ -49,7 +49,7 @@ var (
 
 // settingKeys are the configuration.txt keys the launcher edits, in file order.
 var settingKeys = []string{"SaveGame", "OutputName", "EU5Directory", "Vic3Directory", "EU5SaveDirectory",
-	"V3ModDirectory", "InstallMod", "EnableModInVic3", "EU5ModDirectory", "PopulationMode", "MinCountryProvinces", "MergeNativeNations", "Economy", "EconomySize", "Cultures", "CityNames"}
+	"V3ModDirectory", "InstallMod", "EnableModInVic3", "EU5ModDirectory", "PopulationMode", "MinCountryProvinces", "MergeNativeNations", "Economy", "EconomySize", "Cultures", "CityNames", "TrainedAI"}
 
 func main() {
 	if len(os.Args) == 4 && os.Args[1] == "-meta" {
@@ -341,6 +341,9 @@ func handleState(w http.ResponseWriter, r *http.Request) {
 	}
 	if s["CityNames"] == "" {
 		s["CityNames"] = "owner"
+	}
+	if s["TrainedAI"] == "" {
+		s["TrainedAI"] = "auto"
 	}
 	if s["EconomySize"] == "" {
 		s["EconomySize"] = "1"
