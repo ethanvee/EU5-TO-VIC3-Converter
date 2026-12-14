@@ -146,6 +146,11 @@ button.danger { color: var(--err); }
         <option value="location">eu5 local — EU5 location names, in the language of the people living there</option>
         <option value="vanilla">vanilla — the Victoria 3 city names</option>
       </select>
+      <label for="flags">Flags</label>
+      <select id="flags" style="max-width:420px">
+        <option value="eu5">eu5 — every converted nation flies the flag it has in EU5 (recommended)</option>
+        <option value="plain">plain — a simple flag in the nation's map colours</option>
+      </select>
       <label for="tai">AI</label>
       <select id="tai" style="max-width:420px">
         <option value="auto">trained — the economic AI from your Vic3 AI project, if found (recommended)</option>
@@ -218,7 +223,7 @@ function settings() {
     EU5SaveDirectory: $('saveDir').value, V3ModDirectory: $('v3mods').value, InstallMod: $('install').checked ? 'yes' : 'no', EnableModInVic3: $('enableV3').checked ? 'yes' : 'no',
     EU5ModDirectory: $('eu5mod').value, PopulationMode: $('pop').value, MinCountryProvinces: String(parseInt($('minprov').value) || 0),
     MergeNativeNations: $('merge').checked ? 'yes' : 'no',
-    Economy: $('econ').value, EconomySize: $('econSize').value, Cultures: $('cult').value, CityNames: $('cityn').value, TrainedAI: $('tai').value
+    Economy: $('econ').value, EconomySize: $('econSize').value, Cultures: $('cult').value, CityNames: $('cityn').value, Flags: $('flags').value, TrainedAI: $('tai').value
   };
 }
 let saveTimer;
@@ -236,6 +241,7 @@ async function init() {
   $('merge').checked = (s.MergeNativeNations || '').toLowerCase() === 'yes';
   $('econ').value = (s.Economy || 'eu5').toLowerCase() === 'vanilla' ? 'vanilla' : 'eu5';
   $('cult').value = (s.Cultures || 'eu5').toLowerCase() === 'vanilla' ? 'vanilla' : 'eu5';
+  $('flags').value = (s.Flags || 'eu5').toLowerCase() === 'plain' ? 'plain' : 'eu5';
   $('tai').value = (s.TrainedAI || 'auto').toLowerCase() === 'off' ? 'off' : 'auto';
   { const cn = (s.CityNames || 'owner').toLowerCase(); $('cityn').value = (cn === 'location' || cn === 'vanilla') ? cn : 'owner'; }
   $('econSize').value = ['0.75', '1', '1.25', '1.5', '2'].includes(s.EconomySize) ? s.EconomySize : '1';

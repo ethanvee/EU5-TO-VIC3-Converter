@@ -1,11 +1,11 @@
-EU5 to Victoria 3 Converter - V1.22
+EU5 to Victoria 3 Converter - V1.23
 ===================================
 
 Turns a Europa Universalis V save into a Victoria 3 mod: map, countries,
 cultures, religions, population, homelands, claims, subjects, alliances,
 technology, laws, literacy, wealth, buildings, infrastructure (EU5 roads
 and railroads), armies and fleets, rulers, heirs and commanders, rivalries
-and truces, and city names. If you train an economic AI with the Vic3 AI
+and truces, city names and flags. If you train an economic AI with the Vic3 AI
 project, the converted world is played with it.
 
 HOW TO USE

@@ -124,7 +124,9 @@ type World struct {
 	CharacterNames map[string]string
 	Game           *v3.Game
 	Save           *eu5.Save
-	Names          map[string]string
+	// Flags are EU5's coats of arms; nil keeps the plain flags in the owner's colours.
+	Flags *eu5.Flags
+	Names map[string]string
 }
 
 type converter struct {

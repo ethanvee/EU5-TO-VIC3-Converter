@@ -483,24 +483,6 @@ func (wr *writer) countryDefinitions() error {
 	return wr.write("common/country_definitions/zz_eu5tovic3_countries.txt", bom+pdx.Write(nodes, 0))
 }
 
-func (wr *writer) coatOfArms() error {
-	var sb strings.Builder
-	sb.WriteString(bom)
-	for _, tag := range wr.w.Order {
-		cc := wr.w.Countries[tag]
-		if cc == nil || cc.Reused {
-			continue
-		}
-		c1, c2 := cc.Color, cc.Color2
-		if c2 == [3]int{} || c2 == c1 {
-			c2 = [3]int{255 - c1[0]/2, 255 - c1[1]/2, 255 - c1[2]/2}
-		}
-		fmt.Fprintf(&sb, "%s = {\n\tpattern = \"pattern_solid.tga\"\n\tcolor1 = rgb { %d %d %d }\n\tcolor2 = rgb { %d %d %d }\n", tag, c1[0], c1[1], c1[2], c1[0], c1[1], c1[2])
-		fmt.Fprintf(&sb, "\tcolored_emblem = {\n\t\ttexture = \"ce_bicolor_bottom.dds\"\n\t\tcolor1 = rgb { %d %d %d }\n\t\tcolor2 = rgb { %d %d %d }\n\t}\n}\n", c2[0], c2[1], c2[2], c2[0], c2[1], c2[2])
-	}
-	return wr.write("common/coat_of_arms/coat_of_arms/zz_eu5tovic3_coa.txt", sb.String())
-}
-
 // religions writes the Victoria 3 religions created for EU5 faiths without a match.
 func (wr *writer) religions() error {
 	if len(wr.w.NewReligions) == 0 {

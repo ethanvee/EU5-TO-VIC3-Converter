@@ -2,6 +2,13 @@
 
 Versioning: **V1.0** is the rebuilt first version. Every update adds 0.01 (V1.01, V1.02, …).
 
+## V1.23 (2026-12-14): every nation flies its EU5 flag
+Until now only nations that re-use a Victoria 3 tag (France, Sweden ...) had a real flag; every other converted nation got a plain two-colour flag in its map colours. Now each converted nation gets the flag it flies in EU5:
+* **Which flag:** EU5 picks a nation's flag with its flag rules (`common/flag_definitions`): France is blue with gold lilies until the age of absolutism, white after it, and tricolour as a republic. The converter follows these rules for what it can read from the save (government type, government reforms, rank and the save date) and takes the highest-priority rule that holds; rules that depend on anything else (dynasties, owned provinces, overlord cantons, random templates) are skipped, and then the nation's base flag is used. Checked against EU5's own files: 264 of the 266 flag-rule lists in EU5 give a flag (the other two are the shared DEFAULT list and a list without its own flag), e.g. 1813 monarchy France → FRA_white, republic France → FRA_republic, Prussia → PRU_late.
+* **Exact look:** the flag is copied as EU5 draws it, with the parts it builds on (`sub`/`parent`), EU5's own named colours (EU5's "red" is not Victoria 3's "red"; copied as `eu5_red` etc.) and the emblem and pattern images Victoria 3 lacks (Victoria 3 has only ~1,000 of EU5's ~4,100). Only the images the converted nations use are copied, about 30 MB for 260 nations.
+* Re-used Victoria 3 tags keep Victoria 3's flags, which change with Victoria 3's own laws. Nations without an EU5 flag (and native nations made by the converter) keep the plain flag. Flags from EU5 mods in your playset are used too.
+* Option **Flags** (launcher and `configuration.txt`): `eu5` (default) or `plain`. Not tested in game yet: check the log line "Flags: ..." and the flags in the game.
+
 ## V1.22 (2026-12-14): rivalries that last
 From the V1.21 playtest: the error log is down to about 120 script errors (Victoria 3's own state-name scripts), the naval headquarters notes and 148 "Historical diplomatic pact rivalry ... cannot be maintained" lines (291 rivalries were written). Checking them against the mod showed the pattern: 147 of the 148 broken rivalries were between a recognized and an unrecognized country, or involved a colony; rivalries between two recognized or two unrecognized countries held (143 of 151). Rivalries are now only carried over between countries of the same type, and never with a colony.
 

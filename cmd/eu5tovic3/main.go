@@ -25,7 +25,7 @@ import (
 )
 
 // version: V1.0 is the rebuilt first version; every update adds 0.01 (V1.01, V1.02, ...).
-const version = "1.22"
+const version = "1.23"
 
 func main() {
 	exeDir := "."
@@ -164,6 +164,13 @@ func main() {
 		Cultures: strings.ToLower(get("", "Cultures", "eu5")), CityNames: strings.ToLower(get("", "CityNames", "owner"))}, logf)
 	if err != nil {
 		fail("%v", err)
+	}
+
+	if strings.EqualFold(get("", "Flags", "eu5"), "plain") {
+		logf("Flags: plain flags in each country's colours (Flags = plain).")
+	} else {
+		world.Flags = eu5.LoadFlags(filepath.Join(eu5Path, "game"), modDirs)
+		logf("Read %d EU5 flags (coats of arms).", len(world.Flags.Coas))
 	}
 
 	if probs := convert.Validate(world); len(probs) > 0 {
