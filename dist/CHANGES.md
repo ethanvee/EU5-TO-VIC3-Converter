@@ -2,6 +2,9 @@
 
 Versioning: **V1.0** is the rebuilt first version. Every update adds 0.01 (V1.01, V1.02, …).
 
+## V1.22 (2026-12-14): rivalries that last
+From the V1.21 playtest: the error log is down to about 120 script errors (Victoria 3's own state-name scripts), the naval headquarters notes and 148 "Historical diplomatic pact rivalry ... cannot be maintained" lines (291 rivalries were written). Checking them against the mod showed the pattern: 147 of the 148 broken rivalries were between a recognized and an unrecognized country, or involved a colony; rivalries between two recognized or two unrecognized countries held (143 of 151). Rivalries are now only carried over between countries of the same type, and never with a colony.
+
 ## V1.21 (2026-12-14): the trained economic AI plays the converted world
 The Vic3 AI project's "Test converted world" (100 simulated years, 36 simulations, the V1.19 world):
 * Converted world with the vanilla AI: 136.5M people below standard of living 5, 384 of 479 countries deep in debt, GDP £1,358M.

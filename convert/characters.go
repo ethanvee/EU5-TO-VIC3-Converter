@@ -403,7 +403,10 @@ func (c *converter) buildRivalsAndTruces() {
 		if a == "" || b == "" || a == b || !ok(a) || !ok(b) || seen[[2]string{a, b}] {
 			continue
 		}
-		if !relevant(a, b) || friends[[2]string{a, b}] {
+		// recognized and unrecognized countries (and colonies) are not relevant to each other:
+		// in the V1.20 playtest 147 of 148 broken rivalries mixed country types
+		ta, tb := c.w.Countries[a].Type, c.w.Countries[b].Type
+		if ta != tb || ta == "colonial" || !relevant(a, b) || friends[[2]string{a, b}] {
 			dropped++
 			continue
 		}
@@ -426,5 +429,5 @@ func (c *converter) buildRivalsAndTruces() {
 		c.w.Pacts = append(c.w.Pacts, Pact{First: a, Second: b, Type: "truce", Months: months})
 		truces++
 	}
-	c.logf("Diplomacy: %d EU5 rivalries and %d truces carried over (%d rivalries dropped: Victoria 3 would break them at once, the rival being out of reach or an ally).", rivals, truces, dropped)
+	c.logf("Diplomacy: %d EU5 rivalries and %d truces carried over (%d rivalries dropped: Victoria 3 would break them at once, the rival being out of reach, of another country type (recognized / unrecognized / colonial) or an ally).", rivals, truces, dropped)
 }
