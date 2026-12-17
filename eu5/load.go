@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 )
 
 // ReadSaveText returns the save as plain (melted) text.
@@ -19,16 +20,27 @@ func ReadSaveText(path, rakalyDLL string, logf func(string, ...any)) ([]byte, er
 	if err != nil {
 		return nil, err
 	}
-	if isPlainText(raw) {
-		logf("Save is a plain text save (%d MB).", len(raw)>>20)
-		return raw, nil
-	}
-	// zip container?
-	if i := bytes.Index(raw, []byte("PK\x03\x04")); i >= 0 && i < 1<<16 {
-		if txt, err := unzipAll(raw[i:]); err == nil && isPlainText(txt) {
+	// Compressed saves are a zip archive after the header and, from EU5 1.4
+	// (and CK3), after a plain text copy of the metadata: look for the archive
+	// first, or the metadata would pass for a whole plain text save.
+	if off := zipOffset(raw); off >= 0 {
+		if txt, err := unzipAll(raw[off:]); err == nil && isPlainText(txt) {
 			logf("Save is a compressed text save; unpacked %d MB.", len(txt)>>20)
+			// keep the plain text metadata in front of the archive (date, version)
+			start := 0
+			if bytes.HasPrefix(raw, []byte("SAV")) {
+				if nl := bytes.IndexByte(raw, '\n'); nl >= 0 && nl < off {
+					start = nl + 1
+				}
+			}
+			if meta := bytes.TrimSpace(raw[start:off]); isPlainText(meta) {
+				txt = joinMeta(meta, txt)
+			}
 			return txt, nil
 		}
+	} else if isPlainText(raw) {
+		logf("Save is a plain text save (%d MB).", len(raw)>>20)
+		return raw, nil
 	}
 	logf("Save is binary or compressed binary; melting it with rakaly.")
 	txt, err := meltWithRakaly(raw, rakalyDLL)
@@ -66,17 +78,58 @@ func isPlainText(b []byte) bool {
 	return bad == 0 && bytes.Contains(b[start:end], []byte("="))
 }
 
+// zipOffset returns where the zip archive of a compressed save starts, or -1
+// when the save is not compressed. The header line holds the length of the
+// metadata that sits between the header and the archive
+// ("SAV" + 2 digits version + 2 type + 8 hex + 8 hex metadata length + ...).
+// Ported from Damiaan's EU5toVic3 converter.
+func zipOffset(b []byte) int {
+	pk := []byte("PK\x03\x04")
+	if bytes.HasPrefix(b, []byte("SAV")) {
+		if nl := bytes.IndexByte(b, '\n'); nl >= 23 && nl < 64 {
+			if n, err := strconv.ParseInt(string(b[15:23]), 16, 64); err == nil {
+				if off := nl + 1 + int(n); off >= 0 && off+4 <= len(b) && bytes.Equal(b[off:off+4], pk) {
+					return off
+				}
+			}
+			if bytes.HasPrefix(b[nl+1:], pk) {
+				return nl + 1
+			}
+		}
+	}
+	if bytes.HasPrefix(b, pk) {
+		return 0
+	}
+	// older layouts: archive close to the start
+	if i := bytes.Index(b[:min(len(b), 1<<16)], pk); i >= 0 {
+		return i
+	}
+	return -1
+}
+
 func unzipAll(b []byte) ([]byte, error) {
 	zr, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
 	if err != nil {
 		return nil, err
+	}
+	// EU5 1.4 and CK3: the game state is one file (the metadata is in front
+	// of the archive, and string_lookup only belongs to binary saves)
+	for _, f := range zr.File {
+		if f.Name == "gamestate" {
+			rc, err := f.Open()
+			if err != nil {
+				return nil, err
+			}
+			defer rc.Close()
+			return io.ReadAll(rc)
+		}
 	}
 	var out bytes.Buffer
 	// metadata first, then everything else
 	for pass := 0; pass < 2; pass++ {
 		for _, f := range zr.File {
 			isMeta := f.Name == "meta" || f.Name == "metadata"
-			if (pass == 0) != isMeta {
+			if (pass == 0) != isMeta || f.Name == "string_lookup" {
 				continue
 			}
 			rc, err := f.Open()
