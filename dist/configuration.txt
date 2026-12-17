@@ -70,6 +70,20 @@ TabooSource = group
 # The CK3 save for TabooSource = ck3 (a .ck3 file)
 CK3SaveGame = ""
 
+# What EU5's accepted and tolerated cultures become:
+#   primary  - up to three accepted cultures, in EU5's order, become primary
+#              cultures, whatever their size; tolerated cultures are not used
+#              (default)
+#   share    - accepted cultures with at least 15% of the country's people
+#              become primary cultures (at most four in all); the other
+#              accepted cultures get +20 cultural acceptance (one acceptance
+#              step), tolerated cultures +10
+#   modifier - only the EU5 primary culture is primary; accepted cultures
+#              +20 acceptance, tolerated +10
+# The acceptance comes from one modifier per country, "Accepted Cultures of
+# the Past".
+AcceptedCultures = primary
+
 # Economy: "eu5" builds every state's farms, plantations, mines, logging camps,
 # fishing wharves, workshops, shipyards and universities from the EU5 buildings
 # and RGOs in that state. "vanilla" keeps the Victoria 3 1836 buildings.

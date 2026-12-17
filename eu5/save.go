@@ -60,6 +60,7 @@ type Country struct {
 	PrimaryCulture  int
 	PrimaryReligion int
 	Accepted        []int
+	Tolerated       []int
 	Government      string
 	Laws            map[string]string
 	Owned           []int
@@ -355,6 +356,9 @@ func Load(b []byte, logf func(string, ...any)) (*Save, error) {
 				}
 				for _, o := range n.ListOf("core_locations") {
 					c.Cores = append(c.Cores, atoi(o))
+				}
+				for _, a := range n.ListOf("tolerated_cultures") {
+					c.Tolerated = append(c.Tolerated, atoi(a))
 				}
 				if g := n.Get("government"); g != nil {
 					c.Government = g.Str("type", "")

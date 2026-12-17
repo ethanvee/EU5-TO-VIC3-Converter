@@ -28,6 +28,9 @@ type Options struct {
 	// LoadTaboos read for eu5 and ck3.
 	TabooSource string
 	Taboos      *Taboos
+	// AcceptedCultures: primary (default: up to three EU5 accepted cultures are
+	// primary cultures) | share | modifier (acceptance modifiers instead).
+	AcceptedCultures string
 }
 
 // NewReligion is a Victoria 3 religion created for an EU5 religion without a match.
@@ -72,6 +75,9 @@ type Country struct {
 	Wealth       string
 	Techs        map[string]bool // technologies from EU5 advances (nil = use the tier effect)
 	Institutions map[string]int
+	// Acceptance is the extra cultural acceptance per culture from EU5
+	// accepted (+20) and tolerated (+10) cultures (AcceptedCultures share/modifier).
+	Acceptance map[string]int
 }
 
 // PopOut is one create_pop line.
@@ -201,6 +207,7 @@ func Convert(s *eu5.Save, g *v3.Game, pm *mapping.ProvinceMapping, names map[str
 	c.buildRegions()
 	c.setupCountries()
 	c.buildPops()
+	c.applyAcceptedCultures()
 	c.raiseArableLand()
 	c.buildHomelandsAndClaims()
 	c.buildDiplomacy()
