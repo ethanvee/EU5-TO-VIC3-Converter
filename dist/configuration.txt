@@ -44,7 +44,9 @@ CityNames = owner
 # Flags: "eu5" gives every converted nation the flag it flies in EU5 (EU5's
 # flag rules for its government type, rank and the save date, with EU5's
 # emblems and colours copied into the mod). "plain" makes a simple flag in the
-# nation's map colours. Victoria 3 nations that are re-used keep their own flags.
+# nation's map colours. Nations on a re-used Victoria 3 tag (China, France ...)
+# get their EU5 flag too; Victoria 3's revolution flags (communist, fascist ...)
+# still apply later in the game.
 Flags = eu5
 
 # Cultures: "eu5" makes every EU5 culture its own Victoria 3 culture with its

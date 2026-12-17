@@ -56,17 +56,19 @@ func (fc *flagCopier) rename(body string) string {
 
 // coatOfArms writes the flags of the converted countries. A country gets the
 // flag EU5 shows for it (eu5.Flags.FlagFor), with the parts, colours and
-// images it needs; Victoria 3 tags that are re-used keep their own flags, and a
-// country without an EU5 flag gets a plain flag in its map colours.
+// images it needs. A re-used Victoria 3 tag gets it too, through its flag
+// definitions (reusedFlagDefinitions); Victoria 3 nations the converter keeps
+// as they are, and re-used tags without an EU5 flag, keep Victoria 3's flags.
+// A new country without an EU5 flag gets a plain flag in its map colours.
 func (wr *writer) coatOfArms() error {
 	f := wr.w.Flags
 	fc := &flagCopier{f: f, parents: map[string]bool{}, colors: map[string]bool{}}
-	byItem := map[*eu5.CoaFile]map[int][]string{} // file -> entry item -> country tags using it
-	var plain []string
+	byItem := map[*eu5.CoaFile]map[int][]string{} // file -> entry item -> coat of arms names using it
+	var plain, reused []string
 	byTag, byDef := 0, 0
 	for _, tag := range wr.w.Order {
 		cc := wr.w.Countries[tag]
-		if cc == nil || cc.Reused {
+		if cc == nil || (cc.Reused && cc.EU5 == nil) {
 			continue
 		}
 		if f != nil && cc.EU5 != nil {
@@ -75,7 +77,12 @@ func (wr *writer) coatOfArms() error {
 				if byItem[e.File] == nil {
 					byItem[e.File] = map[int][]string{}
 				}
-				byItem[e.File][e.Item] = append(byItem[e.File][e.Item], tag)
+				name := tag
+				if cc.Reused {
+					name = reusedFlagPrefix + tag
+					reused = append(reused, tag)
+				}
+				byItem[e.File][e.Item] = append(byItem[e.File][e.Item], name)
 				if why == "tag" {
 					byTag++
 				} else {
@@ -84,7 +91,9 @@ func (wr *writer) coatOfArms() error {
 				continue
 			}
 		}
-		plain = append(plain, tag)
+		if !cc.Reused {
+			plain = append(plain, tag)
+		}
 	}
 
 	// the countries' own flags, then every parent they build on (and theirs)
@@ -213,8 +222,109 @@ func (wr *writer) coatOfArms() error {
 		return err
 	}
 	if f != nil {
-		wr.logf("Flags: %d countries got their EU5 flag (%d by EU5's flag rules for their government, rank and date, %d by tag), %d a plain flag in their colours (no EU5 flag); %d shared EU5 flag parts, %d colours and %d images copied into %d flag files (%d images not found).",
-			byTag+byDef, byDef, byTag, len(plain), len(fc.parents), len(fc.colors), copied, n, missing)
+		if err := wr.reusedFlagDefinitions(reused); err != nil {
+			return err
+		}
+		var miss []string
+		for _, tag := range plain {
+			if ec := wr.w.Countries[tag].EU5; ec != nil {
+				miss = append(miss, fmt.Sprintf("%s (EU5 %s, flag %q)", tag, ec.Tag, ec.Flag))
+			}
+		}
+		if len(miss) > 0 {
+			if len(miss) > 40 {
+				miss = append(miss[:40], fmt.Sprintf("... and %d more", len(miss)-40))
+			}
+			wr.logf("Flags: no EU5 flag found for %s.", strings.Join(miss, ", "))
+		}
+		wr.logf("Flags: %d countries got their EU5 flag (%d by EU5's flag rules for their government, rank and date, %d by tag; %d of them re-use a Victoria 3 tag), %d a plain flag in their colours (no EU5 flag); %d shared EU5 flag parts, %d colours and %d images copied into %d flag files (%d images not found).",
+			byTag+byDef, byDef, byTag, len(reused), len(plain), len(fc.parents), len(fc.colors), copied, n, missing)
+	}
+	return nil
+}
+
+// reusedFlagPrefix names the EU5 flag of a re-used Victoria 3 tag
+// (Victoria 3 already has a coat of arms named after the tag).
+const reusedFlagPrefix = "eu5flag_"
+
+// keepVic3FlagPriority: a re-used tag keeps only Victoria 3's flag definitions
+// above this priority (the flags of a communist, fascist or other revolution
+// later in the game); the EU5 flag replaces the rest.
+const keepVic3FlagPriority = 100
+
+// reusedFlagDefinitions gives re-used Victoria 3 tags their EU5 flag. Victoria 3
+// picks a tag's flag from its flag definition list (monarchy China flies
+// CHI_han_empire, not CHI), so the converter rewrites the lists of these tags
+// in copies of Victoria 3's flag definition files: the EU5 flag at priority
+// keepVic3FlagPriority, plus Victoria 3's own definitions above it.
+func (wr *writer) reusedFlagDefinitions(tags []string) error {
+	if len(tags) == 0 {
+		return nil
+	}
+	want := map[string]bool{}
+	for _, t := range tags {
+		want[t] = true
+	}
+	ours := func(tag string) *pdx.Node {
+		fd := &pdx.Node{Key: "flag_definition", Op: "=", IsBlock: true}
+		for _, kv := range [][2]string{{"coa", reusedFlagPrefix + tag}, {"subject_canton", reusedFlagPrefix + tag},
+			{"allow_overlord_canton", "yes"}, {"priority", fmt.Sprint(keepVic3FlagPriority)}} {
+			fd.Children = append(fd.Children, &pdx.Node{Key: kv[0], Op: "=", Value: kv[1]})
+		}
+		return fd
+	}
+	dir := filepath.Join(wr.w.Game.Dir, "common", "flag_definitions")
+	ents, _ := os.ReadDir(dir)
+	done := map[string]bool{}
+	for _, e := range ents {
+		if e.IsDir() || !strings.HasSuffix(strings.ToLower(e.Name()), ".txt") {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		if err != nil {
+			continue
+		}
+		var lists []*pdx.Node
+		rest := pdx.RemoveTopLevel(b, func(key string, entry []byte) bool {
+			if !want[key] || done[key] {
+				return false
+			}
+			for _, n := range pdx.Parse(entry) {
+				if n.Key == key && n.IsBlock {
+					lists = append(lists, n)
+				}
+			}
+			return true
+		})
+		if len(lists) == 0 {
+			continue
+		}
+		var sb strings.Builder
+		sb.Write(rest)
+		sb.WriteString("\n# EU5 to Victoria 3 converter: these nations fly their EU5 flag\n")
+		for _, l := range lists {
+			done[l.Key] = true
+			nl := &pdx.Node{Key: l.Key, Op: "=", IsBlock: true, Children: []*pdx.Node{ours(l.Key)}}
+			for _, k := range l.Children {
+				if k.Key == "includes" || (k.Key == "flag_definition" && k.Int("priority", 0) > keepVic3FlagPriority && !usesTemplate(k)) {
+					nl.Children = append(nl.Children, k)
+				}
+			}
+			sb.WriteString(pdx.Write([]*pdx.Node{nl}, 0))
+		}
+		if err := wr.write("common/flag_definitions/"+e.Name(), sb.String()); err != nil {
+			return err
+		}
+	}
+	// tags without a Victoria 3 list get one of their own
+	var extra []*pdx.Node
+	for _, t := range tags {
+		if !done[t] {
+			extra = append(extra, &pdx.Node{Key: t, Op: "=", IsBlock: true, Children: []*pdx.Node{ours(t)}})
+		}
+	}
+	if len(extra) > 0 {
+		return wr.write("common/flag_definitions/zz_eu5tovic3_flag_definitions.txt", bom+pdx.Write(extra, 0))
 	}
 	return nil
 }
@@ -239,4 +349,15 @@ func (wr *writer) copyFile(src, rel string) error {
 	}
 	wr.files++
 	return out.Close()
+}
+
+// usesTemplate: a flag definition with "coa = list ..." (a random template),
+// which pdx.Write cannot write back.
+func usesTemplate(n *pdx.Node) bool {
+	for _, c := range n.Children {
+		if !c.IsBlock && c.Value == "list" {
+			return true
+		}
+	}
+	return false
 }

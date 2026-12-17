@@ -37,6 +37,14 @@ VEN = {
 	put(t, filepath.Join(mm, "gfx/coat_of_arms/colored_emblems/ce_lion.dds"), "eu5 lion")
 	put(t, filepath.Join(mm, "gfx/coat_of_arms/colored_emblems/ce_cross.dds"), "eu5 cross")
 	put(t, filepath.Join(v3Game, "gfx/coat_of_arms/colored_emblems/ce_cross.dds"), "vic3 cross")
+	put(t, filepath.Join(v3Game, "common/flag_definitions/00_flag_definitions.txt"), `@scale = 0.5
+GER = { flag_definition = { coa = GER priority = 1 } }
+VEN = {
+	flag_definition = { coa = VEN priority = 1 }
+	flag_definition = { coa = VEN_republic priority = 10 trigger = { coa_def_republic_flag_trigger = yes } }
+	flag_definition = { coa = VEN_communist priority = 1500 trigger = { coa_def_communist_flag_trigger = yes } }
+}
+`)
 
 	w := &convert.World{Countries: map[string]*convert.Country{}, Game: &v3.Game{Dir: v3Game}, Save: &eu5.Save{Date: "1813.1.1"},
 		Flags: eu5.LoadFlags(eu5Game, nil), Order: []string{"Z01", "Z02", "VEN"}}
@@ -60,8 +68,17 @@ VEN = {
 			t.Errorf("flag file lacks %q:\n%s", want, flags)
 		}
 	}
-	if strings.Contains(flags, "VEN = {") {
-		t.Error("a re-used Victoria 3 tag should keep its own flag")
+	if strings.Contains(flags, "\nVEN = {") || !strings.Contains(flags, "eu5flag_VEN = {") {
+		t.Errorf("a re-used Victoria 3 tag gets its EU5 flag under its own name:\n%s", flags)
+	}
+	fd := read("common/flag_definitions/00_flag_definitions.txt")
+	for _, want := range []string{"@scale = 0.5", "GER = { flag_definition = { coa = GER priority = 1 } }", "coa = eu5flag_VEN", "priority = 100", "coa = VEN_communist"} {
+		if !strings.Contains(fd, want) {
+			t.Errorf("flag definitions lack %q:\n%s", want, fd)
+		}
+	}
+	if strings.Contains(fd, "VEN_republic") || strings.Count(fd, "VEN = {") != 1 {
+		t.Errorf("VEN's low-priority Victoria 3 flags should be replaced:\n%s", fd)
 	}
 	if plain := read("common/coat_of_arms/coat_of_arms/zz_eu5tovic3_coa.txt"); !strings.Contains(plain, "Z02 = {") || strings.Contains(plain, "Z01") {
 		t.Errorf("plain flags: %s", plain)
