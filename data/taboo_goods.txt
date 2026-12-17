@@ -1,0 +1,52 @@
+# How EU5 religion goods rules become Victoria 3 taboos.
+#
+# For every religion (vanilla or mod, e.g. the CK3 to EU5 converter) the
+# converter works out how much a pop of that religion buys of an EU5 good:
+#     goods_demand_modifier of the religion (else of its religion group)
+#   x (1 + global_<good>_pop_demand of its definition_modifier)
+# and ban_imports_of_<good> = yes always counts as shunned.
+# clergy_goods_demand_modifier is ignored: a Victoria 3 taboo applies to all
+# pops, not only clergy.
+#
+# A Victoria 3 good becomes taboo when its EU5 good is at or below the
+# threshold. A Victoria 3 taboo halves demand, so 0.5 is the same strength:
+#   0.5  (default) EU5 halves the demand or less. The CK3 to EU5 converter
+#        writes Asceticism as 0.5 for fine cloth, lacquerware and porcelain.
+#        No vanilla EU5 religion has a finished good at 0.5 or less apart
+#        from the Muslim alcohol bans.
+#   0.25 only near-bans (vanilla Hindu livestock is 0.25).
+# Religions just above the threshold (below 1.5 x it) are listed in the log,
+# as are all religions that get taboos from these rules.
+threshold = 0.5
+
+# At most this many taboos per religion from these rules (vanilla Victoria 3
+# religions have one or two). The lowest demand wins; on a tie the order is
+# wine, liquor, clothes, luxury_clothes, luxury_furniture, porcelain, paper.
+# Taboos from religion_taboos.txt, ck3_taboos.txt and the parent religion
+# come on top. 0 = no limit.
+max_taboos = 3
+
+# Victoria 3 good = the EU5 good it follows. One EU5 good per line; a
+# secondary source (beer for liquor) is left out on purpose.
+#
+# Only finished goods: a taboo on a raw resource (food, cash crops, silk)
+# is not taken from EU5 goods rules. Faiths that should still shun one, like
+# a pacifist faith and meat, get it from religion_taboos.txt or, with the CK3
+# taboo source, from ck3_taboos.txt.
+wine = wine
+liquor = liquor
+clothes = cloth
+luxury_clothes = fine_cloth
+luxury_furniture = lacquerware
+porcelain = porcelain
+paper = paper
+
+# Raw resources, off. Remove the # to turn one on.
+#meat = livestock
+#fish = fish
+#fruit = fruit
+#sugar = sugar
+#tobacco = tobacco
+#tea = tea
+#coffee = coffee
+#silk = silk

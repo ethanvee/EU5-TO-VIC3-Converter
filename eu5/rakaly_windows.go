@@ -56,9 +56,10 @@ func MeltMeta(raw []byte, dllPath string) (out []byte, err error) {
 	return buf, nil
 }
 
-// meltWithRakaly turns a binary EU5 save into text with rakaly.dll (from the
+// meltWithRakaly turns a binary save into text with rakaly.dll (from the
 // rakaly project, as shipped with the ParadoxGameConverters EU5ToVic3 converter).
-func meltWithRakaly(raw []byte, dllPath string) (out []byte, err error) {
+// game is the rakaly game key: "eu5", or "ck3" for a CK3 save.
+func meltWithRakaly(raw []byte, dllPath, game string) (out []byte, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("rakaly.dll crashed: %v", r)
@@ -93,7 +94,10 @@ func meltWithRakaly(raw []byte, dllPath string) (out []byte, err error) {
 		call("rakaly_free_melt", m)
 		return buf, unknown, nil
 	}
-	res := call("rakaly_eu5_file", uintptr(unsafe.Pointer(&raw[0])), uintptr(len(raw)))
+	if len(raw) == 0 {
+		return nil, errors.New("empty file")
+	}
+	res := call("rakaly_"+game+"_file", uintptr(unsafe.Pointer(&raw[0])), uintptr(len(raw)))
 	if e := call("rakaly_file_error", res); e != 0 {
 		return nil, errors.New(errText(e))
 	}

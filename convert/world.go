@@ -22,6 +22,12 @@ type Options struct {
 	EconomySize         float64 // world total of the generated buildings, x vanilla 1836 (default 1)
 	DataDir             string
 	Defs                *eu5.Defs // EU5 culture, language and religion definitions (game + mods)
+	// TabooSource: group (default: taboos of the religion group only) | eu5 (also
+	// from EU5 goods rules, data/religion_taboos.txt and unclothed portraits) |
+	// ck3 (eu5 plus the tenets of the CK3 save's faiths). Taboos holds what
+	// LoadTaboos read for eu5 and ck3.
+	TabooSource string
+	Taboos      *Taboos
 }
 
 // NewReligion is a Victoria 3 religion created for an EU5 religion without a match.
@@ -106,7 +112,10 @@ type World struct {
 	ReligionMap  map[int]string
 	Report       []string
 	NewReligions []*NewReligion
-	NewCultures  []*NewCulture
+	// UnclothedReligions are new religions whose followers go unclothed in
+	// portraits, as in EU5 (TabooSource eu5 or ck3).
+	UnclothedReligions []string
+	NewCultures        []*NewCulture
 	// CultureNames are EU5 names for vanilla cultures an EU5 culture of the same key maps onto.
 	CultureNames map[string]string
 	// Arable is the arable land of states whose EU5 population needed more

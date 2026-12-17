@@ -5,6 +5,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"eu5tovic3/ck3"
 	"eu5tovic3/convert"
 	"eu5tovic3/eu5"
 	"eu5tovic3/mapping"
@@ -123,6 +124,29 @@ func main() {
 	logf("Victoria 3: %s", vic3Path)
 	logf("EU5: %s", eu5Path)
 
+	// TabooSource: group (default) | eu5 | ck3 (see configuration.txt)
+	tabooMode := strings.ToLower(get("", "TabooSource", "group"))
+	if tabooMode != "eu5" && tabooMode != "ck3" {
+		tabooMode = "group"
+	}
+	var ck3Data *ck3.Data
+	if tabooMode == "ck3" {
+		p := get("", "CK3SaveGame", "")
+		if p == "" {
+			fail("TabooSource is ck3 but no CK3 save is set (CK3SaveGame in configuration.txt).")
+		}
+		logf("CK3 save for taboos: %s", p)
+		ct, err := eu5.ReadSaveTextOf("ck3", p, rakaly, logf)
+		if err != nil {
+			fail("cannot read the CK3 save: %v", err)
+		}
+		if ck3Data, err = ck3.Load(ct); err != nil {
+			fail("%v", err)
+		}
+		ct = nil
+		runtime.GC()
+	}
+
 	text, err := eu5.ReadSaveText(savePath, rakaly, logf)
 	if err != nil {
 		fail("%v", err)
@@ -153,6 +177,16 @@ func main() {
 	names := loadEU5Names(eu5Path, modDirs, logf)
 	defs := eu5.LoadDefs(filepath.Join(eu5Path, "game"), modDirs)
 	logf("Read %d EU5 culture and %d religion definitions.", len(defs.Cultures), len(defs.Religions))
+	var taboos *convert.Taboos
+	if tabooMode != "group" {
+		// EU5 "in_game" folders, the game first and the mod that wins last (as in LoadDefs)
+		eu5Dirs := []string{filepath.Join(eu5Path, "game", "in_game")}
+		for i := len(modDirs) - 1; i >= 0; i-- {
+			eu5Dirs = append(eu5Dirs, filepath.Join(modDirs[i], "in_game"))
+		}
+		logf("Taboos: TabooSource = %s.", tabooMode)
+		taboos = convert.LoadTaboos(*dataDir, eu5Dirs, tabooMode, ck3Data, logf)
+	}
 
 	econSize, err := strconv.ParseFloat(strings.TrimSpace(get("", "EconomySize", "1")), 64)
 	if err != nil || econSize <= 0 {
@@ -161,7 +195,8 @@ func main() {
 	world, err := convert.Convert(save5, game, pm, names, convert.Options{PopulationMode: popMode, DataDir: *dataDir, Defs: defs, MinCountryProvinces: minCountry,
 		MergeNatives: strings.EqualFold(get(*mergeNatives, "MergeNativeNations", "no"), "yes"),
 		Economy:      strings.ToLower(get("", "Economy", "eu5")), EconomySize: econSize,
-		Cultures: strings.ToLower(get("", "Cultures", "eu5")), CityNames: strings.ToLower(get("", "CityNames", "owner"))}, logf)
+		Cultures: strings.ToLower(get("", "Cultures", "eu5")), CityNames: strings.ToLower(get("", "CityNames", "owner")),
+		TabooSource: tabooMode, Taboos: taboos}, logf)
 	if err != nil {
 		fail("%v", err)
 	}

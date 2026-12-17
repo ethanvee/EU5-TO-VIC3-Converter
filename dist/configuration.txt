@@ -54,6 +54,22 @@ Flags = eu5
 # Victoria 3 culture). "vanilla" matches them to existing Victoria 3 cultures.
 Cultures = eu5
 
+# Religious taboos of the new religions the converter creates for EU5 faiths
+# (a Victoria 3 taboo halves the religion's demand for a good):
+#   group - only the taboos of the religion group in
+#           data\official\religion_group_map.txt (default)
+#   eu5   - also from EU5's own goods rules: a finished good the religion's
+#           pops buy at half or less (data\taboo_goods.txt, at most 3), the
+#           table data\religion_taboos.txt, and clothes for faiths that go
+#           unclothed in EU5 (they go unclothed in Victoria 3 portraits too,
+#           when nudity is on in the game settings)
+#   ck3   - the same, plus the tenets of the CK3 save the EU5 game was
+#           converted from (data\ck3_taboos.txt), e.g. Asceticism = luxury
+#           clothes and luxury furniture
+TabooSource = group
+# The CK3 save for TabooSource = ck3 (a .ck3 file)
+CK3SaveGame = ""
+
 # Economy: "eu5" builds every state's farms, plantations, mines, logging camps,
 # fishing wharves, workshops, shipyards and universities from the EU5 buildings
 # and RGOs in that state. "vanilla" keeps the Victoria 3 1836 buildings.

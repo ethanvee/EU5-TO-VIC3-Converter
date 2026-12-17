@@ -1,0 +1,14 @@
+# Victoria 3 taboos from the tenets and doctrines of a CK3 save's faiths and
+# rites. Used only with TabooSource = ck3 (configuration.txt), for the EU5
+# religions the CK3 to EU5 converter made (ck3_<rite or faith>). Only tenets
+# a rite holds as core count (a rite that lists no tenets uses its faith's).
+#   ck3_tenet_or_doctrine = good good ...
+# Goods: grain fish meat fruit groceries wine liquor tobacco opium tea coffee
+#        sugar clothes luxury_clothes fabric furniture luxury_furniture
+#        porcelain paper fine_art silk
+# "unclothed" also makes the faith's followers go unclothed in portraits.
+# A Victoria 3 taboo halves the religion's demand for the good.
+tenet_natural_primitivism = clothes luxury_clothes unclothed
+tenet_dharmic_pacifism = meat
+tenet_asceticism = luxury_clothes luxury_furniture
+tenet_vows_of_poverty = luxury_clothes luxury_furniture

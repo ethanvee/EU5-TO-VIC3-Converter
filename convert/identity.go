@@ -464,10 +464,21 @@ func (c *converter) mapReligions() {
 			v, how = name, "same name"
 		case gi != nil && people[id] >= 20000:
 			key := "eu5_" + name
-			nr := &NewReligion{Key: key, Name: c.religionName(name), Heritage: gi.heritage, Taboos: gi.taboos,
+			taboos := gi.taboos
+			if t := c.opt.Taboos; t != nil {
+				// TabooSource eu5 / ck3: EU5 goods rules, tables and the CK3 save
+				taboos = safeTaboos(append(append([]string{}, gi.taboos...), t.Goods[name]...))
+				if t.Unclothed[name] {
+					c.w.UnclothedReligions = append(c.w.UnclothedReligions, key)
+				}
+			}
+			nr := &NewReligion{Key: key, Name: c.religionName(name), Heritage: gi.heritage, Taboos: taboos,
 				Icon: c.religionIcon(gi.icon, gi.heritage), Color: c.religionColor(name)}
 			c.w.NewReligions = append(c.w.NewReligions, nr)
 			v, how = key, "new religion ("+gi.heritage+")"
+			if len(taboos) > len(gi.taboos) {
+				how += ", taboos " + strings.Join(taboos, " ")
+			}
 			created++
 		case gi != nil && heritageMain[gi.heritage] != "":
 			v, how = heritageMain[gi.heritage], "heritage "+gi.heritage

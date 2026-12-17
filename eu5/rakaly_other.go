@@ -4,7 +4,7 @@ package eu5
 
 import "errors"
 
-func meltWithRakaly(raw []byte, dllPath string) ([]byte, error) {
+func meltWithRakaly(raw []byte, dllPath, game string) ([]byte, error) {
 	return nil, errors.New("binary saves can only be melted on Windows (rakaly.dll)")
 }
 

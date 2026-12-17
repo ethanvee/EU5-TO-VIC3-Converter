@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"strconv"
+	"strings"
 )
 
 // ReadSaveText returns the save as plain (melted) text.
@@ -16,6 +17,11 @@ import (
 // with the Go standard library; binary (ironman / normal compressed) saves are
 // melted with rakaly.dll when it is available.
 func ReadSaveText(path, rakalyDLL string, logf func(string, ...any)) ([]byte, error) {
+	return ReadSaveTextOf("eu5", path, rakalyDLL, logf)
+}
+
+// ReadSaveTextOf is ReadSaveText for a save of another Paradox game ("ck3").
+func ReadSaveTextOf(game, path, rakalyDLL string, logf func(string, ...any)) ([]byte, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
@@ -43,10 +49,13 @@ func ReadSaveText(path, rakalyDLL string, logf func(string, ...any)) ([]byte, er
 		return raw, nil
 	}
 	logf("Save is binary or compressed binary; melting it with rakaly.")
-	txt, err := meltWithRakaly(raw, rakalyDLL)
+	txt, err := meltWithRakaly(raw, rakalyDLL, game)
 	if err == errUnknownTokens {
 		logf("WARNING: %v. The conversion continues, but some data may be missing.", err)
 		err = nil
+	}
+	if err != nil && game != "eu5" {
+		return nil, fmt.Errorf("could not melt the binary %s save: %w", strings.ToUpper(game), err)
 	}
 	if err != nil {
 		return nil, fmt.Errorf("could not melt binary save: %w\n\n"+

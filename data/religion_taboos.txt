@@ -1,0 +1,12 @@
+# Taboos for EU5 religions (also mod religions) whose EU5 definition does not
+# carry them. Only used when the converter creates a Victoria 3 religion for
+# the EU5 religion.
+#   eu5_religion = good good ...
+# Goods: grain fish meat fruit groceries wine liquor tobacco opium tea coffee
+#        sugar clothes luxury_clothes fabric furniture luxury_furniture
+#        porcelain paper fine_art
+# Faiths that go unclothed in EU5 (portrait template no_clothes, e.g. the
+# Adamites of a CK3 conversion) get clothes and luxury_clothes automatically.
+bogomilism = meat wine
+manichaeism = meat wine
+ck3_adamites = clothes luxury_clothes
