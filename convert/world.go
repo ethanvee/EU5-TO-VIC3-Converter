@@ -23,7 +23,7 @@ type Options struct {
 	IndustryWeight      string  // tier (EU5 production buildings by their step, default) | level (V1.24)
 	WealthBase          string  // economic (EU5 economic base, no control, default) | tax (V1.24)
 	Homelands           string  // eu5 (where the culture lived in EU5, default) | share (V1.24)
-	ColonyConversion    string  // off (default) | fading (recent EU5 colonies assimilate and convert faster)
+	ColonyConversion    string  // fading (recent EU5 colonies assimilate and convert faster; default) | off (V1.24)
 	ArmySize            string  // eu5 (men, expected army size, manpower; levies as conscripts; default) | regiments (every EU5 regiment once, V1.24)
 	// Unclothed: EU5 religions whose followers go unclothed in portraits
 	// (UnclothedPortraits = on, the default; TabooSource eu5 and ck3 do it as well)
@@ -43,13 +43,14 @@ type Options struct {
 	// holds half the state) | neighbours (also the nearest country holding land
 	// in the state, not a colonial nation, capital on the same continent).
 	UnownedLand string
-	// RankMode: vanilla (default) | scaled (prestige needed for a rank scaled to
-	// the 1836 number of countries). GreatPowerLegacy: the top N EU5 great
-	// powers start with prestige that fades over 20 years (0 = off, default).
+	// RankMode: scaled (prestige needed for a rank scaled to the 1836 number of
+	// countries; default) | vanilla (V1.24). GreatPowerLegacy: the top N EU5
+	// great powers start with prestige that fades over 20 years (default 8;
+	// 0 = off, V1.24).
 	RankMode         string
 	GreatPowerLegacy int
-	// CultureGoods: off (default) | new (cultures the converter creates get
-	// obsessions from their EU5 culture's goods demand).
+	// CultureGoods: new (cultures the converter creates get obsessions from
+	// their EU5 culture's goods demand; default) | off (V1.24).
 	CultureGoods string
 }
 

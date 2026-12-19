@@ -29,11 +29,12 @@ MinCountryProvinces = 0
 # nation instead of one per state. Fewer countries = faster game. Default no.
 MergeNativeNations = no
 
-# TrainedAI: "auto" puts the economic AI trained by your Vic3 AI project
+# TrainedAI: "off" keeps the vanilla Victoria 3 AI (default). "auto" puts the
+# economic AI trained by a Vic3 AI project
 # (Documents\Paradox Interactive\Victoria 3\vic3_ai_project\results\best.json)
-# into the converted mod, if it exists. "off" keeps the vanilla AI. A folder or
-# a best.json path uses that training result.
-TrainedAI = auto
+# into the converted mod, if it exists (the V1.24 default). A folder or a
+# best.json path uses that training result.
+TrainedAI = off
 
 # CityNames: "owner" names Victoria 3 cities, ports, mines, farms and logging
 # camps after the EU5 location they stand on, in the language of the owner's
@@ -101,27 +102,28 @@ UnownedLand = natives
 # Great powers. Victoria 3 gives a rank to every country whose prestige is a
 # set number of times the world average. A converted world has many more small
 # countries than 1836, which lowers that average and makes too many great powers.
-#   vanilla - leave the Victoria 3 rule as it is (default)
+#   vanilla - leave the Victoria 3 rule as it is (V1.24)
 #   scaled  - raise the bar by the same factor, so it stays at the 1836 level
-RankThresholds = vanilla
+#             (default)
+RankThresholds = scaled
 
 # Great power legacy: the strongest EU5 great powers (independent and
 # recognized) start with extra prestige (60 to 120, more for a higher EU5 great
 # power score) that fades over 20 years. This makes the first Victoria 3 great
 # powers the EU5 ones instead of small countries that lead a goods leaderboard.
-# The number is how many countries get it (Victoria 3 has 8 great powers in
-# 1836); 0 = off (default).
-GreatPowerLegacy = 0
+# The number is how many countries get it: 8 by default, as Victoria 3 has 8
+# great powers in 1836; 0 = off (V1.24).
+GreatPowerLegacy = 8
 
 # Obsessions from EU5 culture goods demand (Victoria 3 raises a culture's
 # demand for an obsession by half; at most 3 per culture).
 #   off - cultures keep the obsessions of the Victoria 3 culture they are
-#         based on (default)
+#         based on (V1.24)
 #   new - cultures the converter creates also get an obsession for every good
 #         their EU5 culture demands at 1.5x or more (data/culture_goods.txt),
 #         e.g. tea for a culture like EU5's Turkish. Read from the EU5 game and
-#         mods, so a patched CK3 to EU5 mod is picked up directly.
-CultureGoods = off
+#         mods, so a patched CK3 to EU5 mod is picked up directly (default).
+CultureGoods = new
 
 # Economy: "eu5" builds every state's farms, plantations, mines, logging camps,
 # fishing wharves, workshops, shipyards and universities from the EU5 buildings
@@ -169,9 +171,9 @@ Homelands = eu5
 # faster for a while: assimilation and conversion +100%, fading to nothing
 # over 20 years. Victoria 3 never assimilates people in their own homeland,
 # so the culture part only moves people who live outside theirs.
-#   off    - no boost (default)
-#   fading - the boost above
-ColonyConversion = off
+#   off    - no boost (V1.24)
+#   fading - the boost above (default)
+ColonyConversion = fading
 
 # Army size: how many battalions each country starts with.
 #   regiments - every EU5 regiment counts once, however full; levies raised

@@ -1,5 +1,5 @@
 # Victoria 3 obsessions from EU5 culture goods demand (CultureGoods = new in
-# configuration.txt; off by default).
+# configuration.txt, the default).
 #
 # EU5 cultures (vanilla or mod, e.g. the CK3 to EU5 converter) can have a
 # goods_demand_modifier. When a culture's demand for a good is at or above the

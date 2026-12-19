@@ -133,8 +133,8 @@ var (
 	}
 	aiModes  = []string{"auto", "off"}
 	aiLabels = []string{
-		"trained — the trained economic AI, if found (recommended)",
-		"vanilla — the normal Victoria 3 AI",
+		"trained — the trained economic AI, if its file is found",
+		"vanilla — the normal Victoria 3 AI (default)",
 	}
 	tabooModes  = []string{"group", "eu5", "ck3"}
 	tabooLabels = []string{
@@ -151,11 +151,11 @@ var (
 	}
 	rankModes  = []string{"vanilla", "scaled"}
 	rankLabels = []string{
-		"vanilla — the Victoria 3 rule (default)",
-		"scaled — bar raised to the 1836 level (fewer great powers)",
+		"vanilla — the Victoria 3 rule (V1.24)",
+		"scaled — bar raised to the 1836 level, so fewer great powers (default)",
 	}
 	legacyModes  = []string{"0", "4", "8", "12"}
-	legacyLabels = []string{"off (default)", "top 4 EU5 great powers", "top 8 (Victoria 3 has 8 in 1836)", "top 12"}
+	legacyLabels = []string{"off (V1.24)", "top 4 EU5 great powers", "top 8, as many as Victoria 3 has in 1836 (default)", "top 12"}
 	indModes     = []string{"tier", "level"}
 	indLabels    = []string{
 		"tier — by how advanced EU5 production was: mills, manufactories, workshops (default)",
@@ -173,8 +173,8 @@ var (
 	}
 	colonyModes  = []string{"off", "fading"}
 	colonyLabels = []string{
-		"off — no boost (default)",
-		"fading — recent EU5 colonies take on their rulers' culture and religion faster for 20 years",
+		"off — no boost (V1.24)",
+		"fading — recent EU5 colonies take on their rulers' culture and religion faster for 20 years (default)",
 	}
 	homeModes  = []string{"eu5", "share"}
 	homeLabels = []string{
@@ -188,8 +188,8 @@ var (
 	}
 	cgModes  = []string{"off", "new"}
 	cgLabels = []string{
-		"off — obsessions of the Victoria 3 culture (default)",
-		"new — plus goods the EU5 culture demands a lot",
+		"off — obsessions of the Victoria 3 culture (V1.24)",
+		"new — plus goods the EU5 culture demands a lot (default)",
 	}
 	unownedModes  = []string{"natives", "neighbours"}
 	unownedLabels = []string{

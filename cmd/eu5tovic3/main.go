@@ -197,7 +197,7 @@ func main() {
 	if err != nil || econSize <= 0 {
 		econSize = 1
 	}
-	legacyN, lerr := strconv.Atoi(strings.TrimSpace(get("", "GreatPowerLegacy", "0")))
+	legacyN, lerr := strconv.Atoi(strings.TrimSpace(get("", "GreatPowerLegacy", "8")))
 	if lerr != nil || legacyN < 0 {
 		legacyN = 0
 	}
@@ -206,14 +206,14 @@ func main() {
 		Economy:      strings.ToLower(get("", "Economy", "eu5")), EconomySize: econSize, IndustryWeight: strings.ToLower(get("", "IndustryWeight", "tier")),
 		WealthBase:       strings.ToLower(get("", "WealthBase", "economic")),
 		Homelands:        strings.ToLower(get("", "Homelands", "eu5")),
-		ColonyConversion: strings.ToLower(get("", "ColonyConversion", "off")),
+		ColonyConversion: strings.ToLower(get("", "ColonyConversion", "fading")),
 		ArmySize:         strings.ToLower(get("", "ArmySize", "eu5")),
 		Unclothed:        unclothed,
 		Cultures:         strings.ToLower(get("", "Cultures", "eu5")), CityNames: strings.ToLower(get("", "CityNames", "owner")),
 		TabooSource: tabooMode, Taboos: taboos, AcceptedCultures: strings.ToLower(get("", "AcceptedCultures", "all")),
 		UnownedLand: strings.ToLower(get("", "UnownedLand", "natives")),
-		RankMode:    strings.ToLower(get("", "RankThresholds", "vanilla")), GreatPowerLegacy: legacyN,
-		CultureGoods: strings.ToLower(get("", "CultureGoods", "off"))}, logf)
+		RankMode:    strings.ToLower(get("", "RankThresholds", "scaled")), GreatPowerLegacy: legacyN,
+		CultureGoods: strings.ToLower(get("", "CultureGoods", "new"))}, logf)
 	if err != nil {
 		fail("%v", err)
 	}
@@ -250,13 +250,13 @@ func main() {
 		fail("writing mod: %v", err)
 	}
 	// the Vic3 AI project's trained economic AI, if it exists on this PC
-	if best := output.FindTrainedAI(get("", "TrainedAI", "auto"), documentsDir()); best != "" {
+	if best := output.FindTrainedAI(get("", "TrainedAI", "off"), documentsDir()); best != "" {
 		if msg, err := output.WriteTrainedAI(root, best, vic3Path); err != nil {
 			logf("Trained AI: not used (%v).", err)
 		} else {
 			logf("Trained AI: the AI plays with the parameters of your Vic3 AI project (%s): %s.", best, msg)
 		}
-	} else if !strings.EqualFold(get("", "TrainedAI", "auto"), "off") {
+	} else if !strings.EqualFold(get("", "TrainedAI", "off"), "off") {
 		logf("Trained AI: no Vic3 AI project found (Documents/Paradox Interactive/Victoria 3/vic3_ai_project/results/best.json); the vanilla AI plays.")
 	}
 	reportPath := filepath.Join(outPath, modDir+"_report.txt")

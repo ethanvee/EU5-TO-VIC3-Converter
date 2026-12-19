@@ -153,8 +153,8 @@ button.danger { color: var(--err); }
       </select>
       <label for="tai">AI</label>
       <select id="tai" style="max-width:420px">
-        <option value="auto">trained — the economic AI from your Vic3 AI project, if found (recommended)</option>
-        <option value="off">vanilla — the normal Victoria 3 AI</option>
+        <option value="auto">trained — the economic AI from a Vic3 AI project, if found</option>
+        <option value="off">vanilla — the normal Victoria 3 AI (default)</option>
       </select>
       <label for="econ">Economy</label>
       <select id="econ" style="max-width:420px">
@@ -198,14 +198,14 @@ button.danger { color: var(--err); }
       </select>
       <label for="rank">Great power bar</label>
       <select id="rank" style="max-width:420px">
-        <option value="vanilla">vanilla — the Victoria 3 rule (default)</option>
-        <option value="scaled">scaled — bar raised to the 1836 level, so fewer great powers</option>
+        <option value="vanilla">vanilla — the Victoria 3 rule (V1.24)</option>
+        <option value="scaled">scaled — bar raised to the 1836 level, so fewer great powers (default)</option>
       </select>
       <label for="legacy">Great power legacy</label>
       <select id="legacy" style="max-width:420px">
-        <option value="0">off (default)</option>
+        <option value="0">off (V1.24)</option>
         <option value="4">top 4 EU5 great powers start with prestige that fades over 20 years</option>
-        <option value="8">top 8 (Victoria 3 has 8 great powers in 1836)</option>
+        <option value="8">top 8 (Victoria 3 has 8 great powers in 1836; default)</option>
         <option value="12">top 12</option>
       </select>
       <label for="indw">Industry</label>
@@ -225,8 +225,8 @@ button.danger { color: var(--err); }
       </select>
       <label for="colconv">Colonies</label>
       <select id="colconv" style="max-width:420px">
-        <option value="off">off — no boost (default)</option>
-        <option value="fading">fading — recent EU5 colonies take on their rulers' culture and religion faster for 20 years</option>
+        <option value="off">off — no boost (V1.24)</option>
+        <option value="fading">fading — recent EU5 colonies take on their rulers' culture and religion faster for 20 years (default)</option>
       </select>
       <label for="armys">Army size</label>
       <select id="armys" style="max-width:420px">
@@ -240,8 +240,8 @@ button.danger { color: var(--err); }
       </select>
       <label for="cgoods">Culture obsessions</label>
       <select id="cgoods" style="max-width:420px">
-        <option value="off">off — obsessions of the Victoria 3 culture (default)</option>
-        <option value="new">new — plus goods the EU5 culture demands a lot</option>
+        <option value="off">off — obsessions of the Victoria 3 culture (V1.24)</option>
+        <option value="new">new — plus goods the EU5 culture demands a lot (default)</option>
       </select>
     </div>
   </section>
@@ -314,12 +314,12 @@ async function init() {
   $('econ').value = (s.Economy || 'eu5').toLowerCase() === 'vanilla' ? 'vanilla' : 'eu5';
   $('cult').value = (s.Cultures || 'eu5').toLowerCase() === 'vanilla' ? 'vanilla' : 'eu5';
   $('flags').value = (s.Flags || 'eu5').toLowerCase() === 'plain' ? 'plain' : 'eu5';
-  $('tai').value = (s.TrainedAI || 'auto').toLowerCase() === 'off' ? 'off' : 'auto';
+  $('tai').value = (s.TrainedAI || 'off').toLowerCase() === 'off' ? 'off' : 'auto';
   { const cn = (s.CityNames || 'owner').toLowerCase(); $('cityn').value = (cn === 'location' || cn === 'vanilla') ? cn : 'owner'; }
   { const pick = (id, v, ok, d) => { v = (v || d).toLowerCase(); $(id).value = ok.includes(v) ? v : d; };
     pick('taboo', s.TabooSource, ['group', 'eu5', 'ck3'], 'group'); pick('accepted', s.AcceptedCultures, ['all', 'primary', 'share', 'modifier'], 'all');
-    pick('unowned', s.UnownedLand, ['natives', 'neighbours'], 'natives'); pick('rank', s.RankThresholds, ['vanilla', 'scaled'], 'vanilla'); pick('cgoods', s.CultureGoods, ['off', 'new'], 'off'); pick('indw', s.IndustryWeight, ['tier', 'level'], 'tier'); pick('wealth', s.WealthBase, ['economic', 'tax'], 'economic'); pick('homel', s.Homelands, ['eu5', 'share'], 'eu5'); pick('colconv', s.ColonyConversion, ['off', 'fading'], 'off'); pick('armys', s.ArmySize, ['eu5', 'regiments'], 'eu5'); pick('nude', s.UnclothedPortraits, ['on', 'off'], 'on');
-    { const n = String(parseInt(s.GreatPowerLegacy) || 0); if (![...$('legacy').options].some(o => o.value === n)) $('legacy').add(new Option('top ' + n, n)); $('legacy').value = n; } $('ck3save').value = s.CK3SaveGame || ''; }
+    pick('unowned', s.UnownedLand, ['natives', 'neighbours'], 'natives'); pick('rank', s.RankThresholds, ['vanilla', 'scaled'], 'scaled'); pick('cgoods', s.CultureGoods, ['off', 'new'], 'new'); pick('indw', s.IndustryWeight, ['tier', 'level'], 'tier'); pick('wealth', s.WealthBase, ['economic', 'tax'], 'economic'); pick('homel', s.Homelands, ['eu5', 'share'], 'eu5'); pick('colconv', s.ColonyConversion, ['off', 'fading'], 'fading'); pick('armys', s.ArmySize, ['eu5', 'regiments'], 'eu5'); pick('nude', s.UnclothedPortraits, ['on', 'off'], 'on');
+    { const raw = String(s.GreatPowerLegacy || '').trim(); const n = String(raw === '' ? 8 : Math.max(parseInt(raw) || 0, 0)); if (![...$('legacy').options].some(o => o.value === n)) $('legacy').add(new Option('top ' + n, n)); $('legacy').value = n; } $('ck3save').value = s.CK3SaveGame || ''; }
   $('econSize').value = ['0.75', '1', '1.25', '1.5', '2'].includes(s.EconomySize) ? s.EconomySize : '1';
   detectedInfo = state.detected;
   if (!state.converterFound) say('EU5ToVic3.exe was not found next to the launcher (' + state.converterDir + ').', true);

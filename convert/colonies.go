@@ -7,7 +7,7 @@ import (
 	"eu5tovic3/eu5"
 )
 
-// ColonyConversion = fading (off by default): recent colonies take on their
+// ColonyConversion = fading (the default): recent colonies take on their
 // owner's culture and religion faster for a while.
 //
 // EU5 keeps every owner a location has had (ownership_history). A location
