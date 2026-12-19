@@ -64,6 +64,8 @@ var (
 	pCreateFontIndirectW         = gdi32.NewProc("CreateFontIndirectW")
 	pCreateFontW                 = gdi32.NewProc("CreateFontW")
 	pDeleteObject                = gdi32.NewProc("DeleteObject")
+	pSelectObject                = gdi32.NewProc("SelectObject")
+	pGetTextExtentPoint32W       = gdi32.NewProc("GetTextExtentPoint32W")
 	pSetTextColor                = gdi32.NewProc("SetTextColor")
 	pSetBkColor                  = gdi32.NewProc("SetBkColor")
 	pGetDeviceCaps               = gdi32.NewProc("GetDeviceCaps")
@@ -159,6 +161,7 @@ const (
 	cbResetContent    = 0x014B
 	cbSetCurSel       = 0x014E
 	cbSetMinVisible   = 0x1701
+	cbSetDroppedWidth = 0x0160
 	cbnSelChange      = 1
 	pbmSetPos         = 0x0402
 	pbmSetRange32     = 0x0406

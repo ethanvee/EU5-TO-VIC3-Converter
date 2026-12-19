@@ -114,7 +114,7 @@ var (
 		"vanilla — the Victoria 3 1836 buildings",
 	}
 	sizeModes  = []string{"0.75", "1", "1.25", "1.5", "2"}
-	sizeLabels = []string{"x0.75", "x1 — the size from the EU5 tax base (default)", "x1.25", "x1.5", "x2"}
+	sizeLabels = []string{"x0.75", "x1 — the size worked out from your EU5 save (default)", "x1.25", "x1.5", "x2"}
 	cultModes  = []string{"eu5", "vanilla"}
 	cultLabels = []string{
 		"eu5 — every EU5 culture its own Victoria 3 culture (recommended)",
@@ -204,6 +204,7 @@ type gui struct {
 	ready   bool
 	fonts   [fontCount]uintptr
 	fontOf  map[uintptr]fontKind
+	items   map[uintptr][]string // the choices of each drop-down list
 	color   map[uintptr]uint32
 	edits   map[uintptr]bool
 	bgBrush uintptr
@@ -286,7 +287,7 @@ func runNative() (err error) {
 		defer pCoUninitialize.Call()
 	}
 
-	u := &gui{fontOf: map[uintptr]fontKind{}, color: map[uintptr]uint32{}, edits: map[uintptr]bool{}, dpi: 96}
+	u := &gui{fontOf: map[uintptr]fontKind{}, items: map[uintptr][]string{}, color: map[uintptr]uint32{}, edits: map[uintptr]bool{}, dpi: 96}
 	u.hinst, _, _ = pGetModuleHandleW.Call(0)
 	u.bgBrush, _, _ = pGetSysColorBrush.Call(colorWindow)
 	g = u
@@ -491,6 +492,7 @@ func (u *gui) check(id int, text string) uintptr {
 func (u *gui) combo(id int, items []string) uintptr {
 	h := u.child("COMBOBOX", "", wsTabStop|wsVScroll|cbsDropDownList, 0, id, fontNormal)
 	sendMessage(h, cbSetMinVisible, 20, 0)
+	u.items[h] = items
 	for _, it := range items {
 		t := utf16z(it)
 		sendMessagePtr(h, cbAddString, 0, unsafe.Pointer(&t[0]))
@@ -610,7 +612,7 @@ func (u *gui) createControls() {
 	u.merge = u.check(idMerge, "Merge native nations (off by default)")
 	u.optHint = u.hintWrap("Countries with fewer Victoria 3 provinces than this (a state has about 60) join their overlord or biggest neighbour. " +
 		"Merging native nations makes neighbouring uncolonised states of one culture one nation. " +
-		"The economy size multiplies on top of the size from the EU5 tax base.")
+		"The economy size multiplies on top of the size worked out from your EU5 save.")
 
 	u.heading(4, "5   Convert")
 	u.convert = u.child("BUTTON", "Convert", wsTabStop|bsDefPushButton, 0, idConvert, fontHeading)
@@ -733,6 +735,9 @@ func (u *gui) arrange(W, listH, logH int, dry bool) int {
 				w = 0
 			}
 			moveWindow(h, u.s(x), u.s(y), u.s(w), u.s(hh))
+			if u.items[h] != nil {
+				u.fitDropList(h, u.s(w))
+			}
 		}
 	}
 	x0, cw := m, W-2*m
@@ -1618,4 +1623,26 @@ func (u *gui) poll() {
 	for i, p := range []string{st.OutDir, st.Report, st.Installed, st.LogFile} {
 		enableWindow(u.openBtns[i], p != "")
 	}
+}
+
+// fitDropList makes the opened list of a drop-down as wide as its longest
+// choice, so that a choice and its "(default)" or "(recommended)" can be read
+// in full; the closed box keeps its width w.
+func (u *gui) fitDropList(h uintptr, w int) {
+	hdc, _, _ := pGetDC.Call(h)
+	if hdc == 0 {
+		return
+	}
+	old, _, _ := pSelectObject.Call(hdc, u.fonts[u.fontOf[h]])
+	need := w
+	for _, it := range u.items[h] {
+		t := utf16z(it)
+		var sz struct{ cx, cy int32 }
+		if r, _, _ := pGetTextExtentPoint32W.Call(hdc, uintptr(unsafe.Pointer(&t[0])), uintptr(len(t)-1), uintptr(unsafe.Pointer(&sz))); r != 0 {
+			need = max(need, int(sz.cx)+u.s(16))
+		}
+	}
+	pSelectObject.Call(hdc, old)
+	pReleaseDC.Call(h, hdc)
+	sendMessage(h, cbSetDroppedWidth, uintptr(need), 0)
 }
