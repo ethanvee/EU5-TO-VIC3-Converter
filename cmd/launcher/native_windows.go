@@ -57,6 +57,7 @@ const (
 	idCultGoods
 	idIndustry
 	idWealth
+	idHomelands
 	idConvert
 	idCancel
 	idOpenOut
@@ -156,6 +157,11 @@ var (
 		"tier — by how advanced EU5 production was: mills, manufactories, workshops (default)",
 		"level — every EU5 building by its level (V1.24)",
 	}
+	homeModes  = []string{"eu5", "share"}
+	homeLabels = []string{
+		"eu5 — where the culture lived in EU5; fewer malaria deaths (default)",
+		"share — vanilla homelands and 25% of a state (V1.24)",
+	}
 	wealthModes  = []string{"economic", "tax"}
 	wealthLabels = []string{
 		"economic — the EU5 economic base, without control (default)",
@@ -199,7 +205,7 @@ type gui struct {
 	lPop, pop, lEcon, econ, lSize, size, lCult, cult, lCity, city, lFlags, flags, lAI, ai uintptr
 	lMinProv, minProv, minProvHint, merge, optHint                                        uintptr
 	lTaboo, taboo, lCK3Save, ck3Save, ck3SaveChoose, lAcc, acc, lUnowned, unowned         uintptr
-	lRank, rank, lLegacy, legacy, lCG, cg, lInd, ind, lWealth, wealth                     uintptr
+	lRank, rank, lLegacy, legacy, lCG, cg, lInd, ind, lWealth, wealth, lHome, home        uintptr
 	// convert
 	convert, cancel, progress, status, log uintptr
 	openBtns                               [4]uintptr
@@ -568,6 +574,8 @@ func (u *gui) createControls() {
 	u.ind = u.combo(idIndustry, indLabels)
 	u.lWealth = u.label("Wealth")
 	u.wealth = u.combo(idWealth, wealthLabels)
+	u.lHome = u.label("Homelands")
+	u.home = u.combo(idHomelands, homeLabels)
 	u.lMinProv = u.label("Merge small countries")
 	u.minProv = u.edit(idMinProv, "0", esNumber)
 	sendMessage(u.minProv, emSetLimitText, 3, 0)
@@ -597,7 +605,7 @@ func (u *gui) createControls() {
 
 	u.inputs = []uintptr{u.detectBtn, u.saveDir, u.saveDirBrowse, u.saveRefresh, u.list, u.save, u.saveChoose,
 		u.modName, u.install, u.enableV3, u.v3mods, u.v3modsBrowse, u.eu5, u.eu5Browse, u.vic3, u.vic3Browse, u.eu5mod,
-		u.pop, u.econ, u.cult, u.size, u.city, u.flags, u.ai, u.acc, u.unowned, u.taboo, u.rank, u.legacy, u.cg, u.ind, u.wealth, u.minProv, u.ck3Save, u.ck3SaveChoose, u.merge}
+		u.pop, u.econ, u.cult, u.size, u.city, u.flags, u.ai, u.acc, u.unowned, u.taboo, u.rank, u.legacy, u.cg, u.ind, u.wealth, u.home, u.minProv, u.ck3Save, u.ck3SaveChoose, u.merge}
 }
 
 // ---------------------------------------------------------------- layout
@@ -794,7 +802,7 @@ func (u *gui) arrange(W, listH, logH int, dry bool) int {
 	pair(u.lUnowned, u.unowned, u.lTaboo, u.taboo)
 	pair(u.lRank, u.rank, u.lLegacy, u.legacy)
 	pair(u.lInd, u.ind, u.lWealth, u.wealth)
-	pair(u.lCG, u.cg, 0, 0)
+	pair(u.lCG, u.cg, u.lHome, u.home)
 	put(u.lMinProv, x0, y, ow, rowH)
 	put(u.minProv, x0+ow, y, 56, rowH)
 	put(u.minProvHint, x0+ow+64, y+4, colW-ow-64, 18)
@@ -997,7 +1005,7 @@ func (u *gui) command(id int, code uint32) {
 		if code == cbnSelChange {
 			u.onModSelected()
 		}
-	case idPop, idEcon, idEconSize, idCult, idCityN, idFlags, idAI, idAccepted, idUnowned, idRank, idLegacy, idCultGoods, idIndustry, idWealth:
+	case idPop, idEcon, idEconSize, idCult, idCityN, idFlags, idAI, idAccepted, idUnowned, idRank, idLegacy, idCultGoods, idIndustry, idWealth, idHomelands:
 		if code == cbnSelChange {
 			u.schedule()
 		}
@@ -1158,6 +1166,7 @@ func (u *gui) settings() map[string]string {
 		"CultureGoods":        comboValue(u.cg, cgModes),
 		"IndustryWeight":      comboValue(u.ind, indModes),
 		"WealthBase":          comboValue(u.wealth, wealthModes),
+		"Homelands":           comboValue(u.home, homeModes),
 		"MinCountryProvinces": strconv.Itoa(n),
 		"MergeNativeNations":  yesNo(isChecked(u.merge)),
 		"TabooSource":         comboValue(u.taboo, tabooModes),
@@ -1193,7 +1202,7 @@ func (u *gui) loadState() {
 		key    string
 	}{{u.econ, econModes, "Economy"}, {u.size, sizeModes, "EconomySize"}, {u.cult, cultModes, "Cultures"}, {u.city, cityModes, "CityNames"},
 		{u.flags, flagModes, "Flags"}, {u.ai, aiModes, "TrainedAI"}, {u.acc, accModes, "AcceptedCultures"}, {u.unowned, unownedModes, "UnownedLand"},
-		{u.rank, rankModes, "RankThresholds"}, {u.legacy, legacyModes, "GreatPowerLegacy"}, {u.cg, cgModes, "CultureGoods"}, {u.ind, indModes, "IndustryWeight"}, {u.wealth, wealthModes, "WealthBase"}} {
+		{u.rank, rankModes, "RankThresholds"}, {u.legacy, legacyModes, "GreatPowerLegacy"}, {u.cg, cgModes, "CultureGoods"}, {u.ind, indModes, "IndustryWeight"}, {u.wealth, wealthModes, "WealthBase"}, {u.home, homeModes, "Homelands"}} {
 		sendMessage(c.h, cbSetCurSel, uintptr(comboIndex(c.values, s[c.key])), 0)
 	}
 	sendMessage(u.taboo, cbSetCurSel, uintptr(comboIndex(tabooModes, s["TabooSource"])), 0)

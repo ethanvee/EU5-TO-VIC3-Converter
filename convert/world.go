@@ -22,6 +22,7 @@ type Options struct {
 	EconomySize         float64 // world total of the generated buildings, x vanilla 1836 (default 1)
 	IndustryWeight      string  // tier (EU5 production buildings by their step, default) | level (V1.24)
 	WealthBase          string  // economic (EU5 economic base, no control, default) | tax (V1.24)
+	Homelands           string  // eu5 (where the culture lived in EU5, default) | share (V1.24)
 	DataDir             string
 	Defs                *eu5.Defs // EU5 culture, language and religion definitions (game + mods)
 	// TabooSource: group (default: taboos of the religion group only) | eu5 (also
@@ -189,6 +190,7 @@ type converter struct {
 	adj               map[string][]string
 	cultRules         []*cultureRule
 	cultCache         map[cultKey]string
+	homes             *homelandData  // homelands.go
 	geoCulture        map[int]string // EU5 culture id -> V3 culture by geography
 	cultureBase       map[int]string // EU5 culture id -> the vanilla culture it matches
 	newCulture        map[string]*NewCulture
@@ -233,6 +235,7 @@ func Convert(s *eu5.Save, g *v3.Game, pm *mapping.ProvinceMapping, names map[str
 	c.applyCultureGoods()
 	c.raiseArableLand()
 	c.buildHomelandsAndClaims()
+	c.logHomelands()
 	c.buildDiplomacy()
 	c.buildRivalsAndTruces()
 	c.buildBuildings()

@@ -36,6 +36,7 @@ func (c *converter) buildHomelandsAndClaims() {
 				homes[cu] = true
 			}
 		}
+		c.moreHomelands(st, homes, byCult, tot)
 		c.w.Homelands[st] = sortedKeys(homes)
 
 		// claims: countries with EU5 cores on at least half of the state that don't own it all

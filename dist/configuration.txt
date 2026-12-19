@@ -125,8 +125,10 @@ CultureGoods = off
 # and RGOs in that state. "vanilla" keeps the Victoria 3 1836 buildings.
 Economy = eu5
 
-# The size of that economy follows the EU5 world tax base (see data\economy.txt).
-# EconomySize multiplies on top: 1 = just the tax base size, 1.5 = half again.
+# The size of that economy follows the EU5 economic base and population
+# (WealthBase = economic) or the EU5 world tax base (WealthBase = tax); see
+# data\economy.txt.
+# EconomySize multiplies on top: 1 = just that size, 1.5 = half again.
 EconomySize = 1
 
 # Where industry goes (Economy = eu5):
@@ -142,9 +144,21 @@ IndustryWeight = tier
 # The wealth that industry, construction, shipyards and universities follow:
 #   economic - each country's EU5 economic base (wealth and population, without
 #              control, as in the Economic Base ranking), spread over its land by
-#              possible tax (default)
-#   tax      - the EU5 tax base, which control lowers (V1.24)
+#              possible tax. The economy is vanilla 1836 x (people /
+#              vanilla people) x (economic base per person / the 1837 end-game
+#              save), so a world like that gets ~10% more than vanilla (default)
+#   tax      - the EU5 tax base, which control lowers; the economy size
+#              follows the world tax base against the 1813 save (V1.24)
 WealthBase = economic
+
+# Where a culture is at home (Victoria 3 malaria only hits people outside their
+# homeland, +15% or +25% deaths):
+#   eu5   - also where its Victoria 3 base culture had its vanilla homeland,
+#           where EU5 locations of the culture hold 5% of the state, where it
+#           has 10% of the people, and in malaria states for the main cultures
+#           of an owner whose capital is on the same continent (default)
+#   share - vanilla homelands and every culture with 25% of a state (V1.24)
+Homelands = eu5
 
 # Copy the finished mod into the Victoria 3 mod folder automatically (yes/no)
 InstallMod = yes

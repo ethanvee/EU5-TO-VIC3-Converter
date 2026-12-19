@@ -200,6 +200,7 @@ func main() {
 		MergeNatives: strings.EqualFold(get(*mergeNatives, "MergeNativeNations", "no"), "yes"),
 		Economy:      strings.ToLower(get("", "Economy", "eu5")), EconomySize: econSize, IndustryWeight: strings.ToLower(get("", "IndustryWeight", "tier")),
 		WealthBase: strings.ToLower(get("", "WealthBase", "economic")),
+		Homelands:  strings.ToLower(get("", "Homelands", "eu5")),
 		Cultures:   strings.ToLower(get("", "Cultures", "eu5")), CityNames: strings.ToLower(get("", "CityNames", "owner")),
 		TabooSource: tabooMode, Taboos: taboos, AcceptedCultures: strings.ToLower(get("", "AcceptedCultures", "primary")),
 		UnownedLand: strings.ToLower(get("", "UnownedLand", "natives")),
