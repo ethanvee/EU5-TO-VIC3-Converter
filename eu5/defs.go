@@ -40,6 +40,8 @@ type Defs struct {
 	// UnitCategory is each unit type's category (army_light_infantry, navy_heavy_ship, ...),
 	// following copy_from (in_game/common/unit_types).
 	UnitCategory map[string]string
+	// Buildings are the building types (in_game/common/building_types).
+	Buildings map[string]*BuildingDef
 }
 
 var ageRe = regexp.MustCompile(`age_(\d+)`)
@@ -195,6 +197,7 @@ func LoadDefs(gameDir string, modDirs []string) *Defs {
 			}
 		})
 	}
+	d.Buildings = loadBuildingDefs(roots)
 	for t := range copyFrom {
 		cur := t
 		for i := 0; i < 20 && d.UnitCategory[t] == ""; i++ {

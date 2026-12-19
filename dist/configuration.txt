@@ -129,6 +129,23 @@ Economy = eu5
 # EconomySize multiplies on top: 1 = just the tax base size, 1.5 = half again.
 EconomySize = 1
 
+# Where industry goes (Economy = eu5):
+#   tier  - by how advanced EU5 production was. Every EU5 production building
+#           counts, by its step: per level a guild 0.1, a workshop 1, a
+#           manufactory 2, a mill or factory 4 (about what EU5 says they make).
+#           A quarter of each industry follows the wealth (below) and raw
+#           materials. Countries with EU5 manufactories and mills get the
+#           manufacturies technology that light industry needs. (default)
+#   level - every EU5 building in the official table by its level (V1.24)
+IndustryWeight = tier
+
+# The wealth that industry, construction, shipyards and universities follow:
+#   economic - each country's EU5 economic base (wealth and population, without
+#              control, as in the Economic Base ranking), spread over its land by
+#              possible tax (default)
+#   tax      - the EU5 tax base, which control lowers (V1.24)
+WealthBase = economic
+
 # Copy the finished mod into the Victoria 3 mod folder automatically (yes/no)
 InstallMod = yes
 

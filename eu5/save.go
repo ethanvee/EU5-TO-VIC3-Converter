@@ -32,6 +32,7 @@ type Location struct {
 	Rank        string
 	RawMaterial string  // the goods the location's RGO produces
 	TaxBase     float64 // EU5 tax base (the taxable wealth of the location)
+	PossibleTax float64 // possible_tax: the tax base without control (-1 = not in the save)
 	Control     float64 // EU5 control, -1 = not in the save
 	PopIDs      []int64
 	Cores       []int64
@@ -69,6 +70,7 @@ type Country struct {
 	GreatPower      bool
 	GreatPowerRank  int
 	GreatPowerScore float64 // great_power_points (EU5 needs 40 to be a great power)
+	EconomicBase    float64 // latest historical_economical_base: wealth and population regardless of control (0 = not in the save)
 	Population      float64
 	Type            string // country_type
 	CustomName      string // name the player typed in when renaming the country
@@ -279,6 +281,7 @@ func Load(b []byte, logf func(string, ...any)) (*Save, error) {
 						l.PopIDs = append(l.PopIDs, atoi64(p))
 					}
 				}
+				l.PossibleTax = n.Float("possible_tax", -1)
 				for _, k := range taxKeys {
 					if v := n.Float(k, -1); v >= 0 {
 						l.TaxBase = v
@@ -346,6 +349,9 @@ func Load(b []byte, logf func(string, ...any)) (*Save, error) {
 					Population: n.Float("last_months_population", 0), Laws: map[string]string{}}
 				if c.Tag == "" {
 					c.Tag = c.NameKey
+				}
+				if v := n.Get("historical_economical_base").Values(); len(v) > 0 {
+					c.EconomicBase, _ = strconv.ParseFloat(v[len(v)-1], 64)
 				}
 				c.Color, c.HasColor = color3(n.Get("color"))
 				c.Color2, _ = color3(n.Get("color2"))

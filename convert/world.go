@@ -20,6 +20,8 @@ type Options struct {
 	Cultures            string  // eu5 (every EU5 culture its own Victoria 3 culture, default) | vanilla (matched to vanilla cultures)
 	Economy             string  // eu5 (buildings from the EU5 economy, default) | vanilla (vanilla 1836 buildings)
 	EconomySize         float64 // world total of the generated buildings, x vanilla 1836 (default 1)
+	IndustryWeight      string  // tier (EU5 production buildings by their step, default) | level (V1.24)
+	WealthBase          string  // economic (EU5 economic base, no control, default) | tax (V1.24)
 	DataDir             string
 	Defs                *eu5.Defs // EU5 culture, language and religion definitions (game + mods)
 	// TabooSource: group (default: taboos of the religion group only) | eu5 (also

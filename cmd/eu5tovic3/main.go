@@ -198,8 +198,9 @@ func main() {
 	}
 	world, err := convert.Convert(save5, game, pm, names, convert.Options{PopulationMode: popMode, DataDir: *dataDir, Defs: defs, MinCountryProvinces: minCountry,
 		MergeNatives: strings.EqualFold(get(*mergeNatives, "MergeNativeNations", "no"), "yes"),
-		Economy:      strings.ToLower(get("", "Economy", "eu5")), EconomySize: econSize,
-		Cultures: strings.ToLower(get("", "Cultures", "eu5")), CityNames: strings.ToLower(get("", "CityNames", "owner")),
+		Economy:      strings.ToLower(get("", "Economy", "eu5")), EconomySize: econSize, IndustryWeight: strings.ToLower(get("", "IndustryWeight", "tier")),
+		WealthBase: strings.ToLower(get("", "WealthBase", "economic")),
+		Cultures:   strings.ToLower(get("", "Cultures", "eu5")), CityNames: strings.ToLower(get("", "CityNames", "owner")),
 		TabooSource: tabooMode, Taboos: taboos, AcceptedCultures: strings.ToLower(get("", "AcceptedCultures", "primary")),
 		UnownedLand: strings.ToLower(get("", "UnownedLand", "natives")),
 		RankMode:    strings.ToLower(get("", "RankThresholds", "vanilla")), GreatPowerLegacy: legacyN,

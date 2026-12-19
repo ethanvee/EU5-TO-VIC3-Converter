@@ -158,6 +158,19 @@ func (c *converter) eu5Economy() (econ, map[string]bool) {
 	if len(links) == 0 || (len(c.s.Buildings) == 0 && !c.anyRawMaterial()) {
 		return nil, nil
 	}
+	tiers := c.opt.IndustryWeight != "level"
+	var it *industryTiers
+	if tiers {
+		if c.opt.Defs == nil || len(c.opt.Defs.Buildings) == 0 {
+			c.logf("Industry: no EU5 building definitions found, so EU5 buildings count by their level (as IndustryWeight = level).")
+			tiers = false
+		} else {
+			it = &industryTiers{defs: c.opt.Defs.Buildings, memo: map[string]int{}}
+			n := c.extendIndustryLinks(links, it)
+			byTier, m := c.grantManufacturies(it)
+			c.logf("Industry: EU5 production buildings count by their step (per level: guild 0.1, workshop 1, manufactory 2, mill or factory 4) for %.0f%% of each industry; EU5 has %.0f guild, %.0f workshop, %.0f manufactory and %.0f mill levels. %d EU5 production buildings the official table lacks were added through the building they replace or the good they make; %d countries with EU5 manufactories and mills get the manufacturies technology (report: industry lines).", 100*industryProdShare, byTier[1], byTier[2], byTier[3], byTier[4], n, m)
+		}
+	}
 	targets := map[string]bool{}
 	for _, l := range links {
 		for _, t := range l.vic3 {
@@ -228,9 +241,13 @@ func (c *converter) eu5Economy() (econ, map[string]bool) {
 		if l == nil || b.Level <= 0 {
 			continue
 		}
+		w := float64(b.Level)
+		if tiers && isProduction(it.defs[b.Type]) {
+			w = tierWeight(w, it.tier(b.Type))
+		}
 		for _, ln := range links {
 			if ln.eu5[b.Type] {
-				add(bScore, ln.vic3, l, float64(b.Level))
+				add(bScore, ln.vic3, l, w)
 				nBuild++
 			}
 		}
@@ -251,21 +268,10 @@ func (c *converter) eu5Economy() (econ, map[string]bool) {
 		}
 	}
 
-	// EU5 tax base of every state part: the urban economy (industry, shipyards,
-	// construction, universities) also follows where the taxable wealth was
-	taxScore := map[subKey]float64{}
-	for _, l := range c.s.Locations {
-		if l.TaxBase <= 0 {
-			continue
-		}
-		for _, pw := range c.locW[l.Name] {
-			st := c.g.ProvinceState[pw.Prov]
-			o := c.w.ProvOwner[pw.Prov]
-			if st != "" && o != "" {
-				taxScore[subKey{st, o}] += l.TaxBase * pw.W
-			}
-		}
-	}
+	// EU5 wealth of every state part: the urban economy (industry, shipyards,
+	// construction, universities) also follows where the wealth was (wealth.go)
+	taxScore, wealthLog := c.wealthScores()
+	c.logf("%s", wealthLog)
 	urban := func(t string) bool {
 		switch c.tech.BuildingGroup[t] {
 		case "bg_light_industry", "bg_heavy_industry", "bg_ship_construction", "bg_military_industry", "bg_construction", "bg_technology":
@@ -392,7 +398,12 @@ func (c *converter) eu5Economy() (econ, map[string]bool) {
 				}
 			}
 		}
-		share := shares(bScore[t], rScore[t], tax)
+		var share map[subKey]float64
+		if tiers && isIndustry(c.tech.BuildingGroup[t]) {
+			share = industryShares(bScore[t], rScore[t], tax)
+		} else {
+			share = shares(bScore[t], rScore[t], tax)
+		}
 		if len(share) == 0 {
 			continue
 		}
