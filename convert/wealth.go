@@ -2,8 +2,13 @@ package convert
 
 import (
 	"fmt"
+	"math"
+	"path/filepath"
+	"strconv"
+	"strings"
 
 	"eu5tovic3/eu5"
+	"eu5tovic3/mapping"
 )
 
 // WealthBase = economic (the default): the urban economy (industry, shipyards,
@@ -84,4 +89,55 @@ func (c *converter) taxScores() map[subKey]float64 {
 		}
 	}
 	return taxScore
+}
+
+// economicScale (WealthBase = economic) is how big the converted economy is:
+// vanilla 1836 times the converted world's people against vanilla's, times the
+// EU5 economic base per person against reference_economic_base_per_million in
+// data/economy.txt. The reference is an EU5 world at the end of the game (1837),
+// which should be as rich per person as Victoria 3's 1836; such a world with
+// 10% more people than vanilla gets a 10% bigger economy, an earlier and
+// poorer world a smaller one (x0.2 to x4, then EconomySize on top).
+func (c *converter) economicScale(extra float64) (float64, bool) {
+	owners := map[int64]bool{}
+	for _, l := range c.s.Locations {
+		owners[l.Owner] = true
+	}
+	eb := 0.0
+	for id := range owners {
+		if ec := c.s.Countries[id]; ec != nil && ec.EconomicBase > 0 {
+			eb += ec.EconomicBase
+		}
+	}
+	eu5Pop, van, conv := 0.0, 0.0, 0.0
+	for _, m := range c.provPops {
+		for _, v := range m {
+			eu5Pop += v
+		}
+	}
+	for _, v := range c.vanillaStateTotal {
+		van += v
+	}
+	for _, regs := range c.w.Regions {
+		for _, r := range regs {
+			conv += float64(r.Total)
+		}
+	}
+	if eb <= 0 || eu5Pop <= 0 || van <= 0 || conv <= 0 {
+		return 0, false
+	}
+	ref := 0.0
+	if kv, err := mapping.LoadKV(filepath.Join(c.opt.DataDir, "economy.txt")); err == nil {
+		ref, _ = strconv.ParseFloat(strings.TrimSpace(kv["reference_economic_base_per_million"]), 64)
+	}
+	perM := eb / (eu5Pop / 1e6)
+	if ref <= 0 {
+		c.logf("Economy size: EU5 economic base %.1f per million people; no reference_economic_base_per_million in data/economy.txt, so the tax base decides.", perM)
+		return 0, false
+	}
+	people, wealth := conv/van, perM/ref
+	s := math.Max(0.2, math.Min(4, people*wealth))
+	c.logf("Economy size: %.0fM people against vanilla's %.0fM (x%.3f) times EU5 economic base %.1f per million people against the reference %.1f (x%.3f) = x%.3f%s (WealthBase = economic).",
+		conv/1e6, van/1e6, people, perM, ref, wealth, s, map[bool]string{true: "", false: fmt.Sprintf(", x%.2f extra from EconomySize", extra)}[extra == 1])
+	return s * extra, true
 }

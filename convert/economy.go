@@ -526,6 +526,11 @@ func (c *converter) economyScale() float64 {
 	if extra <= 0 {
 		extra = 1
 	}
+	if c.opt.WealthBase != "tax" {
+		if s, ok := c.economicScale(extra); ok {
+			return s
+		}
+	}
 	world := 0.0
 	for _, l := range c.s.Locations {
 		if _, owned := c.s.Countries[l.Owner]; owned && l.TaxBase > 0 {

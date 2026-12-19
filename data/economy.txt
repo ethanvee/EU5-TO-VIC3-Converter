@@ -7,3 +7,10 @@
 # Set to the 1813 test save (world tax base 536,573): an EU5 world that rich
 # gets the vanilla 1836 economy; the 1352 save gets proportionally less.
 reference_world_tax_base = 536573
+
+# WealthBase = economic: the EU5 economic base per million people (the in-game
+# Economic Base ranking added up, against the EU5 world population) of an EU5
+# world that should be as rich per person as vanilla 1836. The economy is then
+# vanilla 1836 x (converted people / vanilla people) x (economic base per
+# million / this reference). Set to the 1837 end-game save of the MA6 game.
+reference_economic_base_per_million = 781.3
