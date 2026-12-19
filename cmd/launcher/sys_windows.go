@@ -82,14 +82,18 @@ func psQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + 
 func browse(kind, start, title string) (string, error) {
 	var script string
 	owner := `$f = New-Object System.Windows.Forms.Form -Property @{TopMost=$true; ShowInTaskbar=$false; WindowState='Minimized'}; $f.Show(); $f.Hide();`
-	if kind == "file" {
+	if kind == "file" || kind == "ck3file" {
 		dir := start
+		filter := "EU5 save game (.eu5)|*.eu5|All files|*.*"
+		if kind == "ck3file" {
+			filter = "CK3 save game (.ck3)|*.ck3|All files|*.*"
+		}
 		if st, err := os.Stat(start); err == nil && !st.IsDir() {
 			dir = filepath.Dir(start)
 		}
 		script = `Add-Type -AssemblyName System.Windows.Forms; ` + owner +
 			`$d = New-Object System.Windows.Forms.OpenFileDialog; $d.Title = ` + psQuote(title) +
-			`; $d.Filter = 'EU5 save game (.eu5)|*.eu5|All files|*.*'; $d.InitialDirectory = ` + psQuote(dir) +
+			`; $d.Filter = ` + psQuote(filter) + `; $d.InitialDirectory = ` + psQuote(dir) +
 			`; if ($d.ShowDialog($f) -eq 'OK') { [Console]::Out.Write($d.FileName) }`
 	} else {
 		script = `Add-Type -AssemblyName System.Windows.Forms; ` + owner +

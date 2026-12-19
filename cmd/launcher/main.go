@@ -49,7 +49,8 @@ var (
 
 // settingKeys are the configuration.txt keys the launcher edits, in file order.
 var settingKeys = []string{"SaveGame", "OutputName", "EU5Directory", "Vic3Directory", "EU5SaveDirectory",
-	"V3ModDirectory", "InstallMod", "EnableModInVic3", "EU5ModDirectory", "PopulationMode", "MinCountryProvinces", "MergeNativeNations", "Economy", "EconomySize", "Cultures", "CityNames", "Flags", "TrainedAI"}
+	"V3ModDirectory", "InstallMod", "EnableModInVic3", "EU5ModDirectory", "PopulationMode", "MinCountryProvinces", "MergeNativeNations", "Economy", "EconomySize", "Cultures", "CityNames", "Flags", "TrainedAI",
+	"TabooSource", "CK3SaveGame", "AcceptedCultures", "UnownedLand"}
 
 func main() {
 	if len(os.Args) == 4 && os.Args[1] == "-meta" {
@@ -353,6 +354,11 @@ func handleState(w http.ResponseWriter, r *http.Request) {
 	}
 	if s["MergeNativeNations"] == "" {
 		s["MergeNativeNations"] = "no"
+	}
+	for k, v := range map[string]string{"TabooSource": "group", "AcceptedCultures": "primary", "UnownedLand": "natives"} {
+		if s[k] == "" {
+			s[k] = v
+		}
 	}
 	if s["InstallMod"] == "" {
 		s["InstallMod"] = "yes"
