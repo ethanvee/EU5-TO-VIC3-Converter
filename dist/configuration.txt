@@ -84,6 +84,17 @@ CK3SaveGame = ""
 # the Past".
 AcceptedCultures = primary
 
+# Land EU5 leaves without an owner but with people (tribes).
+#   natives    - it joins the country that holds at least half of the
+#                Victoria 3 state; otherwise it stays with a decentralized
+#                tribal nation (default). This leaves small tribal provinces
+#                scattered between countries, e.g. in North Africa.
+#   neighbours - it also joins the nearest country over land when that
+#                country holds land in the same state, is not a colonial
+#                nation and has its capital on the same continent. States
+#                where no country holds land stay tribal.
+UnownedLand = natives
+
 # Economy: "eu5" builds every state's farms, plantations, mines, logging camps,
 # fishing wharves, workshops, shipyards and universities from the EU5 buildings
 # and RGOs in that state. "vanilla" keeps the Victoria 3 1836 buildings.

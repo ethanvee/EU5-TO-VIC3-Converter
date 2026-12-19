@@ -196,7 +196,8 @@ func main() {
 		MergeNatives: strings.EqualFold(get(*mergeNatives, "MergeNativeNations", "no"), "yes"),
 		Economy:      strings.ToLower(get("", "Economy", "eu5")), EconomySize: econSize,
 		Cultures: strings.ToLower(get("", "Cultures", "eu5")), CityNames: strings.ToLower(get("", "CityNames", "owner")),
-		TabooSource: tabooMode, Taboos: taboos, AcceptedCultures: strings.ToLower(get("", "AcceptedCultures", "primary"))}, logf)
+		TabooSource: tabooMode, Taboos: taboos, AcceptedCultures: strings.ToLower(get("", "AcceptedCultures", "primary")),
+		UnownedLand: strings.ToLower(get("", "UnownedLand", "natives"))}, logf)
 	if err != nil {
 		fail("%v", err)
 	}

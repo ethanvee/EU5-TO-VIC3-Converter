@@ -196,6 +196,14 @@ func (c *converter) fillUnowned() {
 	//    found by spreading out over neighbouring provinces. This splits deserts
 	//    and wastelands naturally between the countries around them.
 	empty := func(p string) bool { return c.provOwnerID[p] == eu5.Unowned && c.provPeople(p) < 1 }
+	// UnownedLand = neighbours: populated unowned land (tribes EU5 leaves
+	// without an owner) is also taken by the nearest owner, when that owner
+	// already holds land in the same state and rules from the same continent.
+	takes := func(o int64, q string) bool { return false }
+	tribal := 0
+	if c.opt.UnownedLand == "neighbours" {
+		takes = c.tribalTaker()
+	}
 	if len(c.adj) > 0 {
 		var queue []string
 		for _, p := range sortedKeys(c.provOwnerID) {
@@ -206,13 +214,24 @@ func (c *converter) fillUnowned() {
 		for len(queue) > 0 {
 			p := queue[0]
 			queue = queue[1:]
+			o := c.provOwnerID[p]
 			for _, q := range c.adj[p] {
-				if _, land := c.g.ProvinceState[q]; land && empty(q) {
-					c.provOwnerID[q] = c.provOwnerID[p]
+				if _, land := c.g.ProvinceState[q]; !land || c.provOwnerID[q] != eu5.Unowned {
+					continue
+				}
+				if empty(q) {
+					c.provOwnerID[q] = o
 					queue = append(queue, q)
+				} else if takes(o, q) {
+					c.provOwnerID[q] = o
+					queue = append(queue, q)
+					tribal++
 				}
 			}
 		}
+	}
+	if c.opt.UnownedLand == "neighbours" {
+		c.logf("Unowned land (neighbours): %d populated unowned provinces joined the neighbouring EU5 owner.", tribal)
 	}
 	// 2. per state: leftover empty land joins the state's main owner, and
 	//    populated but unowned land (tribes inside a country) joins it when that

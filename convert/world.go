@@ -31,6 +31,10 @@ type Options struct {
 	// AcceptedCultures: primary (default: up to three EU5 accepted cultures are
 	// primary cultures) | share | modifier (acceptance modifiers instead).
 	AcceptedCultures string
+	// UnownedLand: natives (default: tribal land joins a country only when it
+	// holds half the state) | neighbours (also the nearest country holding land
+	// in the state, not a colonial nation, capital on the same continent).
+	UnownedLand string
 }
 
 // NewReligion is a Victoria 3 religion created for an EU5 religion without a match.
