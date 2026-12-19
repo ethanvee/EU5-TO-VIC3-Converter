@@ -68,6 +68,7 @@ type Country struct {
 	Advances        int
 	GreatPower      bool
 	GreatPowerRank  int
+	GreatPowerScore float64 // great_power_points (EU5 needs 40 to be a great power)
 	Population      float64
 	Type            string // country_type
 	CustomName      string // name the player typed in when renaming the country
@@ -341,7 +342,7 @@ func Load(b []byte, logf func(string, ...any)) (*Save, error) {
 				c := &Country{ID: atoi64(k), Tag: n.Str("definition", n.Str("flag", "")), NameKey: nameKey, CustomName: custom,
 					Flag: n.Str("flag", ""), Capital: n.Int("capital", -1), PrimaryCulture: n.Int("primary_culture", -1),
 					PrimaryReligion: n.Int("primary_religion", -1), Type: n.Str("country_type", ""),
-					GreatPower: n.Str("great_power", "no") == "yes", GreatPowerRank: n.Int("great_power_rank", 0),
+					GreatPower: n.Str("great_power", "no") == "yes", GreatPowerRank: n.Int("great_power_rank", 0), GreatPowerScore: n.Float("great_power_points", 0),
 					Population: n.Float("last_months_population", 0), Laws: map[string]string{}}
 				if c.Tag == "" {
 					c.Tag = c.NameKey

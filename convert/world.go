@@ -35,6 +35,11 @@ type Options struct {
 	// holds half the state) | neighbours (also the nearest country holding land
 	// in the state, not a colonial nation, capital on the same continent).
 	UnownedLand string
+	// RankMode: vanilla (default) | scaled (prestige needed for a rank scaled to
+	// the 1836 number of countries). GreatPowerLegacy: the top N EU5 great
+	// powers start with prestige that fades over 20 years (0 = off, default).
+	RankMode         string
+	GreatPowerLegacy int
 }
 
 // NewReligion is a Victoria 3 religion created for an EU5 religion without a match.
@@ -82,6 +87,9 @@ type Country struct {
 	// Acceptance is the extra cultural acceptance per culture from EU5
 	// accepted (+20) and tolerated (+10) cultures (AcceptedCultures share/modifier).
 	Acceptance map[string]int
+	// PrestigeLegacy is the starting prestige from the country's EU5 great
+	// power standing; it fades to 0 over LegacyMonths.
+	PrestigeLegacy int
 }
 
 // PopOut is one create_pop line.
@@ -110,13 +118,16 @@ type Pact struct {
 
 // World is the converted world.
 type World struct {
-	Countries    map[string]*Country
-	Order        []string
-	ProvOwner    map[string]string
-	Regions      map[string]map[string]*RegionState // state -> owner -> region
-	Homelands    map[string][]string
-	Claims       map[string][]string
-	Pacts        []Pact
+	Countries map[string]*Country
+	Order     []string
+	ProvOwner map[string]string
+	Regions   map[string]map[string]*RegionState // state -> owner -> region
+	Homelands map[string][]string
+	Claims    map[string][]string
+	Pacts     []Pact
+	// RankScale multiplies the prestige thresholds of the country ranks
+	// (1 = vanilla). See rankScale.
+	RankScale    float64
 	Buildings    map[string]map[string][]*buildingOut // state -> owner -> buildings
 	CultureMap   map[int]string
 	ReligionMap  map[int]string
@@ -220,6 +231,8 @@ func Convert(s *eu5.Save, g *v3.Game, pm *mapping.ProvinceMapping, names map[str
 	c.fitArableToJobs()
 	c.buildCharacters()
 	c.buildCityNames()
+	c.rankScale()
+	c.greatPowerLegacy()
 	c.finalChecks()
 	return c.w, nil
 }

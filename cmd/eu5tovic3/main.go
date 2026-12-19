@@ -192,12 +192,17 @@ func main() {
 	if err != nil || econSize <= 0 {
 		econSize = 1
 	}
+	legacyN, lerr := strconv.Atoi(strings.TrimSpace(get("", "GreatPowerLegacy", "0")))
+	if lerr != nil || legacyN < 0 {
+		legacyN = 0
+	}
 	world, err := convert.Convert(save5, game, pm, names, convert.Options{PopulationMode: popMode, DataDir: *dataDir, Defs: defs, MinCountryProvinces: minCountry,
 		MergeNatives: strings.EqualFold(get(*mergeNatives, "MergeNativeNations", "no"), "yes"),
 		Economy:      strings.ToLower(get("", "Economy", "eu5")), EconomySize: econSize,
 		Cultures: strings.ToLower(get("", "Cultures", "eu5")), CityNames: strings.ToLower(get("", "CityNames", "owner")),
 		TabooSource: tabooMode, Taboos: taboos, AcceptedCultures: strings.ToLower(get("", "AcceptedCultures", "primary")),
-		UnownedLand: strings.ToLower(get("", "UnownedLand", "natives"))}, logf)
+		UnownedLand: strings.ToLower(get("", "UnownedLand", "natives")),
+		RankMode:    strings.ToLower(get("", "RankThresholds", "vanilla")), GreatPowerLegacy: legacyN}, logf)
 	if err != nil {
 		fail("%v", err)
 	}

@@ -47,7 +47,7 @@ func WriteMod(w *convert.World, outDir, modDir, displayName string, logf func(st
 	}
 	wr := &writer{root: root, w: w, logf: logf}
 	steps := []func() error{wr.metadata(modDir, displayName), wr.states, wr.pops, wr.buildings, wr.countryHistory,
-		wr.diplomacy, wr.countryDefinitions, wr.coatOfArms, wr.religions, wr.portraits, wr.cultures, wr.acceptanceModifiers, wr.localization, wr.dynamicNames, wr.dynamicMapColors, wr.globalHistory, wr.arableLand, wr.military, wr.characters, wr.cityNames, wr.blankVanillaHistory}
+		wr.diplomacy, wr.countryDefinitions, wr.coatOfArms, wr.religions, wr.portraits, wr.cultures, wr.acceptanceModifiers, wr.countryRanks, wr.legacyModifier, wr.localization, wr.dynamicNames, wr.dynamicMapColors, wr.globalHistory, wr.arableLand, wr.military, wr.characters, wr.cityNames, wr.blankVanillaHistory}
 	for _, s := range steps {
 		if err := s(); err != nil {
 			return "", err
@@ -202,6 +202,10 @@ func (wr *writer) countryHistory() error {
 		}
 		if len(cc.Acceptance) > 0 {
 			fmt.Fprintf(&c, "\t\tadd_modifier = { name = %s }\n", acceptanceModifier(tag))
+		}
+		if cc.PrestigeLegacy > 0 {
+			fmt.Fprintf(&c, "\t\tadd_modifier = {\n\t\t\tname = eu5tovic3_great_power_legacy\n\t\t\tmonths = %d\n\t\t\tis_decaying = yes\n\t\t\tmultiplier = %d\n\t\t}\n",
+				convert.LegacyMonths, cc.PrestigeLegacy)
 		}
 		c.WriteString("\t}\n")
 		fmt.Fprintf(&p, "\tc:%s ?= {\n\t\teffect_starting_pop_wealth_%s = yes\n", tag, cc.Wealth)

@@ -56,6 +56,7 @@ type Game struct {
 	CultureHeritage map[string]string
 	CultureNodes    map[string]*pdx.Node
 	StrategicOf     map[string]string // state -> strategic region
+	RankFiles       map[string]string // file name -> text of common/country_ranks
 	techCache       *TechData
 	Religions       map[string]*pdx.Node
 	HistoryFiles    map[string][]string // history sub folder -> file names
@@ -109,6 +110,12 @@ func Load(install string, logf func(string, ...any)) (*Game, error) {
 		Cultures: map[string]string{}, CultureHeritage: map[string]string{}, CultureNodes: map[string]*pdx.Node{}, Religions: map[string]*pdx.Node{},
 		HistoryFiles: map[string][]string{}, Regions: map[string]map[string]bool{}, StrategicOf: map[string]string{}}
 	common := filepath.Join(dir, "common")
+	g.RankFiles = map[string]string{}
+	for _, f := range scriptFiles(filepath.Join(common, "country_ranks")) {
+		if b, err := os.ReadFile(filepath.Join(common, "country_ranks", f)); err == nil {
+			g.RankFiles[f] = string(b)
+		}
+	}
 
 	// state regions (land only)
 	eachFile(filepath.Join(dir, "map_data", "state_regions"), func(f string, ns []*pdx.Node) {

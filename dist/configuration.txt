@@ -95,6 +95,21 @@ AcceptedCultures = primary
 #                where no country holds land stay tribal.
 UnownedLand = natives
 
+# Great powers. Victoria 3 gives a rank to every country whose prestige is a
+# set number of times the world average. A converted world has many more small
+# countries than 1836, which lowers that average and makes too many great powers.
+#   vanilla - leave the Victoria 3 rule as it is (default)
+#   scaled  - raise the bar by the same factor, so it stays at the 1836 level
+RankThresholds = vanilla
+
+# Great power legacy: the strongest EU5 great powers (independent and
+# recognized) start with extra prestige (60 to 120, more for a higher EU5 great
+# power score) that fades over 20 years. This makes the first Victoria 3 great
+# powers the EU5 ones instead of small countries that lead a goods leaderboard.
+# The number is how many countries get it (Victoria 3 has 8 great powers in
+# 1836); 0 = off (default).
+GreatPowerLegacy = 0
+
 # Economy: "eu5" builds every state's farms, plantations, mines, logging camps,
 # fishing wharves, workshops, shipyards and universities from the EU5 buildings
 # and RGOs in that state. "vanilla" keeps the Victoria 3 1836 buildings.
