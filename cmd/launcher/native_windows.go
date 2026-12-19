@@ -52,6 +52,9 @@ const (
 	idCK3SaveChoose
 	idAccepted
 	idUnowned
+	idRank
+	idLegacy
+	idCultGoods
 	idConvert
 	idCancel
 	idOpenOut
@@ -139,6 +142,18 @@ var (
 		"share — primary only with 15% of the population",
 		"modifier — accepted cultures get acceptance instead",
 	}
+	rankModes  = []string{"vanilla", "scaled"}
+	rankLabels = []string{
+		"vanilla — the Victoria 3 rule (default)",
+		"scaled — bar raised to the 1836 level (fewer great powers)",
+	}
+	legacyModes  = []string{"0", "4", "8", "12"}
+	legacyLabels = []string{"off (default)", "top 4 EU5 great powers", "top 8 (Victoria 3 has 8 in 1836)", "top 12"}
+	cgModes      = []string{"off", "new"}
+	cgLabels     = []string{
+		"off — obsessions of the Victoria 3 culture (default)",
+		"new — plus goods the EU5 culture demands a lot",
+	}
 	unownedModes  = []string{"natives", "neighbours"}
 	unownedLabels = []string{
 		"natives — tribal nations unless a country holds half the state (default)",
@@ -172,6 +187,7 @@ type gui struct {
 	lPop, pop, lEcon, econ, lSize, size, lCult, cult, lCity, city, lFlags, flags, lAI, ai uintptr
 	lMinProv, minProv, minProvHint, merge, optHint                                        uintptr
 	lTaboo, taboo, lCK3Save, ck3Save, ck3SaveChoose, lAcc, acc, lUnowned, unowned         uintptr
+	lRank, rank, lLegacy, legacy, lCG, cg                                                 uintptr
 	// convert
 	convert, cancel, progress, status, log uintptr
 	openBtns                               [4]uintptr
@@ -530,6 +546,12 @@ func (u *gui) createControls() {
 	u.unowned = u.combo(idUnowned, unownedLabels)
 	u.lTaboo = u.label("Religious taboos")
 	u.taboo = u.combo(idTaboo, tabooLabels)
+	u.lRank = u.label("Great power bar")
+	u.rank = u.combo(idRank, rankLabels)
+	u.lLegacy = u.label("Great power legacy")
+	u.legacy = u.combo(idLegacy, legacyLabels)
+	u.lCG = u.label("Culture obsessions")
+	u.cg = u.combo(idCultGoods, cgLabels)
 	u.lMinProv = u.label("Merge small countries")
 	u.minProv = u.edit(idMinProv, "0", esNumber)
 	sendMessage(u.minProv, emSetLimitText, 3, 0)
@@ -559,7 +581,7 @@ func (u *gui) createControls() {
 
 	u.inputs = []uintptr{u.detectBtn, u.saveDir, u.saveDirBrowse, u.saveRefresh, u.list, u.save, u.saveChoose,
 		u.modName, u.install, u.enableV3, u.v3mods, u.v3modsBrowse, u.eu5, u.eu5Browse, u.vic3, u.vic3Browse, u.eu5mod,
-		u.pop, u.econ, u.cult, u.size, u.city, u.flags, u.ai, u.acc, u.unowned, u.taboo, u.minProv, u.ck3Save, u.ck3SaveChoose, u.merge}
+		u.pop, u.econ, u.cult, u.size, u.city, u.flags, u.ai, u.acc, u.unowned, u.taboo, u.rank, u.legacy, u.cg, u.minProv, u.ck3Save, u.ck3SaveChoose, u.merge}
 }
 
 // ---------------------------------------------------------------- layout
@@ -754,6 +776,8 @@ func (u *gui) arrange(W, listH, logH int, dry bool) int {
 	pair(u.lCity, u.city, u.lFlags, u.flags)
 	pair(u.lAI, u.ai, u.lAcc, u.acc)
 	pair(u.lUnowned, u.unowned, u.lTaboo, u.taboo)
+	pair(u.lRank, u.rank, u.lLegacy, u.legacy)
+	pair(u.lCG, u.cg, 0, 0)
 	put(u.lMinProv, x0, y, ow, rowH)
 	put(u.minProv, x0+ow, y, 56, rowH)
 	put(u.minProvHint, x0+ow+64, y+4, colW-ow-64, 18)
@@ -956,7 +980,7 @@ func (u *gui) command(id int, code uint32) {
 		if code == cbnSelChange {
 			u.onModSelected()
 		}
-	case idPop, idEcon, idEconSize, idCult, idCityN, idFlags, idAI, idAccepted, idUnowned:
+	case idPop, idEcon, idEconSize, idCult, idCityN, idFlags, idAI, idAccepted, idUnowned, idRank, idLegacy, idCultGoods:
 		if code == cbnSelChange {
 			u.schedule()
 		}
@@ -1112,6 +1136,9 @@ func (u *gui) settings() map[string]string {
 		"TrainedAI":           comboValue(u.ai, aiModes),
 		"AcceptedCultures":    comboValue(u.acc, accModes),
 		"UnownedLand":         comboValue(u.unowned, unownedModes),
+		"RankThresholds":      comboValue(u.rank, rankModes),
+		"GreatPowerLegacy":    comboValue(u.legacy, legacyModes),
+		"CultureGoods":        comboValue(u.cg, cgModes),
 		"MinCountryProvinces": strconv.Itoa(n),
 		"MergeNativeNations":  yesNo(isChecked(u.merge)),
 		"TabooSource":         comboValue(u.taboo, tabooModes),
@@ -1135,12 +1162,19 @@ func (u *gui) loadState() {
 	enableWindow(u.enableV3, isChecked(u.install))
 	setChecked(u.merge, strings.EqualFold(s["MergeNativeNations"], "yes"))
 	sendMessage(u.pop, cbSetCurSel, uintptr(comboIndex(popModes, s["PopulationMode"])), 0)
+	if n, err := strconv.Atoi(strings.TrimSpace(s["GreatPowerLegacy"])); err == nil && n > 0 && comboIndex(legacyModes, strconv.Itoa(n)) == 0 {
+		// a number set in configuration.txt that the list does not have
+		legacyModes = append(legacyModes, strconv.Itoa(n))
+		t := utf16z(fmt.Sprintf("top %d", n))
+		sendMessagePtr(u.legacy, cbAddString, 0, unsafe.Pointer(&t[0]))
+	}
 	for _, c := range []struct {
 		h      uintptr
 		values []string
 		key    string
 	}{{u.econ, econModes, "Economy"}, {u.size, sizeModes, "EconomySize"}, {u.cult, cultModes, "Cultures"}, {u.city, cityModes, "CityNames"},
-		{u.flags, flagModes, "Flags"}, {u.ai, aiModes, "TrainedAI"}, {u.acc, accModes, "AcceptedCultures"}, {u.unowned, unownedModes, "UnownedLand"}} {
+		{u.flags, flagModes, "Flags"}, {u.ai, aiModes, "TrainedAI"}, {u.acc, accModes, "AcceptedCultures"}, {u.unowned, unownedModes, "UnownedLand"},
+		{u.rank, rankModes, "RankThresholds"}, {u.legacy, legacyModes, "GreatPowerLegacy"}, {u.cg, cgModes, "CultureGoods"}} {
 		sendMessage(c.h, cbSetCurSel, uintptr(comboIndex(c.values, s[c.key])), 0)
 	}
 	sendMessage(u.taboo, cbSetCurSel, uintptr(comboIndex(tabooModes, s["TabooSource"])), 0)
