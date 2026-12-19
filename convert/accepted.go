@@ -44,15 +44,20 @@ func (c *converter) acceptanceTypes() map[string]bool {
 // applyAcceptedCultures sets primary cultures and acceptance modifiers from
 // the EU5 accepted and tolerated cultures. Runs after the pops are built.
 //
-//	primary (default): unchanged. Up to three accepted cultures, in EU5's
+//	all (default; also any unknown value): every EU5 accepted culture is a
+//	         primary culture; tolerated cultures get +10 acceptance.
+//	primary: unchanged (V1.24). Up to three accepted cultures, in EU5's
 //	         order, are primary cultures (countryCultures).
 //	share:   accepted cultures with at least 15% of the country's people are
 //	         primary; other accepted cultures get +20 acceptance, tolerated +10.
 //	modifier: only the EU5 primary culture is primary; accepted +20, tolerated +10.
 func (c *converter) applyAcceptedCultures() {
 	mode := c.opt.AcceptedCultures
-	if mode != "share" && mode != "modifier" {
+	if mode == "primary" {
 		return
+	}
+	if mode != "share" && mode != "modifier" {
+		mode = "all"
 	}
 	types := c.acceptanceTypes()
 	nPrim, nMod, nMissing := 0, 0, 0
@@ -98,6 +103,9 @@ func (c *converter) applyAcceptedCultures() {
 			}
 		}
 		prim := []string{main}
+		if mode == "all" {
+			prim = append(prim, accepted...)
+		}
 		if mode == "share" {
 			big := []string{}
 			for _, cu := range accepted {

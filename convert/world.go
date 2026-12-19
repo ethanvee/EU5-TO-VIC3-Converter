@@ -98,7 +98,7 @@ type Country struct {
 	Techs        map[string]bool // technologies from EU5 advances (nil = use the tier effect)
 	Institutions map[string]int
 	// Acceptance is the extra cultural acceptance per culture from EU5
-	// accepted (+20) and tolerated (+10) cultures (AcceptedCultures share/modifier).
+	// accepted (+20) and tolerated (+10) cultures (AcceptedCultures all/share/modifier).
 	Acceptance map[string]int
 	// PrestigeLegacy is the starting prestige from the country's EU5 great
 	// power standing; it fades to 0 over LegacyMonths.

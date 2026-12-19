@@ -142,9 +142,10 @@ var (
 		"eu5 — from the EU5 religion and its goods rules",
 		"ck3 — from the faith tenets in a CK3 save",
 	}
-	accModes  = []string{"primary", "share", "modifier"}
+	accModes  = []string{"all", "primary", "share", "modifier"}
 	accLabels = []string{
-		"primary — up to three accepted cultures are primary (default)",
+		"all — every EU5 accepted culture is primary; tolerated get some acceptance (default)",
+		"primary — up to three accepted cultures are primary (V1.24)",
 		"share — primary only with 15% of the population",
 		"modifier — accepted cultures get acceptance instead",
 	}

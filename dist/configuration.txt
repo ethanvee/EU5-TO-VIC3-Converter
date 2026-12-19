@@ -71,9 +71,12 @@ TabooSource = group
 CK3SaveGame = ""
 
 # What EU5's accepted and tolerated cultures become:
+#   all      - every accepted culture becomes a primary culture; tolerated
+#              cultures get +10 cultural acceptance (half an acceptance step)
+#              (default)
 #   primary  - up to three accepted cultures, in EU5's order, become primary
 #              cultures, whatever their size; tolerated cultures are not used
-#              (default)
+#              (V1.24)
 #   share    - accepted cultures with at least 15% of the country's people
 #              become primary cultures (at most four in all); the other
 #              accepted cultures get +20 cultural acceptance (one acceptance
@@ -82,7 +85,7 @@ CK3SaveGame = ""
 #              +20 acceptance, tolerated +10
 # The acceptance comes from one modifier per country, "Accepted Cultures of
 # the Past".
-AcceptedCultures = primary
+AcceptedCultures = all
 
 # Land EU5 leaves without an owner but with people (tribes).
 #   natives    - it joins the country that holds at least half of the

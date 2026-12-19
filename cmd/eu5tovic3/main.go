@@ -210,7 +210,7 @@ func main() {
 		ArmySize:         strings.ToLower(get("", "ArmySize", "eu5")),
 		Unclothed:        unclothed,
 		Cultures:         strings.ToLower(get("", "Cultures", "eu5")), CityNames: strings.ToLower(get("", "CityNames", "owner")),
-		TabooSource: tabooMode, Taboos: taboos, AcceptedCultures: strings.ToLower(get("", "AcceptedCultures", "primary")),
+		TabooSource: tabooMode, Taboos: taboos, AcceptedCultures: strings.ToLower(get("", "AcceptedCultures", "all")),
 		UnownedLand: strings.ToLower(get("", "UnownedLand", "natives")),
 		RankMode:    strings.ToLower(get("", "RankThresholds", "vanilla")), GreatPowerLegacy: legacyN,
 		CultureGoods: strings.ToLower(get("", "CultureGoods", "off"))}, logf)
