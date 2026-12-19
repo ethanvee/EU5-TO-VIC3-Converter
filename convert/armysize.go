@@ -71,8 +71,8 @@ func (c *converter) sizeArmies(umap map[string]unitLink, vanBat int) map[string]
 		men[tag] += m
 	}
 	expected, manpower := map[string]float64{}, map[string]float64{}
-	for id, ec := range c.s.Countries {
-		if tag := c.eu5ToTag[id]; ok(tag) {
+	for _, id := range sortedInts(c.s.Countries) {
+		if tag, ec := c.eu5ToTag[id], c.s.Countries[id]; ok(tag) {
 			expected[tag] += ec.ExpectedArmy
 			manpower[tag] += ec.MaxManpower
 		}
@@ -98,8 +98,8 @@ func (c *converter) sizeArmies(umap map[string]unitLink, vanBat int) map[string]
 	}
 	// vanilla 1836's battalions for vanilla 1836's people
 	van, conv := 0.0, 0.0
-	for _, v := range c.vanillaStateTotal {
-		van += v
+	for _, st := range sortedKeys(c.vanillaStateTotal) {
+		van += c.vanillaStateTotal[st]
 	}
 	for _, owners := range c.w.Regions {
 		for _, r := range owners {
@@ -128,16 +128,20 @@ func (c *converter) sizeArmies(umap map[string]unitLink, vanBat int) map[string]
 			add(tag, unitKey{c.w.Countries[tag].Capital, levyCategory, false}, n)
 		}
 	}
-	// conscripts from the levies each province can raise
+	// conscripts from the levies each province can raise, placed in the state
+	// of the province's first location (lowest id) that has one; maps are
+	// walked in a fixed order so that every run gives the same armies
 	provState := map[int64]string{}
-	for _, l := range c.s.Locations {
-		if _, done := provState[l.Province]; !done && l.Province != 0 {
+	for _, id := range sortedInts(c.s.Locations) {
+		if l := c.s.Locations[id]; l.Province != 0 && provState[l.Province] == "" {
 			provState[l.Province] = c.homeState(l.ID)
 		}
 	}
 	levies := 0.0
-	for p, byCountry := range c.s.ProvinceLevies {
-		for id, m := range byCountry {
+	for _, p := range sortedInts(c.s.ProvinceLevies) {
+		byCountry := c.s.ProvinceLevies[p]
+		for _, id := range sortedInts(byCountry) {
+			m := byCountry[id]
 			tag := c.eu5ToTag[id]
 			if !ok(tag) || provState[p] == "" {
 				continue
@@ -177,11 +181,11 @@ func (c *converter) sizeArmies(umap map[string]unitLink, vanBat int) map[string]
 }
 
 // roundShares rounds v to whole numbers that add up to its rounded total
-// (largest remainders first).
+// (largest remainders first); order lists every key of v.
 func roundShares[K comparable](v map[K]float64, order []K) map[K]int {
 	sum := 0.0
-	for _, x := range v {
-		sum += x
+	for _, k := range order {
+		sum += v[k]
 	}
 	left := int(math.Round(sum))
 	out := map[K]int{}
@@ -206,5 +210,15 @@ func roundShares[K comparable](v map[K]float64, order []K) map[K]int {
 		out[r.k]++
 		left--
 	}
+	return out
+}
+
+// sortedInts returns the keys of m in increasing order.
+func sortedInts[K int | int64, V any](m map[K]V) []K {
+	out := make([]K, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
 	return out
 }
