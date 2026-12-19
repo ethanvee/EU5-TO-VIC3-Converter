@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"strings"
 	"syscall"
 	"unsafe"
 )
@@ -26,7 +27,11 @@ func MeltMeta(raw []byte, dllPath string) (out []byte, err error) {
 		return nil, e
 	}
 	call := func(name string, args ...uintptr) uintptr {
-		r, _, _ := dll.NewProc(name).Call(args...)
+		p := dll.NewProc(name)
+		if p.Find() != nil && strings.HasPrefix(name, "rakaly_free_") {
+			return 0 // older rakaly.dll builds lack some free functions; only memory is lost
+		}
+		r, _, _ := p.Call(args...)
 		return r
 	}
 	res := call("rakaly_eu5_file", uintptr(unsafe.Pointer(&raw[0])), uintptr(len(raw)))
@@ -70,7 +75,11 @@ func meltWithRakaly(raw []byte, dllPath, game string) (out []byte, err error) {
 		return nil, fmt.Errorf("cannot load %s: %w (Windows Smart App Control can block it)", dllPath, e)
 	}
 	call := func(name string, args ...uintptr) uintptr {
-		r, _, _ := dll.NewProc(name).Call(args...)
+		p := dll.NewProc(name)
+		if p.Find() != nil && strings.HasPrefix(name, "rakaly_free_") {
+			return 0 // older rakaly.dll builds lack some free functions; only memory is lost
+		}
+		r, _, _ := p.Call(args...)
 		return r
 	}
 	errText := func(e uintptr) string {

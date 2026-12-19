@@ -11,6 +11,8 @@ import (
 
 func hideWindow(cmd *exec.Cmd) {}
 
+func runNative() error { return errors.New("no native window on this system") }
+
 func openWindow(url string) *os.Process {
 	fmt.Println("Open", url)
 	return nil
