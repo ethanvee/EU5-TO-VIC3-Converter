@@ -41,12 +41,12 @@ var (
 // settingKeys are the configuration.txt keys the launcher edits, in file order.
 var settingKeys = []string{"SaveGame", "OutputName", "EU5Directory", "Vic3Directory", "EU5SaveDirectory",
 	"V3ModDirectory", "InstallMod", "EnableModInVic3", "EU5ModDirectory", "PopulationMode", "MinCountryProvinces", "MergeNativeNations", "Economy", "EconomySize", "Cultures", "CityNames", "Flags", "TrainedAI",
-	"TabooSource", "CK3SaveGame", "AcceptedCultures", "UnownedLand", "RankThresholds", "GreatPowerLegacy", "CultureGoods", "IndustryWeight", "WealthBase", "Homelands", "ColonyConversion", "ArmySize"}
+	"TabooSource", "CK3SaveGame", "AcceptedCultures", "UnownedLand", "RankThresholds", "GreatPowerLegacy", "CultureGoods", "IndustryWeight", "WealthBase", "Homelands", "ColonyConversion", "ArmySize", "UnclothedPortraits"}
 
 // defaults are the values the launcher shows for settings that are not set.
 var defaults = map[string]string{"PopulationMode": "eu5", "MinCountryProvinces": "0", "Economy": "eu5", "Cultures": "eu5",
 	"CityNames": "owner", "Flags": "eu5", "TrainedAI": "auto", "EconomySize": "1", "MergeNativeNations": "no",
-	"TabooSource": "group", "AcceptedCultures": "primary", "UnownedLand": "natives", "RankThresholds": "vanilla", "GreatPowerLegacy": "0", "CultureGoods": "off", "IndustryWeight": "tier", "WealthBase": "economic", "Homelands": "eu5", "ColonyConversion": "off", "ArmySize": "regiments", "InstallMod": "yes", "EnableModInVic3": "yes"}
+	"TabooSource": "group", "AcceptedCultures": "primary", "UnownedLand": "natives", "RankThresholds": "vanilla", "GreatPowerLegacy": "0", "CultureGoods": "off", "IndustryWeight": "tier", "WealthBase": "economic", "Homelands": "eu5", "ColonyConversion": "off", "ArmySize": "regiments", "UnclothedPortraits": "off", "InstallMod": "yes", "EnableModInVic3": "yes"}
 
 // setupPaths finds the converter folder next to the launcher (or in dir, when
 // it is not empty), remembers it and starts the launcher log.

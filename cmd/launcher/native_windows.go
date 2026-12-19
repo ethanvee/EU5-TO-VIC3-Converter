@@ -60,6 +60,7 @@ const (
 	idHomelands
 	idColony
 	idArmy
+	idUnclothed
 	idConvert
 	idCancel
 	idOpenOut
@@ -159,6 +160,11 @@ var (
 		"tier — by how advanced EU5 production was: mills, manufactories, workshops (default)",
 		"level — every EU5 building by its level (V1.24)",
 	}
+	nudeModes  = []string{"off", "on"}
+	nudeLabels = []string{
+		"off — everyone dressed, as in Victoria 3 (default)",
+		"on — followers of unclothed EU5 religions (the Adamites) go unclothed",
+	}
 	armyModes  = []string{"regiments", "eu5"}
 	armyLabels = []string{
 		"regiments — every EU5 regiment counts once (V1.24, default)",
@@ -214,10 +220,10 @@ type gui struct {
 	// game folders
 	lEU5, sEU5, eu5, eu5Browse, lVic3, sVic3, vic3, vic3Browse, lEU5Mod, eu5mod uintptr
 	// options
-	lPop, pop, lEcon, econ, lSize, size, lCult, cult, lCity, city, lFlags, flags, lAI, ai                        uintptr
-	lMinProv, minProv, minProvHint, merge, optHint                                                               uintptr
-	lTaboo, taboo, lCK3Save, ck3Save, ck3SaveChoose, lAcc, acc, lUnowned, unowned                                uintptr
-	lRank, rank, lLegacy, legacy, lCG, cg, lInd, ind, lWealth, wealth, lHome, home, lColony, colony, lArmy, army uintptr
+	lPop, pop, lEcon, econ, lSize, size, lCult, cult, lCity, city, lFlags, flags, lAI, ai                                     uintptr
+	lMinProv, minProv, minProvHint, merge, optHint                                                                            uintptr
+	lTaboo, taboo, lCK3Save, ck3Save, ck3SaveChoose, lAcc, acc, lUnowned, unowned                                             uintptr
+	lRank, rank, lLegacy, legacy, lCG, cg, lInd, ind, lWealth, wealth, lHome, home, lColony, colony, lArmy, army, lNude, nude uintptr
 	// convert
 	convert, cancel, progress, status, log uintptr
 	openBtns                               [4]uintptr
@@ -592,6 +598,8 @@ func (u *gui) createControls() {
 	u.colony = u.combo(idColony, colonyLabels)
 	u.lArmy = u.label("Army size")
 	u.army = u.combo(idArmy, armyLabels)
+	u.lNude = u.label("Unclothed")
+	u.nude = u.combo(idUnclothed, nudeLabels)
 	u.lMinProv = u.label("Merge small countries")
 	u.minProv = u.edit(idMinProv, "0", esNumber)
 	sendMessage(u.minProv, emSetLimitText, 3, 0)
@@ -621,7 +629,7 @@ func (u *gui) createControls() {
 
 	u.inputs = []uintptr{u.detectBtn, u.saveDir, u.saveDirBrowse, u.saveRefresh, u.list, u.save, u.saveChoose,
 		u.modName, u.install, u.enableV3, u.v3mods, u.v3modsBrowse, u.eu5, u.eu5Browse, u.vic3, u.vic3Browse, u.eu5mod,
-		u.pop, u.econ, u.cult, u.size, u.city, u.flags, u.ai, u.acc, u.unowned, u.taboo, u.rank, u.legacy, u.cg, u.ind, u.wealth, u.home, u.colony, u.army, u.minProv, u.ck3Save, u.ck3SaveChoose, u.merge}
+		u.pop, u.econ, u.cult, u.size, u.city, u.flags, u.ai, u.acc, u.unowned, u.taboo, u.rank, u.legacy, u.cg, u.ind, u.wealth, u.home, u.colony, u.army, u.nude, u.minProv, u.ck3Save, u.ck3SaveChoose, u.merge}
 }
 
 // ---------------------------------------------------------------- layout
@@ -820,6 +828,7 @@ func (u *gui) arrange(W, listH, logH int, dry bool) int {
 	pair(u.lInd, u.ind, u.lWealth, u.wealth)
 	pair(u.lCG, u.cg, u.lHome, u.home)
 	pair(u.lColony, u.colony, u.lArmy, u.army)
+	pair(u.lNude, u.nude, 0, 0)
 	put(u.lMinProv, x0, y, ow, rowH)
 	put(u.minProv, x0+ow, y, 56, rowH)
 	put(u.minProvHint, x0+ow+64, y+4, colW-ow-64, 18)
@@ -1022,7 +1031,7 @@ func (u *gui) command(id int, code uint32) {
 		if code == cbnSelChange {
 			u.onModSelected()
 		}
-	case idPop, idEcon, idEconSize, idCult, idCityN, idFlags, idAI, idAccepted, idUnowned, idRank, idLegacy, idCultGoods, idIndustry, idWealth, idHomelands, idColony, idArmy:
+	case idPop, idEcon, idEconSize, idCult, idCityN, idFlags, idAI, idAccepted, idUnowned, idRank, idLegacy, idCultGoods, idIndustry, idWealth, idHomelands, idColony, idArmy, idUnclothed:
 		if code == cbnSelChange {
 			u.schedule()
 		}
@@ -1186,6 +1195,7 @@ func (u *gui) settings() map[string]string {
 		"Homelands":           comboValue(u.home, homeModes),
 		"ColonyConversion":    comboValue(u.colony, colonyModes),
 		"ArmySize":            comboValue(u.army, armyModes),
+		"UnclothedPortraits":  comboValue(u.nude, nudeModes),
 		"MinCountryProvinces": strconv.Itoa(n),
 		"MergeNativeNations":  yesNo(isChecked(u.merge)),
 		"TabooSource":         comboValue(u.taboo, tabooModes),
@@ -1221,7 +1231,7 @@ func (u *gui) loadState() {
 		key    string
 	}{{u.econ, econModes, "Economy"}, {u.size, sizeModes, "EconomySize"}, {u.cult, cultModes, "Cultures"}, {u.city, cityModes, "CityNames"},
 		{u.flags, flagModes, "Flags"}, {u.ai, aiModes, "TrainedAI"}, {u.acc, accModes, "AcceptedCultures"}, {u.unowned, unownedModes, "UnownedLand"},
-		{u.rank, rankModes, "RankThresholds"}, {u.legacy, legacyModes, "GreatPowerLegacy"}, {u.cg, cgModes, "CultureGoods"}, {u.ind, indModes, "IndustryWeight"}, {u.wealth, wealthModes, "WealthBase"}, {u.home, homeModes, "Homelands"}, {u.colony, colonyModes, "ColonyConversion"}, {u.army, armyModes, "ArmySize"}} {
+		{u.rank, rankModes, "RankThresholds"}, {u.legacy, legacyModes, "GreatPowerLegacy"}, {u.cg, cgModes, "CultureGoods"}, {u.ind, indModes, "IndustryWeight"}, {u.wealth, wealthModes, "WealthBase"}, {u.home, homeModes, "Homelands"}, {u.colony, colonyModes, "ColonyConversion"}, {u.army, armyModes, "ArmySize"}, {u.nude, nudeModes, "UnclothedPortraits"}} {
 		sendMessage(c.h, cbSetCurSel, uintptr(comboIndex(c.values, s[c.key])), 0)
 	}
 	sendMessage(u.taboo, cbSetCurSel, uintptr(comboIndex(tabooModes, s["TabooSource"])), 0)

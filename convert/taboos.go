@@ -431,3 +431,17 @@ func atofSafe(s string) float64 {
 	fmt.Sscan(s, &v)
 	return v
 }
+
+// UnclothedFaiths returns the EU5 religions whose followers go unclothed
+// (UnclothedPortraits = on): those a mod's portrait modifiers dress in
+// no_clothes, as the CK3 converter does for the Adamites, and those
+// data/religion_taboos.txt gives a clothes taboo.
+func UnclothedFaiths(dataDir string, eu5Dirs []string) map[string]bool {
+	extra, unclothed := extraTaboos(dataDir, eu5Dirs)
+	for rel, goods := range extra {
+		if slices.Contains(goods, "clothes") {
+			unclothed[rel] = true
+		}
+	}
+	return unclothed
+}

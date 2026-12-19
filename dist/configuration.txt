@@ -181,6 +181,15 @@ ColonyConversion = off
 #               law allows per state.
 ArmySize = regiments
 
+# Unclothed portraits: followers of EU5 religions that go unclothed (the
+# Adamites: a mod's EU5 portraits leave them unclothed, or
+# data\religion_taboos.txt gives them a clothes taboo) are shown without
+# clothes, rulers included, when nudity is enabled in the Victoria 3
+# settings. TabooSource = eu5 or ck3 does this as well.
+#   off - everyone dressed (default)
+#   on  - the rule above
+UnclothedPortraits = off
+
 # Copy the finished mod into the Victoria 3 mod folder automatically (yes/no)
 InstallMod = yes
 

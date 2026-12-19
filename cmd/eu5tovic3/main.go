@@ -177,13 +177,18 @@ func main() {
 	names := loadEU5Names(eu5Path, modDirs, logf)
 	defs := eu5.LoadDefs(filepath.Join(eu5Path, "game"), modDirs)
 	logf("Read %d EU5 culture and %d religion definitions.", len(defs.Cultures), len(defs.Religions))
+	// EU5 "in_game" folders, the game first and the mod that wins last (as in LoadDefs)
+	eu5Dirs := []string{filepath.Join(eu5Path, "game", "in_game")}
+	for i := len(modDirs) - 1; i >= 0; i-- {
+		eu5Dirs = append(eu5Dirs, filepath.Join(modDirs[i], "in_game"))
+	}
+	var unclothed map[string]bool
+	if strings.ToLower(get("", "UnclothedPortraits", "off")) == "on" {
+		unclothed = convert.UnclothedFaiths(*dataDir, eu5Dirs)
+		logf("UnclothedPortraits = on: %d EU5 religions go unclothed.", len(unclothed))
+	}
 	var taboos *convert.Taboos
 	if tabooMode != "group" {
-		// EU5 "in_game" folders, the game first and the mod that wins last (as in LoadDefs)
-		eu5Dirs := []string{filepath.Join(eu5Path, "game", "in_game")}
-		for i := len(modDirs) - 1; i >= 0; i-- {
-			eu5Dirs = append(eu5Dirs, filepath.Join(modDirs[i], "in_game"))
-		}
 		logf("Taboos: TabooSource = %s.", tabooMode)
 		taboos = convert.LoadTaboos(*dataDir, eu5Dirs, tabooMode, ck3Data, logf)
 	}
@@ -203,6 +208,7 @@ func main() {
 		Homelands:        strings.ToLower(get("", "Homelands", "eu5")),
 		ColonyConversion: strings.ToLower(get("", "ColonyConversion", "off")),
 		ArmySize:         strings.ToLower(get("", "ArmySize", "regiments")),
+		Unclothed:        unclothed,
 		Cultures:         strings.ToLower(get("", "Cultures", "eu5")), CityNames: strings.ToLower(get("", "CityNames", "owner")),
 		TabooSource: tabooMode, Taboos: taboos, AcceptedCultures: strings.ToLower(get("", "AcceptedCultures", "primary")),
 		UnownedLand: strings.ToLower(get("", "UnownedLand", "natives")),

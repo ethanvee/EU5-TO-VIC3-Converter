@@ -69,3 +69,10 @@ func TestEU5Taboos(t *testing.T) {
 		t.Errorf("data/taboo_goods.txt differs from the defaults: %+v", r)
 	}
 }
+
+func TestUnclothedFaiths(t *testing.T) {
+	// data/religion_taboos.txt gives the Adamites a clothes taboo
+	if u := UnclothedFaiths("../data", nil); !u["ck3_adamites"] {
+		t.Errorf("unclothed faiths %v, want ck3_adamites", u)
+	}
+}

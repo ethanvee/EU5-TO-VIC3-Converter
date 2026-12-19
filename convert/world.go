@@ -25,8 +25,11 @@ type Options struct {
 	Homelands           string  // eu5 (where the culture lived in EU5, default) | share (V1.24)
 	ColonyConversion    string  // off (default) | fading (recent EU5 colonies assimilate and convert faster)
 	ArmySize            string  // regiments (every EU5 regiment once, V1.24, default) | eu5 (men, expected army size, manpower; levies as conscripts)
-	DataDir             string
-	Defs                *eu5.Defs // EU5 culture, language and religion definitions (game + mods)
+	// Unclothed: EU5 religions whose followers go unclothed in portraits
+	// (UnclothedPortraits = on; TabooSource eu5 and ck3 do it as well)
+	Unclothed map[string]bool
+	DataDir   string
+	Defs      *eu5.Defs // EU5 culture, language and religion definitions (game + mods)
 	// TabooSource: group (default: taboos of the religion group only) | eu5 (also
 	// from EU5 goods rules, data/religion_taboos.txt and unclothed portraits) |
 	// ck3 (eu5 plus the tenets of the CK3 save's faiths). Taboos holds what

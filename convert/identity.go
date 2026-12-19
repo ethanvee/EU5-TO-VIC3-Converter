@@ -468,9 +468,12 @@ func (c *converter) mapReligions() {
 			if t := c.opt.Taboos; t != nil {
 				// TabooSource eu5 / ck3: EU5 goods rules, tables and the CK3 save
 				taboos = safeTaboos(append(append([]string{}, gi.taboos...), t.Goods[name]...))
-				if t.Unclothed[name] {
+				if t.Unclothed[name] && !c.opt.Unclothed[name] {
 					c.w.UnclothedReligions = append(c.w.UnclothedReligions, key)
 				}
+			}
+			if c.opt.Unclothed[name] {
+				c.w.UnclothedReligions = append(c.w.UnclothedReligions, key)
 			}
 			nr := &NewReligion{Key: key, Name: c.religionName(name), Heritage: gi.heritage, Taboos: taboos,
 				Icon: c.religionIcon(gi.icon, gi.heritage), Color: c.religionColor(name)}
