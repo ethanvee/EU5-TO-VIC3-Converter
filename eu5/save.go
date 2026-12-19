@@ -35,6 +35,7 @@ type Location struct {
 	PossibleTax float64 // possible_tax: the tax base without control (-1 = not in the save)
 	Control     float64 // EU5 control, -1 = not in the save
 	FirstOwned  string  // date of the first owner in ownership_history ("" = never owned)
+	Province    int64   // EU5 province the location belongs to (0 = unknown)
 	PopIDs      []int64
 	Cores       []int64
 }
@@ -72,6 +73,8 @@ type Country struct {
 	GreatPowerRank  int
 	GreatPowerScore float64 // great_power_points (EU5 needs 40 to be a great power)
 	EconomicBase    float64 // latest historical_economical_base: wealth and population regardless of control (0 = not in the save)
+	ExpectedArmy    float64 // expected_army_size: thousands of men EU5 expects the country to field
+	MaxManpower     float64 // max_manpower, thousands of men
 	Population      float64
 	Type            string // country_type
 	CustomName      string // name the player typed in when renaming the country
@@ -158,11 +161,14 @@ type Save struct {
 	TaxKey string
 	Roads  []Road
 	// armies, fleets and people
-	Subunits   []Subunit
-	Characters map[int64]*Character
-	Dynasties  map[int64]string
-	Rivals     [][2]int64
-	Truces     []Truce
+	Subunits []Subunit
+	// ProvinceLevies: EU5 province -> country -> the most levies it can raise
+	// there (army_levies max, thousands of men)
+	ProvinceLevies map[int64]map[int64]float64
+	Characters     map[int64]*Character
+	Dynasties      map[int64]string
+	Rivals         [][2]int64
+	Truces         []Truce
 	// RoadInfo says what was found of the road network (for the log).
 	RoadInfo string
 	// Player is the EU5 id of the country the player played (-1 = none, e.g. observer).
@@ -283,6 +289,7 @@ func Load(b []byte, logf func(string, ...any)) (*Save, error) {
 					}
 				}
 				l.PossibleTax = n.Float("possible_tax", -1)
+				l.Province = atoi64(n.Str("province", "0"))
 				if oh := n.Get("ownership_history"); oh != nil {
 					for _, e := range oh.Children {
 						if e.IsBlock {
@@ -359,6 +366,8 @@ func Load(b []byte, logf func(string, ...any)) (*Save, error) {
 				if c.Tag == "" {
 					c.Tag = c.NameKey
 				}
+				c.ExpectedArmy = n.Float("expected_army_size", 0)
+				c.MaxManpower = n.Float("max_manpower", 0)
 				if v := n.Get("historical_economical_base").Values(); len(v) > 0 {
 					c.EconomicBase, _ = strconv.ParseFloat(v[len(v)-1], 64)
 				}
@@ -447,6 +456,7 @@ func Load(b []byte, logf func(string, ...any)) (*Save, error) {
 	}
 	logf("Read %d subject relations, %d alliances, %d rivalries and %d truces.", len(s.Subjects), len(s.Alliances), len(s.Rivals), len(s.Truces))
 	s.readForces(b, idx)
+	s.readProvinceLevies(b, idx)
 	s.readCharacters(b, idx)
 	logf("Read %d regiments and ships, %d living characters and %d dynasties.", len(s.Subunits), len(s.Characters), len(s.Dynasties))
 	return s, nil

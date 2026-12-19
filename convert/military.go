@@ -149,9 +149,13 @@ func (c *converter) buildForces() {
 			eu5Reg++
 		}
 	}
+	eu5Counts := regiments
 	armyRatio, navyRatio := 0.0, 0.0
 	if eu5Reg > 0 {
 		armyRatio = float64(vanBat) / float64(eu5Reg)
+	}
+	if c.opt.ArmySize == "eu5" {
+		regiments, armyRatio = c.sizeArmies(umap, vanBat), 1
 	}
 	if eu5Ships > 0 {
 		navyRatio = float64(vanShips) / float64(eu5Ships)
@@ -410,7 +414,7 @@ func (c *converter) buildForces() {
 			}
 		}
 		if nb+ns > 0 {
-			c.report("military %-4s %d battalions, %d ships (EU5: %d regiments, %d ships)", tag, nb, ns, sumCounts(regiments[tag]), sumCounts(ships[tag]))
+			c.report("military %-4s %d battalions, %d ships (EU5: %d regiments, %d ships)", tag, nb, ns, sumCounts(eu5Counts[tag]), sumCounts(ships[tag]))
 		}
 	}
 	c.logf("Armies: EU5 has %d regiments and %d ships (%d other units skipped); vanilla 1836 has %d battalions and %d ships, so %.2f battalions per regiment and %.2f ships per ship.",

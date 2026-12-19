@@ -170,6 +170,17 @@ Homelands = eu5
 #   fading - the boost above
 ColonyConversion = off
 
+# Army size: how many battalions each country starts with.
+#   regiments - every EU5 regiment counts once, however full; levies raised
+#               at the time of the save become conscripts (V1.24, default)
+#   eu5       - the men in a country's regiments (mercenaries at half), or
+#               what EU5 expects it to field when that is more, or a quarter
+#               of its manpower. The world gets vanilla 1836's battalions
+#               times its people against vanilla's. The most levies each EU5
+#               province can raise become conscripts, as many as the army
+#               law allows per state.
+ArmySize = regiments
+
 # Copy the finished mod into the Victoria 3 mod folder automatically (yes/no)
 InstallMod = yes
 

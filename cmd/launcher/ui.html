@@ -227,6 +227,11 @@ button.danger { color: var(--err); }
         <option value="off">off — no boost (default)</option>
         <option value="fading">fading — recent EU5 colonies take on their rulers' culture and religion faster for 20 years</option>
       </select>
+      <label for="armys">Army size</label>
+      <select id="armys" style="max-width:420px">
+        <option value="regiments">regiments — every EU5 regiment counts once (V1.24, default)</option>
+        <option value="eu5">eu5 — men, EU5 expected army size or manpower; levies become conscripts</option>
+      </select>
       <label for="cgoods">Culture obsessions</label>
       <select id="cgoods" style="max-width:420px">
         <option value="off">off — obsessions of the Victoria 3 culture (default)</option>
@@ -284,7 +289,7 @@ function settings() {
     Economy: $('econ').value, EconomySize: $('econSize').value, Cultures: $('cult').value, CityNames: $('cityn').value, Flags: $('flags').value, TrainedAI: $('tai').value,
     TabooSource: $('taboo').value, CK3SaveGame: $('ck3save').value, AcceptedCultures: $('accepted').value, UnownedLand: $('unowned').value,
     RankThresholds: $('rank').value, GreatPowerLegacy: $('legacy').value, CultureGoods: $('cgoods').value,
-    IndustryWeight: $('indw').value, WealthBase: $('wealth').value, Homelands: $('homel').value, ColonyConversion: $('colconv').value
+    IndustryWeight: $('indw').value, WealthBase: $('wealth').value, Homelands: $('homel').value, ColonyConversion: $('colconv').value, ArmySize: $('armys').value
   };
 }
 let saveTimer;
@@ -307,7 +312,7 @@ async function init() {
   { const cn = (s.CityNames || 'owner').toLowerCase(); $('cityn').value = (cn === 'location' || cn === 'vanilla') ? cn : 'owner'; }
   { const pick = (id, v, ok, d) => { v = (v || d).toLowerCase(); $(id).value = ok.includes(v) ? v : d; };
     pick('taboo', s.TabooSource, ['group', 'eu5', 'ck3'], 'group'); pick('accepted', s.AcceptedCultures, ['primary', 'share', 'modifier'], 'primary');
-    pick('unowned', s.UnownedLand, ['natives', 'neighbours'], 'natives'); pick('rank', s.RankThresholds, ['vanilla', 'scaled'], 'vanilla'); pick('cgoods', s.CultureGoods, ['off', 'new'], 'off'); pick('indw', s.IndustryWeight, ['tier', 'level'], 'tier'); pick('wealth', s.WealthBase, ['economic', 'tax'], 'economic'); pick('homel', s.Homelands, ['eu5', 'share'], 'eu5'); pick('colconv', s.ColonyConversion, ['off', 'fading'], 'off');
+    pick('unowned', s.UnownedLand, ['natives', 'neighbours'], 'natives'); pick('rank', s.RankThresholds, ['vanilla', 'scaled'], 'vanilla'); pick('cgoods', s.CultureGoods, ['off', 'new'], 'off'); pick('indw', s.IndustryWeight, ['tier', 'level'], 'tier'); pick('wealth', s.WealthBase, ['economic', 'tax'], 'economic'); pick('homel', s.Homelands, ['eu5', 'share'], 'eu5'); pick('colconv', s.ColonyConversion, ['off', 'fading'], 'off'); pick('armys', s.ArmySize, ['regiments', 'eu5'], 'regiments');
     { const n = String(parseInt(s.GreatPowerLegacy) || 0); if (![...$('legacy').options].some(o => o.value === n)) $('legacy').add(new Option('top ' + n, n)); $('legacy').value = n; } $('ck3save').value = s.CK3SaveGame || ''; }
   $('econSize').value = ['0.75', '1', '1.25', '1.5', '2'].includes(s.EconomySize) ? s.EconomySize : '1';
   detectedInfo = state.detected;
@@ -414,7 +419,7 @@ $('saveDir').onchange = () => { loadSaves(); persist(); };
 $('refreshSaves').onclick = loadSaves;
 $('modName').oninput = () => { nameEdited = $('modName').value.trim() !== ''; updateModHint(); persist(); };
 for (const id of ['eu5', 'vic3', 'v3mods']) $(id).onchange = () => { checkPaths(); persist(); };
-for (const id of ['install', 'enableV3', 'eu5mod', 'pop', 'minprov', 'merge', 'econ', 'econSize', 'cult', 'cityn', 'flags', 'tai', 'taboo', 'ck3save', 'accepted', 'unowned', 'rank', 'legacy', 'cgoods', 'indw', 'wealth', 'homel', 'colconv']) $(id).onchange = persist;
+for (const id of ['install', 'enableV3', 'eu5mod', 'pop', 'minprov', 'merge', 'econ', 'econSize', 'cult', 'cityn', 'flags', 'tai', 'taboo', 'ck3save', 'accepted', 'unowned', 'rank', 'legacy', 'cgoods', 'indw', 'wealth', 'homel', 'colconv', 'armys']) $(id).onchange = persist;
 $('install').addEventListener('change', () => { $('enableV3').disabled = !$('install').checked; });
 $('detectBtn').onclick = async () => {
   const d = await api('/api/detect'); detectedInfo = d;

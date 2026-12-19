@@ -202,6 +202,7 @@ func main() {
 		WealthBase:       strings.ToLower(get("", "WealthBase", "economic")),
 		Homelands:        strings.ToLower(get("", "Homelands", "eu5")),
 		ColonyConversion: strings.ToLower(get("", "ColonyConversion", "off")),
+		ArmySize:         strings.ToLower(get("", "ArmySize", "regiments")),
 		Cultures:         strings.ToLower(get("", "Cultures", "eu5")), CityNames: strings.ToLower(get("", "CityNames", "owner")),
 		TabooSource: tabooMode, Taboos: taboos, AcceptedCultures: strings.ToLower(get("", "AcceptedCultures", "primary")),
 		UnownedLand: strings.ToLower(get("", "UnownedLand", "natives")),

@@ -24,6 +24,7 @@ type Options struct {
 	WealthBase          string  // economic (EU5 economic base, no control, default) | tax (V1.24)
 	Homelands           string  // eu5 (where the culture lived in EU5, default) | share (V1.24)
 	ColonyConversion    string  // off (default) | fading (recent EU5 colonies assimilate and convert faster)
+	ArmySize            string  // regiments (every EU5 regiment once, V1.24, default) | eu5 (men, expected army size, manpower; levies as conscripts)
 	DataDir             string
 	Defs                *eu5.Defs // EU5 culture, language and religion definitions (game + mods)
 	// TabooSource: group (default: taboos of the religion group only) | eu5 (also

@@ -10,10 +10,12 @@ import (
 
 // Subunit is one EU5 regiment or ship (subunit_manager).
 type Subunit struct {
-	Owner int64
-	Home  int // location the regiment was raised in (0 = unknown)
-	Type  string
-	Levy  bool
+	Owner     int64
+	Home      int // location the regiment was raised in (0 = unknown)
+	Type      string
+	Levy      bool
+	Strength  float64 // thousands of men; -1 = not in the save (ships, empty regiments)
+	Mercenary bool
 }
 
 // Character is an EU5 character (character_db) who is still alive.
@@ -52,6 +54,8 @@ func (s *Save) readForces(b []byte, idx map[string]pdx.Span) {
 	pdx.ForEachEntry(b, dsp, func(k string, n *pdx.Node) {
 		u := Subunit{Owner: atoi64(n.Str("owner", "0")), Home: n.Int("home", 0), Type: strings.Trim(n.Str("type", ""), "\"")}
 		u.Levy = n.Get("levies") != nil
+		u.Mercenary = n.Get("mercenary") != nil
+		u.Strength = n.Float("strength", -1)
 		if u.Type == "" || n.Get("owner") == nil {
 			return
 		}
@@ -186,4 +190,36 @@ func addMonths(d string, months int) string {
 	y += (m - 1) / 12
 	m = (m-1)%12 + 1
 	return strconv.Itoa(y) + "." + strconv.Itoa(m) + "." + strconv.Itoa(day)
+}
+
+// readProvinceLevies reads the most levies each country can raise in each
+// EU5 province (provinces database, army_levies = { <country> = { current max } }).
+func (s *Save) readProvinceLevies(b []byte, idx map[string]pdx.Span) {
+	s.ProvinceLevies = map[int64]map[int64]float64{}
+	sp, ok := idx["provinces"]
+	if !ok {
+		return
+	}
+	dsp, ok := pdx.FindChildSpan(b, sp, "database")
+	if !ok {
+		return
+	}
+	pdx.ForEachEntry(b, dsp, func(k string, n *pdx.Node) {
+		al := n.Get("army_levies")
+		if al == nil {
+			return
+		}
+		for _, e := range al.Children {
+			if !e.IsBlock || e.Key == "" {
+				continue
+			}
+			if m := e.Float("max", 0); m > 0 {
+				p := atoi64(k)
+				if s.ProvinceLevies[p] == nil {
+					s.ProvinceLevies[p] = map[int64]float64{}
+				}
+				s.ProvinceLevies[p][atoi64(e.Key)] += m
+			}
+		}
+	})
 }
