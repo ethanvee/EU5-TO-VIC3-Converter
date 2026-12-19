@@ -14,11 +14,11 @@ SaveGame = ""
 OutputName = ""
 
 # Population per state:
-#   blend   - balance between vanilla 1836 and your EU5 numbers (recommended)
-#   vanilla - vanilla 1836 totals per state, EU5 culture and religion mix
 #   eu5     - your EU5 numbers one to one: every country gets exactly its EU5
-#             population (no scaling to the vanilla world total)
-PopulationMode = blend
+#             population (no scaling to the vanilla world total) (default)
+#   blend   - balance between vanilla 1836 and your EU5 numbers
+#   vanilla - vanilla 1836 totals per state, EU5 culture and religion mix
+PopulationMode = eu5
 
 # Countries that would own fewer Victoria 3 provinces than this (a state has
 # about 60) are merged into their overlord or biggest neighbour. Hundreds of

@@ -44,7 +44,7 @@ var settingKeys = []string{"SaveGame", "OutputName", "EU5Directory", "Vic3Direct
 	"TabooSource", "CK3SaveGame", "AcceptedCultures", "UnownedLand", "RankThresholds", "GreatPowerLegacy", "CultureGoods"}
 
 // defaults are the values the launcher shows for settings that are not set.
-var defaults = map[string]string{"PopulationMode": "blend", "MinCountryProvinces": "0", "Economy": "eu5", "Cultures": "eu5",
+var defaults = map[string]string{"PopulationMode": "eu5", "MinCountryProvinces": "0", "Economy": "eu5", "Cultures": "eu5",
 	"CityNames": "owner", "Flags": "eu5", "TrainedAI": "auto", "EconomySize": "1", "MergeNativeNations": "no",
 	"TabooSource": "group", "AcceptedCultures": "primary", "UnownedLand": "natives", "RankThresholds": "vanilla", "GreatPowerLegacy": "0", "CultureGoods": "off", "InstallMod": "yes", "EnableModInVic3": "yes"}
 

@@ -38,7 +38,7 @@ func main() {
 	eu5Dir := flag.String("eu5", "", "Europa Universalis V install folder")
 	vic3Dir := flag.String("vic3", "", "Victoria 3 install folder")
 	name := flag.String("name", "", "name of the output mod")
-	pop := flag.String("pop", "", "population mode: blend | vanilla | eu5")
+	pop := flag.String("pop", "", "population mode: eu5 (default) | blend | vanilla")
 	minProv := flag.Int("minprovinces", -1, "merge countries owning fewer Victoria 3 provinces into a neighbour (0 = keep all)")
 	outDir := flag.String("out", "", "output folder")
 	dataDir := flag.String("data", filepath.Join(exeDir, "data"), "folder with mapping tables")
@@ -98,7 +98,7 @@ func main() {
 	}
 	vic3Path := get(*vic3Dir, "Vic3Directory", `C:\Program Files (x86)\Steam\steamapps\common\Victoria 3`)
 	eu5Path := get(*eu5Dir, "EU5Directory", `C:\Program Files (x86)\Steam\steamapps\common\Europa Universalis V`)
-	popMode := strings.ToLower(get(*pop, "PopulationMode", "blend"))
+	popMode := strings.ToLower(get(*pop, "PopulationMode", "eu5"))
 	rakaly := get("", "RakalyDLL", "rakaly.dll")
 	if !filepath.IsAbs(rakaly) {
 		rakaly = filepath.Join(exeDir, rakaly)

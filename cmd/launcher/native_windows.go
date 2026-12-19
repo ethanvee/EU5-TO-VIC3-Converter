@@ -96,11 +96,11 @@ var (
 const otherModValue = "\x00other"
 
 var (
-	popModes  = []string{"blend", "vanilla", "eu5"}
+	popModes  = []string{"eu5", "blend", "vanilla"}
 	popLabels = []string{
-		"blend — between vanilla 1836 and your EU5 numbers (recommended)",
+		"eu5 — your EU5 numbers 1 to 1 (default)",
+		"blend — between vanilla 1836 and your EU5 numbers",
 		"vanilla — vanilla 1836 totals, EU5 culture and religion mix",
-		"eu5 — your EU5 numbers 1 to 1",
 	}
 	econModes  = []string{"eu5", "vanilla"}
 	econLabels = []string{

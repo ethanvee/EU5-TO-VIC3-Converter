@@ -67,8 +67,8 @@ func (c *converter) buildPops() {
 		scale = vanWorld / eu5World
 	}
 	mode := c.opt.PopulationMode
-	if mode != "vanilla" && mode != "eu5" {
-		mode = "blend"
+	if mode != "vanilla" && mode != "blend" {
+		mode = "eu5" // the default
 	}
 	if mode == "eu5" {
 		scale = 1 // the EU5 numbers as they are

@@ -128,9 +128,9 @@ button.danger { color: var(--err); }
     <div class="opts">
       <label for="pop">Population</label>
       <select id="pop" style="max-width:420px">
-        <option value="blend">blend — between vanilla 1836 and your EU5 numbers (recommended)</option>
+        <option value="eu5">eu5 — your EU5 numbers 1 to 1, every country its exact EU5 population (default)</option>
+        <option value="blend">blend — between vanilla 1836 and your EU5 numbers</option>
         <option value="vanilla">vanilla — vanilla 1836 totals, EU5 culture and religion mix</option>
-        <option value="eu5">eu5 — your EU5 numbers 1 to 1 (every country its exact EU5 population)</option>
       </select>
       <label for="minprov">Merge small countries</label>
       <div class="row"><input type="number" id="minprov" min="0" max="500" step="1"> <span class="hint" style="margin:0">provinces — 0 = off (default)</span></div>
@@ -277,7 +277,7 @@ async function init() {
   $('eu5').value = s.EU5Directory || ''; $('vic3').value = s.Vic3Directory || ''; $('saveDir').value = s.EU5SaveDirectory || '';
   $('v3mods').value = s.V3ModDirectory || ''; $('install').checked = (s.InstallMod || 'yes').toLowerCase() === 'yes';
   $('enableV3').checked = (s.EnableModInVic3 || 'yes').toLowerCase() === 'yes'; $('enableV3').disabled = !$('install').checked;
-  $('pop').value = s.PopulationMode || 'blend'; $('minprov').value = s.MinCountryProvinces || '0';
+  $('pop').value = s.PopulationMode || 'eu5'; $('minprov').value = s.MinCountryProvinces || '0';
   $('merge').checked = (s.MergeNativeNations || '').toLowerCase() === 'yes';
   $('econ').value = (s.Economy || 'eu5').toLowerCase() === 'vanilla' ? 'vanilla' : 'eu5';
   $('cult').value = (s.Cultures || 'eu5').toLowerCase() === 'vanilla' ? 'vanilla' : 'eu5';
