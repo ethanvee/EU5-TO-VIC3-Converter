@@ -160,15 +160,15 @@ var (
 		"tier — by how advanced EU5 production was: mills, manufactories, workshops (default)",
 		"level — every EU5 building by its level (V1.24)",
 	}
-	nudeModes  = []string{"off", "on"}
+	nudeModes  = []string{"on", "off"}
 	nudeLabels = []string{
-		"off — everyone dressed, as in Victoria 3 (default)",
-		"on — followers of unclothed EU5 religions (the Adamites) go unclothed",
+		"on — followers of unclothed EU5 religions (the Adamites) go unclothed (default)",
+		"off — everyone dressed, as in Victoria 3",
 	}
-	armyModes  = []string{"regiments", "eu5"}
+	armyModes  = []string{"eu5", "regiments"}
 	armyLabels = []string{
-		"regiments — every EU5 regiment counts once (V1.24, default)",
-		"eu5 — men, EU5 expected army size or manpower; levies become conscripts",
+		"eu5 — men, EU5 expected army size or manpower; levies become conscripts (default)",
+		"regiments — every EU5 regiment counts once (V1.24)",
 	}
 	colonyModes  = []string{"off", "fading"}
 	colonyLabels = []string{

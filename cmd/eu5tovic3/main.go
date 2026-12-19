@@ -183,7 +183,7 @@ func main() {
 		eu5Dirs = append(eu5Dirs, filepath.Join(modDirs[i], "in_game"))
 	}
 	var unclothed map[string]bool
-	if strings.ToLower(get("", "UnclothedPortraits", "off")) == "on" {
+	if strings.ToLower(get("", "UnclothedPortraits", "on")) == "on" {
 		unclothed = convert.UnclothedFaiths(*dataDir, eu5Dirs)
 		logf("UnclothedPortraits = on: %d EU5 religions go unclothed.", len(unclothed))
 	}
@@ -207,7 +207,7 @@ func main() {
 		WealthBase:       strings.ToLower(get("", "WealthBase", "economic")),
 		Homelands:        strings.ToLower(get("", "Homelands", "eu5")),
 		ColonyConversion: strings.ToLower(get("", "ColonyConversion", "off")),
-		ArmySize:         strings.ToLower(get("", "ArmySize", "regiments")),
+		ArmySize:         strings.ToLower(get("", "ArmySize", "eu5")),
 		Unclothed:        unclothed,
 		Cultures:         strings.ToLower(get("", "Cultures", "eu5")), CityNames: strings.ToLower(get("", "CityNames", "owner")),
 		TabooSource: tabooMode, Taboos: taboos, AcceptedCultures: strings.ToLower(get("", "AcceptedCultures", "primary")),

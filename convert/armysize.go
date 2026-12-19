@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// ArmySize = eu5 (off by default; regiments is V1.24): how big each army is.
+// ArmySize = eu5 (the default; regiments is V1.24): how big each army is.
 //
 // V1.24 counts every EU5 regiment once, however full it is, and makes the
 // levies raised at the time of the save conscripts. EU5 standing armies are

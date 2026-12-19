@@ -229,13 +229,13 @@ button.danger { color: var(--err); }
       </select>
       <label for="armys">Army size</label>
       <select id="armys" style="max-width:420px">
-        <option value="regiments">regiments — every EU5 regiment counts once (V1.24, default)</option>
-        <option value="eu5">eu5 — men, EU5 expected army size or manpower; levies become conscripts</option>
+        <option value="eu5">eu5 — men, EU5 expected army size or manpower; levies become conscripts (default)</option>
+        <option value="regiments">regiments — every EU5 regiment counts once (V1.24)</option>
       </select>
       <label for="nude">Unclothed</label>
       <select id="nude" style="max-width:420px">
-        <option value="off">off — everyone dressed, as in Victoria 3 (default)</option>
-        <option value="on">on — followers of unclothed EU5 religions (the Adamites) go unclothed</option>
+        <option value="on">on — followers of unclothed EU5 religions (the Adamites) go unclothed (default)</option>
+        <option value="off">off — everyone dressed, as in Victoria 3</option>
       </select>
       <label for="cgoods">Culture obsessions</label>
       <select id="cgoods" style="max-width:420px">
@@ -317,7 +317,7 @@ async function init() {
   { const cn = (s.CityNames || 'owner').toLowerCase(); $('cityn').value = (cn === 'location' || cn === 'vanilla') ? cn : 'owner'; }
   { const pick = (id, v, ok, d) => { v = (v || d).toLowerCase(); $(id).value = ok.includes(v) ? v : d; };
     pick('taboo', s.TabooSource, ['group', 'eu5', 'ck3'], 'group'); pick('accepted', s.AcceptedCultures, ['primary', 'share', 'modifier'], 'primary');
-    pick('unowned', s.UnownedLand, ['natives', 'neighbours'], 'natives'); pick('rank', s.RankThresholds, ['vanilla', 'scaled'], 'vanilla'); pick('cgoods', s.CultureGoods, ['off', 'new'], 'off'); pick('indw', s.IndustryWeight, ['tier', 'level'], 'tier'); pick('wealth', s.WealthBase, ['economic', 'tax'], 'economic'); pick('homel', s.Homelands, ['eu5', 'share'], 'eu5'); pick('colconv', s.ColonyConversion, ['off', 'fading'], 'off'); pick('armys', s.ArmySize, ['regiments', 'eu5'], 'regiments'); pick('nude', s.UnclothedPortraits, ['off', 'on'], 'off');
+    pick('unowned', s.UnownedLand, ['natives', 'neighbours'], 'natives'); pick('rank', s.RankThresholds, ['vanilla', 'scaled'], 'vanilla'); pick('cgoods', s.CultureGoods, ['off', 'new'], 'off'); pick('indw', s.IndustryWeight, ['tier', 'level'], 'tier'); pick('wealth', s.WealthBase, ['economic', 'tax'], 'economic'); pick('homel', s.Homelands, ['eu5', 'share'], 'eu5'); pick('colconv', s.ColonyConversion, ['off', 'fading'], 'off'); pick('armys', s.ArmySize, ['eu5', 'regiments'], 'eu5'); pick('nude', s.UnclothedPortraits, ['on', 'off'], 'on');
     { const n = String(parseInt(s.GreatPowerLegacy) || 0); if (![...$('legacy').options].some(o => o.value === n)) $('legacy').add(new Option('top ' + n, n)); $('legacy').value = n; } $('ck3save').value = s.CK3SaveGame || ''; }
   $('econSize').value = ['0.75', '1', '1.25', '1.5', '2'].includes(s.EconomySize) ? s.EconomySize : '1';
   detectedInfo = state.detected;

@@ -172,23 +172,23 @@ ColonyConversion = off
 
 # Army size: how many battalions each country starts with.
 #   regiments - every EU5 regiment counts once, however full; levies raised
-#               at the time of the save become conscripts (V1.24, default)
+#               at the time of the save become conscripts (V1.24)
 #   eu5       - the men in a country's regiments (mercenaries at half), or
 #               what EU5 expects it to field when that is more, or a quarter
 #               of its manpower. The world gets vanilla 1836's battalions
 #               times its people against vanilla's. The most levies each EU5
 #               province can raise become conscripts, as many as the army
-#               law allows per state.
-ArmySize = regiments
+#               law allows per state. (default)
+ArmySize = eu5
 
 # Unclothed portraits: followers of EU5 religions that go unclothed (the
 # Adamites: a mod's EU5 portraits leave them unclothed, or
 # data\religion_taboos.txt gives them a clothes taboo) are shown without
 # clothes, rulers included, when nudity is enabled in the Victoria 3
 # settings. TabooSource = eu5 or ck3 does this as well.
-#   off - everyone dressed (default)
-#   on  - the rule above
-UnclothedPortraits = off
+#   on  - the rule above (default)
+#   off - everyone dressed
+UnclothedPortraits = on
 
 # Copy the finished mod into the Victoria 3 mod folder automatically (yes/no)
 InstallMod = yes

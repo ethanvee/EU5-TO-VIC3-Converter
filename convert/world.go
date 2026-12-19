@@ -24,9 +24,9 @@ type Options struct {
 	WealthBase          string  // economic (EU5 economic base, no control, default) | tax (V1.24)
 	Homelands           string  // eu5 (where the culture lived in EU5, default) | share (V1.24)
 	ColonyConversion    string  // off (default) | fading (recent EU5 colonies assimilate and convert faster)
-	ArmySize            string  // regiments (every EU5 regiment once, V1.24, default) | eu5 (men, expected army size, manpower; levies as conscripts)
+	ArmySize            string  // eu5 (men, expected army size, manpower; levies as conscripts; default) | regiments (every EU5 regiment once, V1.24)
 	// Unclothed: EU5 religions whose followers go unclothed in portraits
-	// (UnclothedPortraits = on; TabooSource eu5 and ck3 do it as well)
+	// (UnclothedPortraits = on, the default; TabooSource eu5 and ck3 do it as well)
 	Unclothed map[string]bool
 	DataDir   string
 	Defs      *eu5.Defs // EU5 culture, language and religion definitions (game + mods)
