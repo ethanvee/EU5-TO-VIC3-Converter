@@ -160,6 +160,16 @@ WealthBase = economic
 #   share - vanilla homelands and every culture with 25% of a state (V1.24)
 Homelands = eu5
 
+# Recent colonies: EU5 locations first owned after the game start were
+# colonised then. A state whose people live mostly in places colonised less
+# than 100 years before the save takes on its rulers' culture and religion
+# faster for a while: assimilation and conversion +100%, fading to nothing
+# over 20 years. Victoria 3 never assimilates people in their own homeland,
+# so the culture part only moves people who live outside theirs.
+#   off    - no boost (default)
+#   fading - the boost above
+ColonyConversion = off
+
 # Copy the finished mod into the Victoria 3 mod folder automatically (yes/no)
 InstallMod = yes
 

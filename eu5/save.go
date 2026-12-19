@@ -34,6 +34,7 @@ type Location struct {
 	TaxBase     float64 // EU5 tax base (the taxable wealth of the location)
 	PossibleTax float64 // possible_tax: the tax base without control (-1 = not in the save)
 	Control     float64 // EU5 control, -1 = not in the save
+	FirstOwned  string  // date of the first owner in ownership_history ("" = never owned)
 	PopIDs      []int64
 	Cores       []int64
 }
@@ -282,6 +283,14 @@ func Load(b []byte, logf func(string, ...any)) (*Save, error) {
 					}
 				}
 				l.PossibleTax = n.Float("possible_tax", -1)
+				if oh := n.Get("ownership_history"); oh != nil {
+					for _, e := range oh.Children {
+						if e.IsBlock {
+							l.FirstOwned = e.Str("date", "")
+							break
+						}
+					}
+				}
 				for _, k := range taxKeys {
 					if v := n.Float(k, -1); v >= 0 {
 						l.TaxBase = v

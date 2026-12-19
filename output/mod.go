@@ -245,10 +245,19 @@ func (wr *writer) countryHistory() error {
 		}
 	}
 	roads.WriteString("}\n")
-	if err := wr.write("common/scripted_effects/zz_eu5tovic3_literacy.txt", bom+literacyEffect+"\n"+lit.String()+roads.String()); err != nil {
+	effects := bom + literacyEffect + "\n" + lit.String() + roads.String()
+	call := ""
+	if cs := wr.recentColonies(); cs != "" {
+		effects += "\neu5tovic3_recent_colonies = {\n" + cs + "}\n"
+		call = "\t\teu5tovic3_recent_colonies = yes\n"
+		if err := wr.write("common/static_modifiers/zz_eu5tovic3_recent_colony.txt", bom+recentColonyModifier); err != nil {
+			return err
+		}
+	}
+	if err := wr.write("common/scripted_effects/zz_eu5tovic3_literacy.txt", effects); err != nil {
 		return err
 	}
-	if err := wr.write("common/on_actions/zz_eu5tovic3_on_actions.txt", bom+onActions); err != nil {
+	if err := wr.write("common/on_actions/zz_eu5tovic3_on_actions.txt", bom+fmt.Sprintf(onActions, call)); err != nil {
 		return err
 	}
 	if err := wr.educationLegacyModifiers(); err != nil {
@@ -417,7 +426,7 @@ eu5tovic3_on_game_started = {
 	effect = {
 		eu5tovic3_starting_literacy = yes
 		eu5tovic3_starting_roads = yes
-	}
+%s	}
 }
 `
 
@@ -597,6 +606,9 @@ func (wr *writer) localization() error {
 		}
 		for n := 1; n <= 20; n++ {
 			fmt.Fprintf(&sb, " eu5tovic3_roads_%d:0 \"EU5 Roads\"\n eu5tovic3_roads_%d_desc:0 \"The roads this state had in Europa Universalis V.\"\n", n, n)
+		}
+		if wr.recentColonies() != "" {
+			sb.WriteString(" eu5tovic3_recent_colony:0 \"Recent Colony\"\n eu5tovic3_recent_colony_desc:0 \"Settled in Europa Universalis V less than a century ago. Its people take on the culture and religion of their rulers faster, a little less every year.\"\n")
 		}
 		for n := 5; n <= 100; n += 5 {
 			fmt.Fprintf(&sb, " eu5tovic3_education_legacy_%d:0 \"EU5 Educational Legacy\"\n eu5tovic3_education_legacy_%d_desc:0 \"This state's people were this literate in Europa Universalis V. The legacy keeps their education access, and so their literacy, at that level.\"\n", n, n)
@@ -974,4 +986,32 @@ func (wr *writer) cityNames() error {
 		}
 	}
 	return nil
+}
+
+// colonyFadeYears is how long the boost of a recent colony lasts; it fades
+// to nothing over that time.
+const colonyFadeYears = 20
+
+// recentColonyModifier is the boost of ColonyConversion = fading (see
+// convert/colonies.go): +100% assimilation and conversion, decaying.
+const recentColonyModifier = `# EU5 to Victoria 3 converter: ColonyConversion = fading
+eu5tovic3_recent_colony = {
+	icon = "gfx/interface/icons/timed_modifier_icons/modifier_flag_positive.dds"
+	state_assimilation_mult = 1
+	state_conversion_mult = 1
+}
+`
+
+// recentColonies is the body of the eu5tovic3_recent_colonies effect: one
+// decaying eu5tovic3_recent_colony for every recent colony ("" = none).
+func (wr *writer) recentColonies() string {
+	var sb strings.Builder
+	for _, st := range keys(wr.w.Regions) {
+		for _, o := range keys(wr.w.Regions[st]) {
+			if wr.w.Regions[st][o].RecentColony {
+				fmt.Fprintf(&sb, "\ts:%s ?= { region_state:%s ?= { add_modifier = { name = eu5tovic3_recent_colony years = %d is_decaying = yes } } }\n", st, o, colonyFadeYears)
+			}
+		}
+	}
+	return sb.String()
 }

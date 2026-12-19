@@ -23,6 +23,7 @@ type Options struct {
 	IndustryWeight      string  // tier (EU5 production buildings by their step, default) | level (V1.24)
 	WealthBase          string  // economic (EU5 economic base, no control, default) | tax (V1.24)
 	Homelands           string  // eu5 (where the culture lived in EU5, default) | share (V1.24)
+	ColonyConversion    string  // off (default) | fading (recent EU5 colonies assimilate and convert faster)
 	DataDir             string
 	Defs                *eu5.Defs // EU5 culture, language and religion definitions (game + mods)
 	// TabooSource: group (default: taboos of the religion group only) | eu5 (also
@@ -116,6 +117,7 @@ type RegionState struct {
 	Total          int
 	Unincorporated bool
 	Literacy       float64 // EU5 literacy of the people here, 0..100; -1 = unknown
+	RecentColony   bool    // ColonyConversion = fading: most of its people live in places colonised recently
 }
 
 // Pact is a diplomatic pact.
@@ -236,6 +238,7 @@ func Convert(s *eu5.Save, g *v3.Game, pm *mapping.ProvinceMapping, names map[str
 	c.raiseArableLand()
 	c.buildHomelandsAndClaims()
 	c.logHomelands()
+	c.markRecentColonies()
 	c.buildDiplomacy()
 	c.buildRivalsAndTruces()
 	c.buildBuildings()
