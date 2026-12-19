@@ -202,7 +202,8 @@ func main() {
 		Cultures: strings.ToLower(get("", "Cultures", "eu5")), CityNames: strings.ToLower(get("", "CityNames", "owner")),
 		TabooSource: tabooMode, Taboos: taboos, AcceptedCultures: strings.ToLower(get("", "AcceptedCultures", "primary")),
 		UnownedLand: strings.ToLower(get("", "UnownedLand", "natives")),
-		RankMode:    strings.ToLower(get("", "RankThresholds", "vanilla")), GreatPowerLegacy: legacyN}, logf)
+		RankMode:    strings.ToLower(get("", "RankThresholds", "vanilla")), GreatPowerLegacy: legacyN,
+		CultureGoods: strings.ToLower(get("", "CultureGoods", "off"))}, logf)
 	if err != nil {
 		fail("%v", err)
 	}

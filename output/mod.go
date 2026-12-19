@@ -551,6 +551,13 @@ func (wr *writer) cultures() error {
 		if nc.Religion != "" {
 			setChild(n, &pdx.Node{Key: "religion", Op: "=", Value: nc.Religion})
 		}
+		if len(nc.Obsessions) > 0 {
+			on := &pdx.Node{Key: "obsessions", Op: "=", IsBlock: true}
+			for _, g := range nc.Obsessions {
+				on.Children = append(on.Children, &pdx.Node{Value: g})
+			}
+			setChild(n, on)
+		}
 		nodes = append(nodes, n)
 		for _, f := range []string{"country_%s_cultural_acceptance_add", "country_fervor_target_%s_add", "state_%s_standard_of_living_add"} {
 			fmt.Fprintf(&mt, "%s = {\n\tdecimals = 1\n\tcolor = good\n\tgame_data = {\n\t\tai_value = 0\n\t}\n}\n\n", fmt.Sprintf(f, nc.Key))

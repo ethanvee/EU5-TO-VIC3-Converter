@@ -12,9 +12,10 @@ import (
 // CultureDef is an EU5 culture definition (in_game/common/cultures).
 type CultureDef struct {
 	Name     string
-	Dialect  string   // the culture's "language" key: a dialect or a language
-	Language string   // the language that dialect belongs to (or Dialect itself)
-	Groups   []string // culture_groups
+	Dialect  string             // the culture's "language" key: a dialect or a language
+	Language string             // the language that dialect belongs to (or Dialect itself)
+	Groups   []string           // culture_groups
+	Demand   map[string]float64 // goods_demand_modifier (EU5 good -> demand multiplier)
 }
 
 // ReligionDef is an EU5 religion definition (in_game/common/religions).
@@ -144,6 +145,14 @@ func LoadDefs(gameDir string, modDirs []string) *Defs {
 					continue
 				}
 				c := &CultureDef{Name: n.Key, Dialect: n.Str("language", ""), Groups: n.ListOf("culture_groups")}
+				if gd := n.Get("goods_demand_modifier"); gd != nil {
+					c.Demand = map[string]float64{}
+					for _, x := range gd.Children {
+						if f, err := strconv.ParseFloat(x.Value, 64); err == nil && !x.IsBlock {
+							c.Demand[x.Key] = f
+						}
+					}
+				}
 				c.Language = dialectLang[c.Dialect]
 				if c.Language == "" {
 					c.Language = c.Dialect

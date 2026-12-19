@@ -1,0 +1,30 @@
+# Victoria 3 obsessions from EU5 culture goods demand (CultureGoods = new in
+# configuration.txt; off by default).
+#
+# EU5 cultures (vanilla or mod, e.g. the CK3 to EU5 converter) can have a
+# goods_demand_modifier. When a culture's demand for a good is at or above the
+# threshold, the Victoria 3 culture the converter creates for it gets an
+# obsession with the matching Victoria 3 good (demand x1.5 in Victoria 3).
+# Only cultures the converter creates change; cultures mapped to a vanilla
+# Victoria 3 culture keep that culture's obsessions.
+# A culture has at most 3 obsessions: the EU5 ones (highest demand first)
+# come before those of the Victoria 3 culture it is based on. A good that is
+# taboo for the culture's religion is never an obsession.
+threshold = 1.5
+
+# Victoria 3 good = the EU5 good it follows. Unlike taboos, raw goods are
+# fine here: vanilla Victoria 3 obsessions are mostly tea, coffee, tobacco,
+# liquor, wine and meat.
+tea = tea
+coffee = coffee
+tobacco = tobacco
+wine = wine
+liquor = liquor
+meat = livestock
+fish = fish
+fruit = fruit
+sugar = sugar
+opium = opium
+porcelain = porcelain
+luxury_clothes = fine_cloth
+luxury_furniture = lacquerware

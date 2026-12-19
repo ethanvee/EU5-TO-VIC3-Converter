@@ -40,6 +40,9 @@ type Options struct {
 	// powers start with prestige that fades over 20 years (0 = off, default).
 	RankMode         string
 	GreatPowerLegacy int
+	// CultureGoods: off (default) | new (cultures the converter creates get
+	// obsessions from their EU5 culture's goods demand).
+	CultureGoods string
 }
 
 // NewReligion is a Victoria 3 religion created for an EU5 religion without a match.
@@ -56,6 +59,8 @@ type NewCulture struct {
 	Key, Name, Base, Religion string
 	Color                     [3]int
 	EU5                       string
+	// Obsessions replace those of Base when set (CultureGoods = new).
+	Obsessions []string
 }
 
 // Country is a Victoria 3 country in the converted world.
@@ -223,6 +228,7 @@ func Convert(s *eu5.Save, g *v3.Game, pm *mapping.ProvinceMapping, names map[str
 	c.setupCountries()
 	c.buildPops()
 	c.applyAcceptedCultures()
+	c.applyCultureGoods()
 	c.raiseArableLand()
 	c.buildHomelandsAndClaims()
 	c.buildDiplomacy()
