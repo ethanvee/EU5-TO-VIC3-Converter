@@ -169,6 +169,16 @@ button.danger { color: var(--err); }
         <option value="1.5">x1.5</option>
         <option value="2">x2</option>
       </select>
+      <label for="wealth">Wealth</label>
+      <select id="wealth" style="max-width:420px">
+        <option value="economic">economic — the EU5 economic base, without control (default)</option>
+        <option value="tax">tax — the EU5 tax base, lowered by control (V1.24)</option>
+      </select>
+      <label for="indw">Industry</label>
+      <select id="indw" style="max-width:420px">
+        <option value="tier">tier — by how advanced EU5 production was: mills, manufactories, workshops (default)</option>
+        <option value="level">level — every EU5 building by its level (V1.24)</option>
+      </select>
       <span></span>
       <div class="hint">With the eu5 economy, the size of the whole economy follows the EU5 population and economic base (the world tax base with Wealth = tax), and states that had many EU5 buildings, RGOs and wealth get the most farms, mines, workshops and shipyards. Each state still stays within its land, resources and workers. The extra size multiplies on top.</div>
       <span></span>
@@ -207,16 +217,6 @@ button.danger { color: var(--err); }
         <option value="4">top 4 EU5 great powers start with prestige that fades over 20 years</option>
         <option value="8">top 8 (Victoria 3 has 8 great powers in 1836; default)</option>
         <option value="12">top 12</option>
-      </select>
-      <label for="indw">Industry</label>
-      <select id="indw" style="max-width:420px">
-        <option value="tier">tier — by how advanced EU5 production was: mills, manufactories, workshops (default)</option>
-        <option value="level">level — every EU5 building by its level (V1.24)</option>
-      </select>
-      <label for="wealth">Wealth</label>
-      <select id="wealth" style="max-width:420px">
-        <option value="economic">economic — the EU5 economic base, without control (default)</option>
-        <option value="tax">tax — the EU5 tax base, lowered by control (V1.24)</option>
       </select>
       <label for="homel">Homelands</label>
       <select id="homel" style="max-width:420px">
@@ -311,7 +311,7 @@ async function init() {
   $('enableV3').checked = (s.EnableModInVic3 || 'yes').toLowerCase() === 'yes'; $('enableV3').disabled = !$('install').checked;
   $('pop').value = s.PopulationMode || 'eu5'; $('minprov').value = s.MinCountryProvinces || '0';
   $('merge').checked = (s.MergeNativeNations || '').toLowerCase() === 'yes';
-  $('econ').value = (s.Economy || 'eu5').toLowerCase() === 'vanilla' ? 'vanilla' : 'eu5';
+  $('econ').value = (s.Economy || 'eu5').toLowerCase() === 'vanilla' ? 'vanilla' : 'eu5'; econDeps();
   $('cult').value = (s.Cultures || 'eu5').toLowerCase() === 'vanilla' ? 'vanilla' : 'eu5';
   $('flags').value = (s.Flags || 'eu5').toLowerCase() === 'plain' ? 'plain' : 'eu5';
   $('tai').value = (s.TrainedAI || 'off').toLowerCase() === 'off' ? 'off' : 'auto';
@@ -426,6 +426,9 @@ $('refreshSaves').onclick = loadSaves;
 $('modName').oninput = () => { nameEdited = $('modName').value.trim() !== ''; updateModHint(); persist(); };
 for (const id of ['eu5', 'vic3', 'v3mods']) $(id).onchange = () => { checkPaths(); persist(); };
 for (const id of ['install', 'enableV3', 'eu5mod', 'pop', 'minprov', 'merge', 'econ', 'econSize', 'cult', 'cityn', 'flags', 'tai', 'taboo', 'ck3save', 'accepted', 'unowned', 'rank', 'legacy', 'cgoods', 'indw', 'wealth', 'homel', 'colconv', 'armys', 'nude']) $(id).onchange = persist;
+// Economy size, Wealth and Industry only act on the buildings made from EU5.
+function econDeps() { const off = $('econ').value !== 'eu5'; ['econSize', 'wealth', 'indw'].forEach(id => $(id).disabled = off); }
+$('econ').addEventListener('change', econDeps);
 $('install').addEventListener('change', () => { $('enableV3').disabled = !$('install').checked; });
 $('detectBtn').onclick = async () => {
   const d = await api('/api/detect'); detectedInfo = d;

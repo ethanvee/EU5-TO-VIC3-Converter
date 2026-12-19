@@ -825,22 +825,24 @@ func (u *gui) arrange(W, listH, logH int, dry bool) int {
 		put(cb, xr+ow, y, colW-ow, 320)
 		y += rowH + 8
 	}
+	// left: people and cultures, then the rest; right: the economy block,
+	// then religion (the CK3 save sits under the taboos that use it)
 	pair(u.lPop, u.pop, u.lEcon, u.econ)
 	pair(u.lCult, u.cult, u.lSize, u.size)
-	pair(u.lCity, u.city, u.lFlags, u.flags)
-	pair(u.lAI, u.ai, u.lAcc, u.acc)
-	pair(u.lUnowned, u.unowned, u.lTaboo, u.taboo)
-	pair(u.lRank, u.rank, u.lLegacy, u.legacy)
-	pair(u.lInd, u.ind, u.lWealth, u.wealth)
-	pair(u.lCG, u.cg, u.lHome, u.home)
-	pair(u.lColony, u.colony, u.lArmy, u.army)
-	pair(u.lNude, u.nude, 0, 0)
-	put(u.lMinProv, x0, y, ow, rowH)
-	put(u.minProv, x0+ow, y, 56, rowH)
-	put(u.minProvHint, x0+ow+64, y+4, colW-ow-64, 18)
+	pair(u.lHome, u.home, u.lWealth, u.wealth)
+	pair(u.lAcc, u.acc, u.lInd, u.ind)
+	pair(u.lCG, u.cg, u.lTaboo, u.taboo)
 	put(u.lCK3Save, xr, y, ow, rowH)
 	put(u.ck3Save, xr+ow, y, colW-ow-btnW-6, rowH)
 	put(u.ck3SaveChoose, xr+colW-btnW, y, btnW, rowH)
+	pair(u.lCity, u.city, 0, 0)
+	pair(u.lFlags, u.flags, u.lNude, u.nude)
+	pair(u.lAI, u.ai, u.lArmy, u.army)
+	pair(u.lUnowned, u.unowned, u.lColony, u.colony)
+	pair(u.lRank, u.rank, u.lLegacy, u.legacy)
+	put(u.lMinProv, x0, y, ow, rowH)
+	put(u.minProv, x0+ow, y, 56, rowH)
+	put(u.minProvHint, x0+ow+64, y+4, colW-ow-64, 18)
 	y += rowH + 6
 	put(u.merge, x0, y, cw, 22)
 	y += 26
@@ -1037,8 +1039,13 @@ func (u *gui) command(id int, code uint32) {
 		if code == cbnSelChange {
 			u.onModSelected()
 		}
-	case idPop, idEcon, idEconSize, idCult, idCityN, idFlags, idAI, idAccepted, idUnowned, idRank, idLegacy, idCultGoods, idIndustry, idWealth, idHomelands, idColony, idArmy, idUnclothed:
+	case idPop, idEconSize, idCult, idCityN, idFlags, idAI, idAccepted, idUnowned, idRank, idLegacy, idCultGoods, idIndustry, idWealth, idHomelands, idColony, idArmy, idUnclothed:
 		if code == cbnSelChange {
+			u.schedule()
+		}
+	case idEcon:
+		if code == cbnSelChange {
+			u.updateEconControls()
 			u.schedule()
 		}
 	case idTaboo:
@@ -1247,6 +1254,7 @@ func (u *gui) loadState() {
 	u.updating--
 	u.nameEdited = strings.TrimSpace(s["OutputName"]) != ""
 	u.updateTabooControls()
+	u.updateEconControls()
 	u.loadEU5Mods(s["EU5ModDirectory"])
 	u.checkPaths()
 	u.loadSaves()
@@ -1570,6 +1578,7 @@ func (u *gui) setRunning(on bool) {
 	enableWindow(u.cancel, on)
 	if !on {
 		u.updateTabooControls()
+		u.updateEconControls()
 		enableWindow(u.enableV3, isChecked(u.install))
 	}
 	if on {
@@ -1646,4 +1655,14 @@ func (u *gui) fitDropList(h uintptr, w int) {
 	pSelectObject.Call(hdc, old)
 	pReleaseDC.Call(h, hdc)
 	sendMessage(h, cbSetDroppedWidth, uintptr(need), 0)
+}
+
+// updateEconControls enables the economy size, wealth and industry options
+// only with Economy = eu5: they size and spread the buildings made from EU5,
+// and the vanilla 1836 buildings use none of them.
+func (u *gui) updateEconControls() {
+	on := comboValue(u.econ, econModes) == "eu5" && !u.running
+	for _, h := range []uintptr{u.lSize, u.size, u.lWealth, u.wealth, u.lInd, u.ind} {
+		enableWindow(h, on)
+	}
 }
