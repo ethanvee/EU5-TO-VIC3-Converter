@@ -286,7 +286,7 @@ async function loadEU5Mods(current) {
   try { r = await api('/api/eu5mods?root=' + encodeURIComponent(detectedInfo.eu5Mods || '')); } catch (e) { }
   r.mods = r.mods || [];
   const versions = r.mods.filter(m => m.num >= 0);
-  add('', 'Automatic' + (versions.length ? ' (CK3-converted saves use ' + versions[0].name + ')' : ''));
+  add('', 'Automatic (your EU5 playset, or the newest CK3 converter mod' + (versions.length ? ': ' + versions[0].name : '') + ')');
   add('none', 'None (vanilla EU5 save)');
   for (const m of r.mods) add(m.path, m.name);
   if (current && ![...sel.options].some(o => o.value === current)) add(current, current);

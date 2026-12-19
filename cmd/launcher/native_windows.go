@@ -1313,10 +1313,10 @@ func (u *gui) loadEU5Mods(current string) {
 	u.updating++
 	defer func() { u.updating-- }()
 	mods := listEU5Mods(u.detected.EU5Mods)
-	auto := "Automatic"
+	auto := "Automatic (your EU5 playset, or the newest CK3 converter mod)"
 	for _, m := range mods {
 		if m.Num >= 0 {
-			auto += " (CK3-converted saves use " + m.Name + ")"
+			auto = "Automatic (your EU5 playset, or the newest CK3 converter mod: " + m.Name + ")"
 			break
 		}
 	}
