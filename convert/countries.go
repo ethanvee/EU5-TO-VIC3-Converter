@@ -586,6 +586,7 @@ func (c *converter) setupCountries() {
 		c.w.Order = append(c.w.Order, tag)
 	}
 	c.logf("Converted world has %d countries.", len(c.w.Countries))
+	c.logTaxation()
 }
 
 // lawsFor picks one law per law group, using only laws the country's

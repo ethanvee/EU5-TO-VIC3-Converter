@@ -86,6 +86,8 @@ type Country struct {
 	AdvanceList     []string // researched advances
 	// government: the ruler, heir and consort (character ids, 0 = none)
 	Ruler, Heir, Consort int64
+	// estates (estate_manager, last month): taxable income and taxes paid per estate type
+	EstateTaxable, EstateTaxPaid map[string]float64
 }
 
 // objects reads { { date=... object=x } ... } lists (reforms, privileges).
@@ -427,6 +429,9 @@ func Load(b []byte, logf func(string, ...any)) (*Save, error) {
 		}
 	}
 	logf("Read %d living countries.", len(s.Countries))
+	if n := s.readEstates(b, idx); n > 0 {
+		logf("Read %d estates.", n)
+	}
 
 	// diplomacy
 	if sp, ok := idx["diplomacy_manager"]; ok {

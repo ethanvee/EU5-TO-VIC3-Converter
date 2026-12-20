@@ -208,6 +208,7 @@ func main() {
 		Homelands:        strings.ToLower(get("", "Homelands", "eu5")),
 		ColonyConversion: strings.ToLower(get("", "ColonyConversion", "fading")),
 		ArmySize:         strings.ToLower(get("", "ArmySize", "eu5")),
+		Taxation:         strings.ToLower(get("", "Taxation", "off")),
 		Unclothed:        unclothed,
 		Cultures:         strings.ToLower(get("", "Cultures", "eu5")), CityNames: strings.ToLower(get("", "CityNames", "owner")),
 		TabooSource: tabooMode, Taboos: taboos, AcceptedCultures: strings.ToLower(get("", "AcceptedCultures", "all")),

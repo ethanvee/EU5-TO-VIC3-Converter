@@ -195,6 +195,18 @@ ArmySize = eu5
 #   off - everyone dressed
 UnclothedPortraits = on
 
+# Taxation: the tax law and tax level countries start with.
+#   off - the tax law follows EU5 laws, policies and government type, as
+#         other laws do; every monarchy and republic leans to land-based
+#         taxation. Tax level: the game default. (default)
+#   eu5 - per-capita taxation where the burghers paid at least 40% of the
+#         estates' taxes and the country has currency standards; otherwise
+#         land-based (tribes and hordes: consumption-based). Tax level from
+#         what share of their taxable income the estates paid: from 80%
+#         high, under 45% low, under 25% very low; otherwise Victoria 3's
+#         own default (medium), as for most vanilla countries.
+Taxation = off
+
 # Copy the finished mod into the Victoria 3 mod folder automatically (yes/no)
 InstallMod = yes
 

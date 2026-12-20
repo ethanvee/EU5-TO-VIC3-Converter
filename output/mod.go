@@ -182,6 +182,9 @@ func (wr *writer) countryHistory() error {
 			for _, l := range cc.Laws {
 				fmt.Fprintf(&c, "\t\tactivate_law = law_type:%s\n", l)
 			}
+			if cc.TaxLevel != "" {
+				fmt.Fprintf(&c, "\t\tset_tax_level = %s\n", cc.TaxLevel)
+			}
 			for _, inst := range keys(cc.Institutions) {
 				fmt.Fprintf(&c, "\t\tset_institution_investment_level = {\n\t\t\tinstitution = %s\n\t\t\tlevel = %d\n\t\t}\n", inst, cc.Institutions[inst])
 			}
@@ -195,6 +198,9 @@ func (wr *writer) countryHistory() error {
 			}
 			for _, l := range cc.Laws {
 				fmt.Fprintf(&c, "\t\tactivate_law = law_type:%s\n", l)
+			}
+			if cc.TaxLevel != "" {
+				fmt.Fprintf(&c, "\t\tset_tax_level = %s\n", cc.TaxLevel)
 			}
 			if cc.EU5 != nil {
 				fmt.Fprintf(&c, "\t\t# EU5: %s, %s, %d advances, tech tier %d\n", cc.EU5.Tag, cc.EU5.Government, cc.EU5.Advances, cc.TechTier)

@@ -258,6 +258,11 @@ func (c *converter) lawsByVote(cc *Country, lm map[string]*lawGroupRules, decent
 		if pick == "" {
 			pick = c.cheapestLaw(free)
 		}
+		if g == "lawgroup_taxation" {
+			if t := c.eu5Taxation(cc, have, techs); t != "" {
+				pick = t
+			}
+		}
 		// literate countries without a schools vote get the church's schools
 		if g == "lawgroup_education_system" && (pick == "" || pick == "law_no_schools") && cc.Literacy >= 15 &&
 			c.tech.Laws["law_religious_schools"] != nil && !c.lawBlocked("law_religious_schools", have, techs) {
