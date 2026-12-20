@@ -50,6 +50,9 @@ func ReadSaveTextOf(game, path, rakalyDLL string, logf func(string, ...any)) ([]
 	}
 	logf("Save is binary or compressed binary; melting it with rakaly.")
 	txt, err := meltWithRakaly(raw, rakalyDLL, game)
+	if game == "eu5" {
+		txt = quoteCustomNames(txt)
+	}
 	if err == errUnknownTokens {
 		logf("WARNING: %v. The conversion continues, but some data may be missing.", err)
 		err = nil
@@ -157,4 +160,41 @@ func unzipAll(b []byte) ([]byte, error) {
 		return nil, errors.New("empty zip")
 	}
 	return out.Bytes(), nil
+}
+
+// quoteCustomNames puts quotes around the player-made names that rakaly
+// writes bare (Custom_Name=New Korea): read as a word, "Grand Republic of
+// New Korea" became "New". Only the rest of the line after Custom_Name= is
+// the name.
+func quoteCustomNames(txt []byte) []byte {
+	key := []byte("Custom_Name=")
+	var out []byte
+	last := 0
+	for i := 0; ; {
+		j := bytes.Index(txt[i:], key)
+		if j < 0 {
+			break
+		}
+		v := i + j + len(key)
+		end := v
+		for end < len(txt) && txt[end] != '\n' && txt[end] != '\r' && txt[end] != '}' {
+			end++
+		}
+		for end > v && (txt[end-1] == ' ' || txt[end-1] == '\t') {
+			end--
+		}
+		val := bytes.TrimSpace(txt[v:end])
+		if len(val) > 0 && val[0] != '"' && val[0] != '{' && bytes.ContainsAny(val, " \t") {
+			out = append(out, txt[last:v]...)
+			out = append(out, '"')
+			out = append(out, bytes.ReplaceAll(val, []byte(`"`), nil)...)
+			out = append(out, '"')
+			last = end
+		}
+		i = end
+	}
+	if out == nil {
+		return txt
+	}
+	return append(out, txt[last:]...)
 }
