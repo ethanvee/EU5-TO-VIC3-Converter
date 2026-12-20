@@ -171,18 +171,18 @@ var (
 	}
 	techModes  = []string{"off", "vanilla"}
 	techLabels = []string{
-		"off — technologies from EU5 advances as in V1.24 (default)",
-		"vanilla — also every settled country gets the basic technologies vanilla starts almost every country with",
+		"off — technologies from EU5 advances as in V1.24",
+		"vanilla — also every settled country gets the basic technologies vanilla starts almost every country with (default)",
 	}
 	socModes  = []string{"off", "weighted"}
 	socLabels = []string{
-		"off — EU5 societal values as in V1.24, mostly unread (default)",
-		"weighted — EU5 values vote by strength; farming, trade, economy, slavery, migration, power, army and colonial laws follow EU5",
+		"off — EU5 societal values as in V1.24, mostly unread",
+		"weighted — EU5 values vote by strength; farming, trade, economy, slavery, migration, power, army and colonial laws follow EU5 (default)",
 	}
 	taxModes  = []string{"off", "eu5"}
 	taxLabels = []string{
-		"off — tax law from EU5 laws and government, as before (default)",
-		"eu5 — tax law from who paid EU5's taxes, tax level from how much they paid",
+		"off — tax law from EU5 laws and government, as in V1.24",
+		"eu5 — tax law from who paid EU5's taxes, tax level from how much they paid (default)",
 	}
 	armyModes  = []string{"eu5", "regiments"}
 	armyLabels = []string{
