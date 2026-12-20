@@ -575,6 +575,7 @@ func (c *converter) setupCountries() {
 			// keep republics republics: grant the tech Victoria 3 requires for republican laws
 			cc.ExtraTechs = append(cc.ExtraTechs, "democracy")
 		}
+		c.startingTech(cc)
 		if laws := c.lawsByVote(cc, lawMap, decentral); laws != nil {
 			cc.Laws = laws
 		} else {
@@ -588,6 +589,7 @@ func (c *converter) setupCountries() {
 	c.logf("Converted world has %d countries.", len(c.w.Countries))
 	c.logTaxation()
 	c.logSocietalValues()
+	c.logStartingTech()
 }
 
 // lawsFor picks one law per law group, using only laws the country's

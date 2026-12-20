@@ -253,6 +253,13 @@ Taxation = off
 #              free-peasant privileges; otherwise tenant farmers.
 SocietalValues = off
 
+# Starting technologies: off (V1.24, default) = from the country's EU5 advances
+#              (ranked among all countries) only. vanilla = also every settled
+#              country (not tribes or hordes) gets the technologies vanilla's
+#              tiers 1-5 start with, about 95% of its settled countries:
+#              international trade, manufactories, military drill,
+#              rationalism and the bureaucracy technology, with what they need.
+StartingTech = off
 
 # Copy the finished mod into the Victoria 3 mod folder automatically (yes/no)
 InstallMod = yes
