@@ -214,7 +214,9 @@ Taxation = off
 #              more is one vote. (default)
 #   weighted - every value is read and votes by its strength: nothing under
 #              30, a quarter vote at 30, one vote (like a privilege) at 60,
-#              two at 100; trade policy only from 60. Absolutism votes for
+#              two at 100. Trade policy: free trade from 80 (or with
+#              the free trade policy), protectionism from 50 (with the stock
+#              exchange technology, else mercantilism). Absolutism votes for
 #              censorship, liberalism for right of assembly, spiritualist
 #              for religious schools, traditionalist for traditionalism.
 #              Farming law: no serfdom for a country leaning to free

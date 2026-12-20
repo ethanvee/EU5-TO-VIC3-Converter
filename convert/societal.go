@@ -1,6 +1,10 @@
 package convert
 
-import "math"
+import (
+	"math"
+
+	"eu5tovic3/eu5"
+)
 
 // SocietalValues = weighted: EU5 societal values vote for Victoria 3 laws by
 // how strongly a country leans, and the farming law (land reform) follows
@@ -140,7 +144,36 @@ func (c *converter) logSocietalValues() {
 			}
 		}
 	}
-	c.logf("SocietalValues = weighted: farming laws: %d serfdom, %d manorialism, %d tenant farmers, %d peasant proprietorship, %d homesteading; trade: %d free trade, %d mercantilism, %d isolationism.",
+	c.logf("SocietalValues = weighted: farming laws: %d serfdom, %d manorialism, %d tenant farmers, %d peasant proprietorship, %d homesteading; trade: %d free trade, %d protectionism, %d mercantilism, %d isolationism.",
 		n["law_serfdom"], n["law_manorialism"], n["law_tenant_farmers"], n["law_peasant_proprietorship"], n["law_homesteading"],
-		n["law_free_trade"], n["law_mercantilism"], n["law_isolationism"])
+		n["law_free_trade"], n["law_protectionism"], n["law_mercantilism"], n["law_isolationism"])
+}
+
+// tradeLaw picks the trade policy with SocietalValues = weighted from the
+// mercantilism (-) vs free trade (+) value: free trade from 80 or with EU5's
+// free trade policy, protectionism from 50 (it needs the stock exchange
+// technology, else mercantilism). Under 50 "" keeps the votes' choice.
+func (c *converter) tradeLaw(ec *eu5.Country, el, have, techs map[string]bool) string {
+	if ec == nil {
+		return ""
+	}
+	v := ec.Values["mercantilism_vs_free_trade"]
+	if v < -100 || v > 100 {
+		v = 0
+	}
+	var try []string
+	switch {
+	case v >= 80 || el["free_trade_policy"]:
+		try = []string{"law_free_trade", "law_protectionism", "law_mercantilism"}
+	case v >= 50:
+		try = []string{"law_protectionism", "law_mercantilism"}
+	default:
+		return ""
+	}
+	for _, l := range try {
+		if c.lawAllowed(l, have, techs) {
+			return l
+		}
+	}
+	return ""
 }

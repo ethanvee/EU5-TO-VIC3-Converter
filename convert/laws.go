@@ -274,6 +274,11 @@ func (c *converter) lawsByVote(cc *Country, lm map[string]*lawGroupRules, decent
 		if pick == "" {
 			pick = c.cheapestLaw(free)
 		}
+		if g == "lawgroup_trade_policy" && weighted {
+			if l := c.tradeLaw(ec, el, have, techs); l != "" {
+				pick = l
+			}
+		}
 		if g == "lawgroup_land_reform" && weighted {
 			if l := c.farmingLaw(cc, gr, have, techs, oldWorld); l != "" {
 				pick = l
