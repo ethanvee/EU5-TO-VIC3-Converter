@@ -1,0 +1,48 @@
+package convert
+
+import "testing"
+
+func TestValueVote(t *testing.T) {
+	for _, c := range []struct {
+		n        float64
+		weighted bool
+		want     float64
+	}{
+		{57.47, false, 0}, // V1.24 read no decimals
+		{-100, false, 1},
+		{29, false, 0},
+		{-999, true, 0},
+		{29.9, true, 0},
+		{30, true, 0.25},
+		{-60, true, 1},
+		{100, true, 2},
+	} {
+		if got := valueVote(c.n, c.weighted); got != c.want {
+			t.Errorf("valueVote(%v, %v) = %v, want %v", c.n, c.weighted, got, c.want)
+		}
+	}
+}
+
+func TestFarmingChoice(t *testing.T) {
+	for _, c := range []struct {
+		name                     string
+		v                        float64
+		serfPriv, freePriv       bool
+		nobles, peasants, burden float64
+		want                     string
+	}{
+		{"leans free with serfdom privileges", 10, true, false, 0.5, 0.2, 0.9, "tenant"},
+		{"leans free, strong peasants", 45, false, false, 0.1, 0.45, 0.5, "free"},
+		{"leans free, yeomanry", 30, true, true, 0.3, 0.1, 0.5, "free"},
+		{"leans free, weak peasants", 45, false, false, 0.3, 0.2, 0.5, "tenant"},
+		{"leans to serfdom", -30, false, false, 0, 0.5, 0.1, "serf"},
+		{"mild lean, privileges, strong nobles", -10, true, false, 0.3, 0.3, 0.5, "serf"},
+		{"mild lean, privileges, heavy peasant tax", -10, true, false, 0.1, 0.5, 0.85, "serf"},
+		{"mild lean, privileges only", -10, true, false, 0.1, 0.5, 0.5, "tenant"},
+		{"no lean, privileges, strong nobles", 0, true, false, 0.5, 0.3, 0.9, "tenant"},
+	} {
+		if got := farmingChoice(c.v, c.serfPriv, c.freePriv, c.nobles, c.peasants, c.burden); got != c.want {
+			t.Errorf("%s: %s, want %s", c.name, got, c.want)
+		}
+	}
+}

@@ -49,16 +49,16 @@ func (c *converter) eu5Taxation(cc *Country, have, techs map[string]bool) string
 		return ""
 	}
 	law := "law_land_based_taxation"
-	if ec.EstateTaxPaid["burghers_estate"]/paid >= taxBurgherShare && c.taxLawAllowed("law_per_capita_based_taxation", have, techs) {
+	if ec.EstateTaxPaid["burghers_estate"]/paid >= taxBurgherShare && c.lawAllowed("law_per_capita_based_taxation", have, techs) {
 		law = "law_per_capita_based_taxation"
 	}
-	if !c.taxLawAllowed(law, have, techs) {
+	if !c.lawAllowed(law, have, techs) {
 		return ""
 	}
 	return law
 }
 
-func (c *converter) taxLawAllowed(law string, have, techs map[string]bool) bool {
+func (c *converter) lawAllowed(law string, have, techs map[string]bool) bool {
 	return c.tech.Laws[law] != nil && !c.lawBlocked(law, have, techs)
 }
 

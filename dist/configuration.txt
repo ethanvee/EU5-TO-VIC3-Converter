@@ -207,6 +207,25 @@ UnclothedPortraits = on
 #         own default (medium), as for most vanilla countries.
 Taxation = off
 
+# Societal values: how EU5 societal values (serfdom vs free subjects,
+# mercantilism vs free trade, ...) choose Victoria 3 laws.
+#   off      - as in V1.24, which read only whole-number values; EU5 writes
+#              most with decimals, so most went unread. A lean of 30 or
+#              more is one vote. (default)
+#   weighted - every value is read and votes by its strength: nothing under
+#              30, a quarter vote at 30, one vote (like a privilege) at 60,
+#              two at 100; trade policy only from 60. Absolutism votes for
+#              censorship, liberalism for right of assembly, spiritualist
+#              for religious schools, traditionalist for traditionalism.
+#              Farming law: no serfdom for a country leaning to free
+#              subjects; serfdom when it leans to serfdom by 30 or more, or
+#              less with serfdom privileges and strong nobles (25%+ of the
+#              estates' taxable income) or peasants taxed 80%+; peasant
+#              proprietorship (Old World) or homesteading (elsewhere) when it
+#              leans to free subjects by 30+ with strong peasants (40%+) or
+#              free-peasant privileges; otherwise tenant farmers.
+SocietalValues = off
+
 # Copy the finished mod into the Victoria 3 mod folder automatically (yes/no)
 InstallMod = yes
 

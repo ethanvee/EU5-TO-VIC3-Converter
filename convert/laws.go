@@ -62,9 +62,10 @@ func (c *converter) loadLawMap() map[string]*lawGroupRules {
 	return out
 }
 
-// governmentElements: what an EU5 country has that can vote.
-func governmentElements(ec *eu5.Country) map[string]bool {
-	el := map[string]bool{}
+// governmentElements: what an EU5 country has that can vote, and the societal
+// value sides it leans to with the weight of their vote (see valueVote).
+func governmentElements(ec *eu5.Country, weighted bool) (map[string]bool, map[string]float64) {
+	el, vals := map[string]bool{}, map[string]float64{}
 	if ec.Government != "" {
 		el[ec.Government] = true
 	}
@@ -82,19 +83,20 @@ func governmentElements(ec *eu5.Country) map[string]bool {
 	}
 	for v, n := range ec.Values {
 		i := strings.Index(v, "_vs_")
-		if i < 0 || n < -100 || n > 100 {
+		w := valueVote(n, weighted)
+		if i < 0 || w == 0 {
 			continue
 		}
-		if n <= -30 {
-			el[v[:i]] = true
-		} else if n >= 30 {
-			el[v[i+4:]] = true
+		if n < 0 {
+			vals[v[:i]] = w
+		} else {
+			vals[v[i+4:]] = w
 		}
 	}
-	return el
+	return el, vals
 }
 
-func (r *lawRule) score(gov string, el map[string]bool) float64 {
+func (r *lawRule) score(gov string, el map[string]bool, vals map[string]float64, group string, weighted bool) float64 {
 	s := 0.0
 	if r.gov[gov] {
 		s += 0.01 // fallback vote only
@@ -104,6 +106,19 @@ func (r *lawRule) score(gov string, el map[string]bool) float64 {
 			if m[e] {
 				s++
 			}
+		}
+	}
+	for e, w := range vals {
+		if weighted && group == "lawgroup_trade_policy" && w < 1 {
+			continue // trade policy follows only strong leanings (60+)
+		}
+		for _, m := range []map[string]bool{r.policies, r.reforms, r.privileges, r.values} {
+			if m[e] {
+				s += w
+			}
+		}
+		if weighted && extraValueLaws[r.law] == e {
+			s += w
 		}
 	}
 	return s
@@ -193,7 +208,8 @@ func (c *converter) lawsByVote(cc *Country, lm map[string]*lawGroupRules, decent
 	}
 	ec := cc.EU5
 	techs := c.techsOf(cc)
-	el := governmentElements(ec)
+	weighted := c.opt.SocietalValues == "weighted"
+	el, vals := governmentElements(ec, weighted)
 	oldWorld := cc.Type != "colonial" && (cc.Capital == "" || c.g.InRegion(cc.Capital, "geographic_region_old_world") || c.g.InRegion(cc.Capital, "old_world"))
 	frontier, coastal := false, false
 	for _, regs := range c.w.Regions {
@@ -236,7 +252,7 @@ func (c *converter) lawsByVote(cc *Country, lm map[string]*lawGroupRules, decent
 			if c.tech.Laws[r.law] == nil || !c.lawVisible(r, cc, oldWorld, frontier) {
 				continue
 			}
-			if s := r.score(ec.Government, el); s > 0 {
+			if s := r.score(ec.Government, el, vals, g, weighted); s > 0 {
 				scored = append(scored, cand{r.law, s, c.tech.Laws[r.law].Progressiveness})
 			} else if !c.lawBlocked(r.law, have, techs) {
 				free = append(free, r.law)
@@ -257,6 +273,11 @@ func (c *converter) lawsByVote(cc *Country, lm map[string]*lawGroupRules, decent
 		}
 		if pick == "" {
 			pick = c.cheapestLaw(free)
+		}
+		if g == "lawgroup_land_reform" && weighted {
+			if l := c.farmingLaw(cc, gr, have, techs, oldWorld); l != "" {
+				pick = l
+			}
 		}
 		if g == "lawgroup_taxation" {
 			if t := c.eu5Taxation(cc, have, techs); t != "" {

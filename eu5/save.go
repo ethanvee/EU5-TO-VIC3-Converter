@@ -81,7 +81,7 @@ type Country struct {
 	Rank            string // rank_county, rank_duchy, rank_kingdom, rank_empire (latest in country_rank_history)
 	Reforms         []string
 	Privileges      []string
-	Values          map[string]int // societal values, -100..100
+	Values          map[string]float64 // societal values, -100..100 (EU5 writes them with decimals; -999 = does not apply)
 	ScorePlace      int
 	AdvanceList     []string // researched advances
 	// government: the ruler, heir and consort (character ids, 0 = none)
@@ -417,10 +417,10 @@ func Load(b []byte, logf func(string, ...any)) (*Save, error) {
 				if g := n.Get("government"); g != nil {
 					c.Reforms = objects(g.Get("implemented_reforms"))
 					c.Privileges = objects(g.Get("implemented_privileges"))
-					c.Values = map[string]int{}
+					c.Values = map[string]float64{}
 					for _, v := range g.Get("societal_values").Kids() {
 						if v.Key != "" {
-							c.Values[v.Key] = atoi(v.Value)
+							c.Values[v.Key] = atof(v.Value)
 						}
 					}
 				}

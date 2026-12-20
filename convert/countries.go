@@ -587,6 +587,7 @@ func (c *converter) setupCountries() {
 	}
 	c.logf("Converted world has %d countries.", len(c.w.Countries))
 	c.logTaxation()
+	c.logSocietalValues()
 }
 
 // lawsFor picks one law per law group, using only laws the country's
