@@ -210,6 +210,11 @@ func (c *converter) lawsByVote(cc *Country, lm map[string]*lawGroupRules, decent
 	techs := c.techsOf(cc)
 	weighted := c.opt.SocietalValues == "weighted"
 	el, vals := governmentElements(ec, weighted)
+	intent := ""
+	if weighted {
+		intent = tradeIntent(ec, el)
+		techs = c.tradeTech(cc, el, techs)
+	}
 	oldWorld := cc.Type != "colonial" && (cc.Capital == "" || c.g.InRegion(cc.Capital, "geographic_region_old_world") || c.g.InRegion(cc.Capital, "old_world"))
 	frontier, coastal := false, false
 	for _, regs := range c.w.Regions {
@@ -274,8 +279,13 @@ func (c *converter) lawsByVote(cc *Country, lm map[string]*lawGroupRules, decent
 		if pick == "" {
 			pick = c.cheapestLaw(free)
 		}
+		if g == "lawgroup_economic_system" && weighted {
+			if l := c.econLaw(ec, el, intent, pick, have, techs); l != "" {
+				pick = l
+			}
+		}
 		if g == "lawgroup_trade_policy" && weighted {
-			if l := c.tradeLaw(ec, el, have, techs); l != "" {
+			if l := c.tradeLaw(intent, have, techs); l != "" {
 				pick = l
 			}
 		}

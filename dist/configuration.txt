@@ -215,8 +215,18 @@ Taxation = off
 #   weighted - every value is read and votes by its strength: nothing under
 #              30, a quarter vote at 30, one vote (like a privilege) at 60,
 #              two at 100. Trade policy: free trade from 80 (or with
-#              the free trade policy), protectionism from 50 (with the stock
-#              exchange technology, else mercantilism). Absolutism votes for
+#              the free trade policy), protectionism from 40 (with the stock
+#              exchange technology, else mercantilism); settled countries get
+#              the international trade technology vanilla gives tiers 1-5, so
+#              isolationism is left to tribes, closed borders and a strong
+#              inward leaning (60+). Economic system: laissez-faire only for
+#              free trade countries whose burghers earn 40%+ of the estates'
+#              taxable income; interventionism where burghers earn 40%+, and
+#              for the other free trade and protectionist countries and
+#              state-led EU5 policies (war economy, royal charters) unless
+#              they lean 60+ to a traditional economy; otherwise
+#              traditionalism (which forbids per-capita taxation, as in
+#              Victoria 3). Absolutism votes for
 #              censorship, liberalism for right of assembly, spiritualist
 #              for religious schools, traditionalist for traditionalism.
 #              Farming law: no serfdom for a country leaning to free

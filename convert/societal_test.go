@@ -1,6 +1,10 @@
 package convert
 
-import "testing"
+import (
+	"testing"
+
+	"eu5tovic3/eu5"
+)
 
 func TestValueVote(t *testing.T) {
 	for _, c := range []struct {
@@ -43,6 +47,27 @@ func TestFarmingChoice(t *testing.T) {
 	} {
 		if got := farmingChoice(c.v, c.serfPriv, c.freePriv, c.nobles, c.peasants, c.burden); got != c.want {
 			t.Errorf("%s: %s, want %s", c.name, got, c.want)
+		}
+	}
+}
+
+func TestTradeIntent(t *testing.T) {
+	for _, c := range []struct {
+		v      float64
+		policy bool
+		want   string
+	}{
+		{85, false, "free"},
+		{79, false, "protect"},
+		{40, false, "protect"},
+		{39.9, false, ""},
+		{-999, false, ""},
+		{10, true, "free"},
+	} {
+		ec := &eu5.Country{Values: map[string]float64{"mercantilism_vs_free_trade": c.v}}
+		el := map[string]bool{"free_trade_policy": c.policy}
+		if got := tradeIntent(ec, el); got != c.want {
+			t.Errorf("tradeIntent(%v, policy %v) = %q, want %q", c.v, c.policy, got, c.want)
 		}
 	}
 }
