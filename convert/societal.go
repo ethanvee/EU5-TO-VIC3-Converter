@@ -197,11 +197,11 @@ func (c *converter) tradeTech(cc *Country, el map[string]bool, techs map[string]
 	if v := ec.Values["outward_vs_inward"]; v >= 60 && v <= 100 {
 		return techs
 	}
-	cc.ExtraTechs = append(cc.ExtraTechs, "international_trade")
-	out := map[string]bool{"international_trade": true}
+	out := map[string]bool{}
 	for t := range techs {
 		out[t] = true
 	}
+	c.grantTech(cc, out, "international_trade")
 	return out
 }
 

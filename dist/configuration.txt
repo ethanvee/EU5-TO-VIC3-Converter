@@ -236,7 +236,12 @@ Taxation = off
 #              an EU5 policy or reform empowers nobles, clergy or burghers.
 #              Professional army where most men are regulars. Colonial laws
 #              only for colonial nations and countries with 2%+ of their
-#              people on land colonised in the last 100 years. Absolutism votes for
+#              people on land colonised in the last 100 years.
+#              Church and state: EU5's clergy law separating the clergy from the
+#              state gives freedom of conscience unless the country leans 60+
+#              spiritualist; with secular education and a humanist leaning
+#              (30+), or that clergy law and no spiritualist leaning (30+),
+#              total separation. Absolutism votes for
 #              censorship, liberalism for right of assembly, spiritualist
 #              for religious schools, traditionalist for traditionalism.
 #              Farming law: no serfdom for a country leaning to free
@@ -247,6 +252,7 @@ Taxation = off
 #              leans to free subjects by 30+ with strong peasants (40%+) or
 #              free-peasant privileges; otherwise tenant farmers.
 SocietalValues = off
+
 
 # Copy the finished mod into the Victoria 3 mod folder automatically (yes/no)
 InstallMod = yes

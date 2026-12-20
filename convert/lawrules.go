@@ -133,6 +133,27 @@ func (c *converter) weightedLaw(cc *Country, gr *lawGroupRules, el map[string]bo
 			return c.firstAllowed(have, techs, "law_colonial_slavery", "law_slave_trade")
 		}
 		return c.firstAllowed(have, techs, "law_slave_trade")
+	case "lawgroup_church_and_state":
+		// EU5's clergy estate law separate_clergy_from_state takes the clergy
+		// out of government; most such countries still lean strongly
+		// spiritualist. Total separation with secular education and a humanist
+		// leaning (30+), or with that clergy law and no spiritualist leaning
+		// (30+); freedom of conscience with that clergy law and a spiritualist
+		// leaning under 60.
+		if pick == "law_caesaropapism" || pick == "law_millet_system" {
+			return ""
+		}
+		v := ec.Values["spiritualist_vs_humanist"]
+		if v < -100 || v > 100 {
+			v = 0
+		}
+		sep := ec.Laws["clergy_rights_laws"] == "separate_clergy_from_state_policy"
+		if ec.Laws["education_masses_law"] == "secular_education" && (v >= 30 || (sep && v > -30)) {
+			return c.firstAllowed(have, techs, "law_total_separation", "law_freedom_of_conscience")
+		}
+		if sep && v > -60 && pick != "law_total_separation" {
+			return c.firstAllowed(have, techs, "law_freedom_of_conscience")
+		}
 	case "lawgroup_migration":
 		v := ec.Values["outward_vs_inward"]
 		switch {
@@ -178,7 +199,7 @@ func (c *converter) weightedLaw(cc *Country, gr *lawGroupRules, el map[string]bo
 // weightedLogGroups are the law groups logSocietalValues counts.
 var weightedLogGroups = []string{
 	"lawgroup_land_reform", "lawgroup_trade_policy", "lawgroup_economic_system", "lawgroup_slavery",
-	"lawgroup_migration", "lawgroup_distribution_of_power", "lawgroup_army_model", "lawgroup_colonization",
+	"lawgroup_migration", "lawgroup_distribution_of_power", "lawgroup_army_model", "lawgroup_colonization", "lawgroup_church_and_state",
 }
 
 func (c *converter) logSocietalValues() {
@@ -223,4 +244,18 @@ func (c *converter) logSocietalValues() {
 		parts = append(parts, strings.TrimPrefix(g, "lawgroup_")+": "+strings.Join(s, ", "))
 	}
 	c.logf("SocietalValues = weighted: %s; %d countries got international trade.", strings.Join(parts, "; "), granted)
+}
+
+// grantTech gives the country technology t and the ones it needs (Victoria 3
+// requires all of a technology's unlocking_technologies) that it lacks;
+// techs is updated.
+func (c *converter) grantTech(cc *Country, techs map[string]bool, t string) {
+	if techs[t] || !c.tech.Techs[t] {
+		return
+	}
+	techs[t] = true
+	for _, r := range c.tech.TechReq[t] {
+		c.grantTech(cc, techs, r)
+	}
+	cc.ExtraTechs = append(cc.ExtraTechs, t)
 }

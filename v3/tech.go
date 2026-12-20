@@ -25,6 +25,7 @@ type TechData struct {
 	ReligionHeritage map[string]string
 	Laws             map[string]*LawDef
 	Techs            map[string]bool     // every technology that exists
+	TechReq          map[string][]string // technology -> unlocking_technologies (all needed)
 	UnitReq          map[string][]string // combat unit and ship types -> unlocking_technologies
 	CharacterTraits  map[string]bool
 }
@@ -70,7 +71,7 @@ func (g *Game) LoadTech() *TechData {
 	common := filepath.Join(g.Dir, "common")
 	t := &TechData{TierTechs: map[int]map[string]bool{}, LawGroup: map[string]string{}, LawReq: map[string][]string{},
 		BuildingReq: map[string][]string{}, BuildingGroup: map[string]string{}, BuildingJobs: map[string]float64{}, BuildingCoastal: map[string]bool{}, TaxCapacityTechs: map[string]float64{}, PMTaxCapacity: map[string]float64{}, PMGs: map[string][]string{}, BuildingPMGs: map[string][]string{}, PMReq: map[string][]string{}, ReligionHeritage: map[string]string{},
-		Laws: map[string]*LawDef{}, Techs: map[string]bool{}, UnitReq: map[string][]string{}, CharacterTraits: map[string]bool{}}
+		Laws: map[string]*LawDef{}, Techs: map[string]bool{}, TechReq: map[string][]string{}, UnitReq: map[string][]string{}, CharacterTraits: map[string]bool{}}
 	for _, dir := range []string{"combat_unit_types", "ship_types"} {
 		eachFile(filepath.Join(common, dir), func(f string, ns []*pdx.Node) {
 			for _, n := range ns {
@@ -94,6 +95,7 @@ func (g *Game) LoadTech() *TechData {
 				era := n.Str("era", "")
 				eraTechs[era] = append(eraTechs[era], n.Key)
 				t.Techs[n.Key] = true
+				t.TechReq[n.Key] = n.ListOf("unlocking_technologies")
 				if v := n.Get("modifier").Float("state_tax_capacity_add", 0); v > 0 {
 					t.TaxCapacityTechs[n.Key] = v
 				}
