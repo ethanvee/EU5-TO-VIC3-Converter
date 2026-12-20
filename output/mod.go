@@ -470,6 +470,9 @@ func defNode(cc *convert.Country, base *pdx.Node) *pdx.Node {
 	}
 	setChild(n, cul)
 	setChild(n, &pdx.Node{Key: "capital", Op: "=", Value: cc.Capital})
+	if cc.SocialHierarchy != "" {
+		setChild(n, &pdx.Node{Key: "social_hierarchy", Op: "=", Value: cc.SocialHierarchy})
+	}
 	if cc.Religion != "" {
 		// without this the state religion follows the primary culture's default
 		setChild(n, &pdx.Node{Key: "religion", Op: "=", Value: cc.Religion})

@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"eu5tovic3/eu5"
 )
 
 // Law rules for SocietalValues = weighted that look at what EU5 countries
@@ -17,13 +19,18 @@ var weightedSilent = map[string]bool{
 	"slavery_allowed":                       true, // slaves decide (slaveryLaw)
 	"open_borders_law":                      true, // migration controls, unless the country leans outward
 	"dop_traditional_distribution_of_power": true, // monarchies autocracy, republics oligarchy
+	"blood_tax_of_foreigners":               true, // EU5's foreign culture law: one of two options nearly everyone has;
+	"allow_foreign_rituals":                 true, // citizenship follows the government and strong leanings instead
+	"all_cultures":                          true, // levies from all cultures, not a citizenship law
 }
 
 const (
-	slaveTradeShare   = 0.01 // slaves among the people for slave trade
-	colonisedShare    = 0.02 // people in recently colonised locations for a colonial law
-	regularArmyShare  = 0.50 // regular (not levy) men in the army for a professional army
-	migrationLeanings = 60   // outward (-) or inward (+) leaning that opens or closes the borders
+	slaveTradeShare     = 0.01 // slaves among the people for slave trade
+	colonisedShare      = 0.02 // people in recently colonised locations for a colonial law
+	regularArmyShare    = 0.50 // regular (not levy) men in the army for a professional army
+	migrationLeanings   = 60   // outward (-) or inward (+) leaning that opens or closes the borders
+	policeNobles        = 0.45 // nobles' share of the estates' taxable income for local police
+	policeNoblesWithLaw = 0.35 // the same with an EU5 law that empowers the nobles
 )
 
 // lawFact is what the law rules need to know about an EU5 country.
@@ -165,7 +172,8 @@ func (c *converter) weightedLaw(cc *Country, gr *lawGroupRules, el map[string]bo
 	case "lawgroup_distribution_of_power":
 		// monarchies, theocracies and hordes: EU5's crown estate law first
 		// (absolute rule: autocracy; figurehead: oligarchy), then the nobles'
-		// (an electorate, strengthened rights or rural authority: oligarchy);
+		// (an electorate: oligarchy; rural authority and strengthened rights
+		// leave the crown governing);
 		// otherwise autocracy unless an EU5 policy or reform gives power to the
 		// nobles, clergy or burghers (EU5's aristocracy leaning alone does not).
 		// Voting laws the votes picked stay.
@@ -179,7 +187,7 @@ func (c *converter) weightedLaw(cc *Country, gr *lawGroupRules, el map[string]bo
 			return c.firstAllowed(have, techs, "law_oligarchy")
 		}
 		switch ec.Laws["nobles_rights_laws"] {
-		case "nobles_electorate_policy", "strengthen_nobles_rights_policy", "rural_nobles_authority_policy":
+		case "nobles_electorate_policy":
 			return c.firstAllowed(have, techs, "law_oligarchy")
 		}
 		if pick != "law_oligarchy" {
@@ -196,6 +204,27 @@ func (c *converter) weightedLaw(cc *Country, gr *lawGroupRules, el map[string]bo
 			}
 		}
 		return c.firstAllowed(have, techs, "law_autocracy")
+	case "lawgroup_policing":
+		// police from who holds power: a dedicated police for absolute crowns
+		// with EU5's secret police; local police (run by local notables) where
+		// the nobles are strong: 45%+ of the estates' taxable income, or 35%+
+		// with an EU5 law that empowers them. EU5 does not save estate power,
+		// so their share of the income stands in for it.
+		if ec.Laws["crown_rights_laws"] == "absolute_rule_policy" && ec.Laws["intelligence_agency"] == "secret_police_policy" {
+			if l := c.firstAllowed(have, techs, "law_dedicated_police"); l != "" {
+				return l
+			}
+		}
+		nobles := estateShare(ec, "nobles_estate")
+		switch ec.Laws["nobles_rights_laws"] {
+		case "nobles_electorate_policy", "strengthen_nobles_rights_policy", "rural_nobles_authority_policy":
+			if nobles >= policeNoblesWithLaw {
+				return c.firstAllowed(have, techs, "law_local_police")
+			}
+		}
+		if nobles >= policeNobles {
+			return c.firstAllowed(have, techs, "law_local_police")
+		}
 	case "lawgroup_army_model":
 		// a professional army where most men serve in regular regiments
 		if t := f.regular + f.levy; t > 0 && f.regular/t >= regularArmyShare {
@@ -215,7 +244,7 @@ func (c *converter) weightedLaw(cc *Country, gr *lawGroupRules, el map[string]bo
 // weightedLogGroups are the law groups logSocietalValues counts.
 var weightedLogGroups = []string{
 	"lawgroup_land_reform", "lawgroup_trade_policy", "lawgroup_economic_system", "lawgroup_slavery",
-	"lawgroup_migration", "lawgroup_distribution_of_power", "lawgroup_army_model", "lawgroup_colonization", "lawgroup_church_and_state",
+	"lawgroup_migration", "lawgroup_distribution_of_power", "lawgroup_army_model", "lawgroup_colonization", "lawgroup_church_and_state", "lawgroup_policing", "lawgroup_citizenship", "lawgroup_education_system", "lawgroup_caste_hegemony", "lawgroup_edo_social_system",
 }
 
 func (c *converter) logSocietalValues() {
@@ -274,4 +303,52 @@ func (c *converter) grantTech(cc *Country, techs map[string]bool, t string) {
 		c.grantTech(cc, techs, r)
 	}
 	cc.ExtraTechs = append(cc.ExtraTechs, t)
+}
+
+// estateShare is an estate's part of the estates' taxable income.
+func estateShare(ec *eu5.Country, estate string) float64 {
+	total := 0.0
+	for _, t := range ec.EstateTaxable {
+		total += t
+	}
+	if total <= 0 {
+		return 0
+	}
+	return ec.EstateTaxable[estate] / total
+}
+
+// southAsianHeritage are the heritages of Victoria 3's heritage_group_south_asian
+// (common/discrimination_traits/00_cultural_heritages.txt).
+var southAsianHeritage = map[string]bool{
+	"heritage_assamese": true, "heritage_carnatic": true, "heritage_central": true, "heritage_deccani": true,
+	"heritage_gangetic": true, "heritage_gujarati": true, "heritage_himalayan": true, "heritage_indusine": true,
+	"heritage_insular": true, "heritage_kashmiri": true, "heritage_rajasthani": true,
+}
+
+// hierarchyLaw sets the country's social hierarchy from its people, as
+// Victoria 3 defines them (common/social_hierarchies): the Edo system for
+// a Japanese or Ryukyuan primary culture, the caste system for a Hindu
+// state with a South Asian primary culture, otherwise the default (a
+// re-used vanilla tag's own one is replaced). It returns the law of the
+// hierarchy's law group that vanilla starts such countries with, or "".
+func (c *converter) hierarchyLaw(cc *Country) string {
+	if cc.Type == "decentralized" {
+		return ""
+	}
+	cc.SocialHierarchy = "default_social_hierarchy"
+	if len(cc.Cultures) == 0 {
+		return ""
+	}
+	prim := cc.Cultures[0]
+	law := ""
+	switch {
+	case prim == "japanese" || prim == "ryukyuan": // the Edo system covers only these exact cultures
+		cc.SocialHierarchy, law = "edo_system", "law_intermediate_edo_system"
+	case cc.Religion == "hindu" && southAsianHeritage[c.g.CultureHeritage[prim]]:
+		cc.SocialHierarchy, law = "british_indian_caste_system", "law_hindu_caste_not_enforced"
+	}
+	if law == "" || c.tech.Laws[law] == nil {
+		return ""
+	}
+	return law
 }

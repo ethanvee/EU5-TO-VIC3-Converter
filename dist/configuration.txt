@@ -234,8 +234,7 @@ Taxation = eu5
 #              Migration controls, closed borders from an inward leaning of
 #              60, none from an outward one. Monarchies: EU5's crown estate
 #              law first (absolute rule: autocracy; figurehead: oligarchy),
-#              then the nobles' (electorate, strengthened rights, rural
-#              authority: oligarchy); otherwise autocracy unless an EU5 policy
+#              then the nobles' (an electorate: oligarchy); otherwise autocracy unless an EU5 policy
 #              or reform empowers nobles, clergy or burghers.
 #              Professional army where most men are regulars. Colonial laws
 #              only for colonial nations and countries with 2%+ of their
@@ -244,7 +243,18 @@ Taxation = eu5
 #              state gives freedom of conscience unless the country leans 60+
 #              spiritualist; with secular education and a humanist leaning
 #              (30+), or that clergy law and no spiritualist leaning (30+),
-#              total separation. Absolutism votes for
+#              total separation.
+#              Citizenship: EU5's foreign culture law and all-culture levies
+#              do not vote, and values only from 60, so monarchies get
+#              subjecthood and republics racial segregation unless they lean
+#              strongly inward or outward. Policing: dedicated police for
+#              absolute crowns with secret police; local police where the
+#              nobles earn 45%+ of the estates' taxable income, or 35%+ with
+#              an EU5 law empowering them (EU5 does not save estate power).
+#              Religious schools also for EU5's basic religious education.
+#              Social hierarchy: the Edo system for Japanese or Ryukyuan
+#              countries, the caste system for Hindu states with a South
+#              Asian culture, with vanilla's starting law; otherwise none. Absolutism votes for
 #              censorship, liberalism for right of assembly, spiritualist
 #              for religious schools, traditionalist for traditionalism.
 #              Farming law: no serfdom for a country leaning to free

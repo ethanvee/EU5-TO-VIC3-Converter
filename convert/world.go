@@ -83,25 +83,26 @@ type Country struct {
 	Name string
 	Adj  string
 	// KeepName: a reused Victoria 3 tag that still gets its EU5 name (the player's country).
-	KeepName     bool
-	Color        [3]int
-	Color2       [3]int
-	Type         string
-	Tier         string
-	Cultures     []string
-	Religion     string
-	Capital      string
-	TechTier     int
-	Laws         []string
-	Politics     string
-	ExtraTechs   []string
-	Literacy     float64
-	Pop          float64
-	Reused       bool
-	Wealth       string
-	Techs        map[string]bool // technologies from EU5 advances (nil = use the tier effect)
-	Institutions map[string]int
-	TaxLevel     string // Taxation = eu5: Victoria 3 tax level (high, low, very_low; "" = the game's default, medium)
+	KeepName        bool
+	Color           [3]int
+	Color2          [3]int
+	Type            string
+	Tier            string
+	Cultures        []string
+	Religion        string
+	Capital         string
+	TechTier        int
+	Laws            []string
+	Politics        string
+	ExtraTechs      []string
+	Literacy        float64
+	Pop             float64
+	Reused          bool
+	Wealth          string
+	Techs           map[string]bool // technologies from EU5 advances (nil = use the tier effect)
+	Institutions    map[string]int
+	TaxLevel        string // Taxation = eu5: Victoria 3 tax level (high, low, very_low; "" = the game's default, medium)
+	SocialHierarchy string // SocietalValues = weighted: Victoria 3 social hierarchy for the country definition ("" = keep the vanilla tag's)
 	// Acceptance is the extra cultural acceptance per culture from EU5
 	// accepted (+20) and tolerated (+10) cultures (AcceptedCultures all/share/modifier).
 	Acceptance map[string]int

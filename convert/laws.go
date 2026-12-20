@@ -109,8 +109,8 @@ func (r *lawRule) score(gov string, el map[string]bool, vals map[string]float64,
 		}
 	}
 	for e, w := range vals {
-		if weighted && group == "lawgroup_trade_policy" && w < 1 {
-			continue // trade policy follows only strong leanings (60+)
+		if weighted && (group == "lawgroup_trade_policy" || group == "lawgroup_citizenship") && w < 1 {
+			continue // trade policy and citizenship follow only strong leanings (60+)
 		}
 		for _, m := range []map[string]bool{r.policies, r.reforms, r.privileges, r.values} {
 			if m[e] {
@@ -309,9 +309,20 @@ func (c *converter) lawsByVote(cc *Country, lm map[string]*lawGroupRules, decent
 			c.tech.Laws["law_religious_schools"] != nil && !c.lawBlocked("law_religious_schools", have, techs) {
 			pick = "law_religious_schools"
 		}
+		// EU5's basic religious education: the church's schools
+		if weighted && g == "lawgroup_education_system" && (pick == "" || pick == "law_no_schools") && ec.Laws["education_masses_law"] == "basic_religious_education" {
+			if l := c.firstAllowed(have, techs, "law_religious_schools"); l != "" {
+				pick = l
+			}
+		}
 		if pick != "" {
 			have[pick] = true
 			laws = append(laws, pick)
+		}
+	}
+	if weighted {
+		if l := c.hierarchyLaw(cc); l != "" {
+			laws = append(laws, l)
 		}
 	}
 	// institutions of the chosen laws: schools at level 3 for literate countries, the rest at 1
