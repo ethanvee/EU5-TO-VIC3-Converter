@@ -198,21 +198,21 @@ UnclothedPortraits = on
 # Taxation: the tax law and tax level countries start with.
 #   off - the tax law follows EU5 laws, policies and government type, as
 #         other laws do; every monarchy and republic leans to land-based
-#         taxation. Tax level: the game default. (default)
+#         taxation. Tax level: the game default. (V1.24)
 #   eu5 - per-capita taxation where the burghers paid at least 40% of the
 #         estates' taxes and the country has currency standards; otherwise
 #         land-based (tribes and hordes: consumption-based). Tax level from
 #         what share of their taxable income the estates paid: from 80%
 #         high, under 45% low, under 25% very low; otherwise Victoria 3's
-#         own default (medium), as for most vanilla countries.
-Taxation = off
+#         own default (medium), as for most vanilla countries. (default)
+Taxation = eu5
 
 # Societal values: how EU5 societal values (serfdom vs free subjects,
 # mercantilism vs free trade, ...) choose Victoria 3 laws.
 #   off      - as in V1.24, which read only whole-number values; EU5 writes
 #              most with decimals, so most went unread. A lean of 30 or
-#              more is one vote. (default)
-#   weighted - every value is read and votes by its strength: nothing under
+#              more is one vote. (V1.24)
+#   weighted - (default) every value is read and votes by its strength: nothing under
 #              30, a quarter vote at 30, one vote (like a privilege) at 60,
 #              two at 100. Trade policy: free trade from 80 (or with
 #              the free trade policy, but only with burghers earning 40%+ of
@@ -232,8 +232,11 @@ Taxation = off
 #              (colonial slavery in colonial nations), banned where EU5
 #              outlawed it, otherwise legacy slavery (debt slavery for tribes).
 #              Migration controls, closed borders from an inward leaning of
-#              60, none from an outward one. Monarchies are autocracies unless
-#              an EU5 policy or reform empowers nobles, clergy or burghers.
+#              60, none from an outward one. Monarchies: EU5's crown estate
+#              law first (absolute rule: autocracy; figurehead: oligarchy),
+#              then the nobles' (electorate, strengthened rights, rural
+#              authority: oligarchy); otherwise autocracy unless an EU5 policy
+#              or reform empowers nobles, clergy or burghers.
 #              Professional army where most men are regulars. Colonial laws
 #              only for colonial nations and countries with 2%+ of their
 #              people on land colonised in the last 100 years.
@@ -251,15 +254,15 @@ Taxation = off
 #              proprietorship (Old World) or homesteading (elsewhere) when it
 #              leans to free subjects by 30+ with strong peasants (40%+) or
 #              free-peasant privileges; otherwise tenant farmers.
-SocietalValues = off
+SocietalValues = weighted
 
-# Starting technologies: off (V1.24, default) = from the country's EU5 advances
-#              (ranked among all countries) only. vanilla = also every settled
+# Starting technologies: off (V1.24) = from the country's EU5 advances
+#              (ranked among all countries) only. vanilla (default) = also every settled
 #              country (not tribes or hordes) gets the technologies vanilla's
 #              tiers 1-5 start with, about 95% of its settled countries:
 #              international trade, manufactories, military drill,
 #              rationalism and the bureaucracy technology, with what they need.
-StartingTech = off
+StartingTech = vanilla
 
 # Copy the finished mod into the Victoria 3 mod folder automatically (yes/no)
 InstallMod = yes

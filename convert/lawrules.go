@@ -163,10 +163,26 @@ func (c *converter) weightedLaw(cc *Country, gr *lawGroupRules, el map[string]bo
 			return c.firstAllowed(have, techs, "law_no_migration_controls")
 		}
 	case "lawgroup_distribution_of_power":
-		// monarchies, theocracies and hordes are autocracies unless an EU5
-		// policy or reform gives power to the nobles, clergy or burghers (EU5's
-		// aristocracy leaning alone does not)
-		if pick != "law_oligarchy" || (ec.Government != "monarchy" && ec.Government != "theocracy" && ec.Government != "steppe_horde") {
+		// monarchies, theocracies and hordes: EU5's crown estate law first
+		// (absolute rule: autocracy; figurehead: oligarchy), then the nobles'
+		// (an electorate, strengthened rights or rural authority: oligarchy);
+		// otherwise autocracy unless an EU5 policy or reform gives power to the
+		// nobles, clergy or burghers (EU5's aristocracy leaning alone does not).
+		// Voting laws the votes picked stay.
+		if (pick != "law_oligarchy" && pick != "law_autocracy") || (ec.Government != "monarchy" && ec.Government != "theocracy" && ec.Government != "steppe_horde") {
+			return ""
+		}
+		switch ec.Laws["crown_rights_laws"] {
+		case "absolute_rule_policy":
+			return c.firstAllowed(have, techs, "law_autocracy")
+		case "figurehead_position_policy":
+			return c.firstAllowed(have, techs, "law_oligarchy")
+		}
+		switch ec.Laws["nobles_rights_laws"] {
+		case "nobles_electorate_policy", "strengthen_nobles_rights_policy", "rural_nobles_authority_policy":
+			return c.firstAllowed(have, techs, "law_oligarchy")
+		}
+		if pick != "law_oligarchy" {
 			return ""
 		}
 		for _, r := range gr.laws {
