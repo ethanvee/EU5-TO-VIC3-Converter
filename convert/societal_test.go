@@ -56,15 +56,23 @@ func TestTradeIntent(t *testing.T) {
 		v      float64
 		policy bool
 		want   string
+		burgh  float64 // burghers' share; 0 = 0.5
 	}{
-		{85, false, "free"},
-		{79, false, "protect"},
-		{40, false, "protect"},
-		{39.9, false, ""},
-		{-999, false, ""},
-		{10, true, "free"},
+		{85, false, "free", 0},
+		{79, false, "protect", 0},
+		{40, false, "protect", 0},
+		{39.9, false, "", 0},
+		{-999, false, "", 0},
+		{10, true, "free", 0},
+		{85, false, "protect", 0.2},
+		{10, true, "protect", 0.39},
 	} {
-		ec := &eu5.Country{Values: map[string]float64{"mercantilism_vs_free_trade": c.v}}
+		b := c.burgh
+		if b == 0 {
+			b = 0.5
+		}
+		ec := &eu5.Country{Values: map[string]float64{"mercantilism_vs_free_trade": c.v},
+			EstateTaxable: map[string]float64{"burghers_estate": b, "nobles_estate": 1 - b}}
 		el := map[string]bool{"free_trade_policy": c.policy}
 		if got := tradeIntent(ec, el); got != c.want {
 			t.Errorf("tradeIntent(%v, policy %v) = %q, want %q", c.v, c.policy, got, c.want)

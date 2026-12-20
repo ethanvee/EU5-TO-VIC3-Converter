@@ -1,0 +1,226 @@
+package convert
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+)
+
+// Law rules for SocietalValues = weighted that look at what EU5 countries
+// are, not only at their policies: some EU5 policies are what nearly every
+// country has (slavery allowed, open borders, the traditional distribution
+// of power), so as votes they made the same Victoria 3 law nearly everywhere.
+
+// weightedSilent are EU5 policies that do not vote with SocietalValues =
+// weighted; the rules below or the government type decide instead.
+var weightedSilent = map[string]bool{
+	"slavery_allowed":                       true, // slaves decide (slaveryLaw)
+	"open_borders_law":                      true, // migration controls, unless the country leans outward
+	"dop_traditional_distribution_of_power": true, // monarchies autocracy, republics oligarchy
+}
+
+const (
+	slaveTradeShare   = 0.01 // slaves among the people for slave trade
+	colonisedShare    = 0.02 // people in recently colonised locations for a colonial law
+	regularArmyShare  = 0.50 // regular (not levy) men in the army for a professional army
+	migrationLeanings = 60   // outward (-) or inward (+) leaning that opens or closes the borders
+)
+
+// lawFact is what the law rules need to know about an EU5 country.
+type lawFact struct {
+	people, slaves, colonised float64 // colonised: people in locations first owned less than colonyYears ago, after the game start
+	regular, levy             float64 // thousands of men
+}
+
+func (c *converter) lawFactOf(id int64) lawFact {
+	if c.lawFacts == nil {
+		c.lawFacts = map[int64]*lawFact{}
+		get := func(id int64) *lawFact {
+			f := c.lawFacts[id]
+			if f == nil {
+				f = &lawFact{}
+				c.lawFacts[id] = f
+			}
+			return f
+		}
+		start, now := 0.0, 0.0
+		if c.s.Date != "" {
+			now = dateYears(c.s.Date)
+		}
+		for _, l := range c.s.Locations {
+			if l.FirstOwned != "" {
+				if y := dateYears(l.FirstOwned); start == 0 || y < start {
+					start = y
+				}
+			}
+		}
+		for _, l := range c.s.Locations {
+			if l.Owner < 0 {
+				continue
+			}
+			f := get(l.Owner)
+			people, slaves := 0.0, 0.0
+			for _, pid := range l.PopIDs {
+				if p := c.s.Pops[pid]; p != nil {
+					people += p.Size
+					if p.Type == "slaves" {
+						slaves += p.Size
+					}
+				}
+			}
+			f.people += people
+			f.slaves += slaves
+			if l.FirstOwned != "" && now > 0 {
+				if y := dateYears(l.FirstOwned); y > start+0.01 && now-y < colonyYears {
+					f.colonised += people
+				}
+			}
+		}
+		for _, u := range c.s.Subunits {
+			if strings.HasPrefix(c.opt.Defs.UnitCategory[u.Type], "navy_") || u.Strength <= 0 {
+				continue
+			}
+			f := get(u.Owner)
+			if u.Levy {
+				f.levy += u.Strength
+			} else if u.Mercenary {
+				f.regular += u.Strength / 2
+			} else {
+				f.regular += u.Strength
+			}
+		}
+	}
+	if f := c.lawFacts[id]; f != nil {
+		return *f
+	}
+	return lawFact{}
+}
+
+// firstAllowed returns the first law of try the country can have, or "".
+func (c *converter) firstAllowed(have, techs map[string]bool, try ...string) string {
+	for _, l := range try {
+		if c.tech.Laws[l] != nil && c.lawAllowed(l, have, techs) {
+			return l
+		}
+	}
+	return ""
+}
+
+// weightedLaw applies the rules to the law the votes picked for group g;
+// "" keeps it.
+func (c *converter) weightedLaw(cc *Country, gr *lawGroupRules, el map[string]bool, pick string, have, techs map[string]bool) string {
+	ec := cc.EU5
+	if ec == nil {
+		return ""
+	}
+	f := c.lawFactOf(ec.ID)
+	switch gr.group {
+	case "lawgroup_slavery":
+		// banned where EU5 outlawed slavery; slave trade where slaves are 1%+
+		// of the people (colonial slavery in colonial nations); otherwise the
+		// government's law: legacy slavery, debt slavery for tribes and hordes
+		// (values do not vote: EU5's free subjects leaning is about serfs)
+		if el["slavery_outlawed"] {
+			return c.firstAllowed(have, techs, "law_slavery_banned")
+		}
+		if f.people <= 0 || f.slaves/f.people < slaveTradeShare {
+			if ec.Government == "tribe" || ec.Government == "steppe_horde" {
+				return c.firstAllowed(have, techs, "law_debt_slavery", "law_legacy_slavery")
+			}
+			return c.firstAllowed(have, techs, "law_legacy_slavery", "law_debt_slavery")
+		}
+		if cc.Type == "colonial" {
+			return c.firstAllowed(have, techs, "law_colonial_slavery", "law_slave_trade")
+		}
+		return c.firstAllowed(have, techs, "law_slave_trade")
+	case "lawgroup_migration":
+		v := ec.Values["outward_vs_inward"]
+		switch {
+		case v >= migrationLeanings && v <= 100:
+			return c.firstAllowed(have, techs, "law_closed_borders")
+		case v <= -migrationLeanings && v >= -100:
+			return c.firstAllowed(have, techs, "law_no_migration_controls")
+		}
+	case "lawgroup_distribution_of_power":
+		// monarchies, theocracies and hordes are autocracies unless an EU5
+		// policy or reform gives power to the nobles, clergy or burghers (EU5's
+		// aristocracy leaning alone does not)
+		if pick != "law_oligarchy" || (ec.Government != "monarchy" && ec.Government != "theocracy" && ec.Government != "steppe_horde") {
+			return ""
+		}
+		for _, r := range gr.laws {
+			if r.law != "law_oligarchy" {
+				continue
+			}
+			for e := range el {
+				if r.policies[e] || r.reforms[e] || r.privileges[e] {
+					return ""
+				}
+			}
+		}
+		return c.firstAllowed(have, techs, "law_autocracy")
+	case "lawgroup_army_model":
+		// a professional army where most men serve in regular regiments
+		if t := f.regular + f.levy; t > 0 && f.regular/t >= regularArmyShare {
+			return c.firstAllowed(have, techs, "law_professional_army")
+		}
+	case "lawgroup_colonization":
+		// colonial institutions only for countries that colonise: colonial
+		// nations and countries with recently colonised land
+		if (pick == "law_colonial_exploitation" || pick == "law_colonial_resettlement") &&
+			cc.Type != "colonial" && (f.people <= 0 || f.colonised/f.people < colonisedShare) {
+			return c.firstAllowed(have, techs, "law_no_colonial_affairs")
+		}
+	}
+	return ""
+}
+
+// weightedLogGroups are the law groups logSocietalValues counts.
+var weightedLogGroups = []string{
+	"lawgroup_land_reform", "lawgroup_trade_policy", "lawgroup_economic_system", "lawgroup_slavery",
+	"lawgroup_migration", "lawgroup_distribution_of_power", "lawgroup_army_model", "lawgroup_colonization",
+}
+
+func (c *converter) logSocietalValues() {
+	if c.opt.SocietalValues != "weighted" {
+		return
+	}
+	n := map[string]map[string]int{}
+	granted := 0
+	for _, cc := range c.w.Countries {
+		if cc.EU5 == nil {
+			continue
+		}
+		for _, t := range cc.ExtraTechs {
+			if t == "international_trade" {
+				granted++
+			}
+		}
+		for _, l := range cc.Laws {
+			g := c.tech.LawGroup[l]
+			if n[g] == nil {
+				n[g] = map[string]int{}
+			}
+			n[g][l]++
+		}
+	}
+	var parts []string
+	for _, g := range weightedLogGroups {
+		var ls []string
+		for l := range n[g] {
+			ls = append(ls, l)
+		}
+		sort.Slice(ls, func(i, j int) bool {
+			if n[g][ls[i]] != n[g][ls[j]] {
+				return n[g][ls[i]] > n[g][ls[j]]
+			}
+			return ls[i] < ls[j]
+		})
+		var s []string
+		for _, l := range ls {
+			s = append(s, fmt.Sprintf("%d %s", n[g][l], strings.TrimPrefix(l, "law_")))
+		}
+		parts = append(parts, strings.TrimPrefix(g, "lawgroup_")+": "+strings.Join(s, ", "))
+	}
+	c.logf("SocietalValues = weighted: %s; %d countries got international trade.", strings.Join(parts, "; "), granted)
+}

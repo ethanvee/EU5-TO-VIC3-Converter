@@ -71,7 +71,7 @@ func governmentElements(ec *eu5.Country, weighted bool) (map[string]bool, map[st
 	}
 	for law, policy := range ec.Laws {
 		el[law] = true
-		if policy != "" {
+		if policy != "" && !(weighted && weightedSilent[policy]) {
 			el[policy] = true
 		}
 	}
@@ -278,6 +278,11 @@ func (c *converter) lawsByVote(cc *Country, lm map[string]*lawGroupRules, decent
 		}
 		if pick == "" {
 			pick = c.cheapestLaw(free)
+		}
+		if weighted {
+			if l := c.weightedLaw(cc, gr, el, pick, have, techs); l != "" {
+				pick = l
+			}
 		}
 		if g == "lawgroup_economic_system" && weighted {
 			if l := c.econLaw(ec, el, intent, pick, have, techs); l != "" {

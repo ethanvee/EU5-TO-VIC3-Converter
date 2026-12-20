@@ -171,7 +171,7 @@ var (
 	socModes  = []string{"off", "weighted"}
 	socLabels = []string{
 		"off — EU5 societal values as in V1.24, mostly unread (default)",
-		"weighted — EU5 values vote by strength; farming, trade and economy laws follow them",
+		"weighted — EU5 values vote by strength; farming, trade, economy, slavery, migration, power, army and colonial laws follow EU5",
 	}
 	taxModes  = []string{"off", "eu5"}
 	taxLabels = []string{

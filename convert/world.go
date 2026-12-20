@@ -210,6 +210,7 @@ type converter struct {
 	provLit           map[string][2]float64
 	wealth            []step
 	litScale          float64
+	lawFacts          map[int64]*lawFact // lawrules.go
 }
 
 type provWeight struct {

@@ -129,37 +129,24 @@ func (c *converter) farmingLaw(cc *Country, gr *lawGroupRules, have, techs map[s
 }
 
 // logSocietalValues says what SocietalValues = weighted gave.
-func (c *converter) logSocietalValues() {
-	if c.opt.SocietalValues != "weighted" {
-		return
-	}
-	n := map[string]int{}
-	granted := 0
-	for _, cc := range c.w.Countries {
-		if cc.EU5 == nil {
-			continue
-		}
-		for _, t := range cc.ExtraTechs {
-			if t == "international_trade" {
-				granted++
-			}
-		}
-		for _, l := range cc.Laws {
-			if g := c.tech.LawGroup[l]; g == "lawgroup_land_reform" || g == "lawgroup_trade_policy" || g == "lawgroup_economic_system" {
-				n[l]++
-			}
-		}
-	}
-	c.logf("SocietalValues = weighted: farming laws: %d serfdom, %d manorialism, %d tenant farmers, %d peasant proprietorship, %d homesteading; trade: %d free trade, %d protectionism, %d mercantilism, %d isolationism; economy: %d laissez-faire, %d interventionism, %d traditionalism, %d agrarianism; %d countries got international trade.",
-		n["law_serfdom"], n["law_manorialism"], n["law_tenant_farmers"], n["law_peasant_proprietorship"], n["law_homesteading"],
-		n["law_free_trade"], n["law_protectionism"], n["law_mercantilism"], n["law_isolationism"],
-		n["law_laissez_faire"], n["law_interventionism"], n["law_traditionalism"], n["law_agrarianism"], granted)
-}
 
 // tradeIntent: what the mercantilism (-) vs free trade (+) value asks of the
 // trade policy with SocietalValues = weighted: "free" from 80 or with EU5's
 // free trade policy, "protect" from 40, "" otherwise (the votes decide).
+// Free trade needs strong burghers (40%+ of the estates' taxable income);
+// without them a free trade leaning gives protectionism.
 func tradeIntent(ec *eu5.Country, el map[string]bool) string {
+	if ec == nil {
+		return ""
+	}
+	if i := tradeLean(ec, el); i != "free" || burgherShare(ec) >= econCapitalistBurghers {
+		return i
+	}
+	return "protect"
+}
+
+// tradeLean is the trade policy the values and policies alone ask for.
+func tradeLean(ec *eu5.Country, el map[string]bool) string {
 	if ec == nil {
 		return ""
 	}
@@ -240,16 +227,7 @@ func (c *converter) econLaw(ec *eu5.Country, el map[string]bool, intent, voted s
 	if ec == nil {
 		return ""
 	}
-	total, burghers := 0.0, 0.0
-	for k, t := range ec.EstateTaxable {
-		total += t
-		if k == "burghers_estate" {
-			burghers += t
-		}
-	}
-	if total > 0 {
-		burghers /= total
-	}
+	burghers := burgherShare(ec)
 	trad := ec.Values["capital_economy_vs_traditional_economy"]
 	if trad < -100 || trad > 100 {
 		trad = 0
@@ -272,4 +250,19 @@ func (c *converter) econLaw(ec *eu5.Country, el map[string]bool, intent, voted s
 		}
 	}
 	return ""
+}
+
+// burgherShare is the burghers' part of the estates' taxable income.
+func burgherShare(ec *eu5.Country) float64 {
+	total, burghers := 0.0, 0.0
+	for k, t := range ec.EstateTaxable {
+		total += t
+		if k == "burghers_estate" {
+			burghers += t
+		}
+	}
+	if total <= 0 {
+		return 0
+	}
+	return burghers / total
 }

@@ -215,7 +215,8 @@ Taxation = off
 #   weighted - every value is read and votes by its strength: nothing under
 #              30, a quarter vote at 30, one vote (like a privilege) at 60,
 #              two at 100. Trade policy: free trade from 80 (or with
-#              the free trade policy), protectionism from 40 (with the stock
+#              the free trade policy, but only with burghers earning 40%+ of
+#              the estates' taxable income), protectionism from 40 (with the stock
 #              exchange technology, else mercantilism); settled countries get
 #              the international trade technology vanilla gives tiers 1-5, so
 #              isolationism is left to tribes, closed borders and a strong
@@ -226,7 +227,16 @@ Taxation = off
 #              state-led EU5 policies (war economy, royal charters) unless
 #              they lean 60+ to a traditional economy; otherwise
 #              traditionalism (which forbids per-capita taxation, as in
-#              Victoria 3). Absolutism votes for
+#              Victoria 3).
+#              Slavery: slave trade where slaves are 1%+ of the people
+#              (colonial slavery in colonial nations), banned where EU5
+#              outlawed it, otherwise legacy slavery (debt slavery for tribes).
+#              Migration controls, closed borders from an inward leaning of
+#              60, none from an outward one. Monarchies are autocracies unless
+#              an EU5 policy or reform empowers nobles, clergy or burghers.
+#              Professional army where most men are regulars. Colonial laws
+#              only for colonial nations and countries with 2%+ of their
+#              people on land colonised in the last 100 years. Absolutism votes for
 #              censorship, liberalism for right of assembly, spiritualist
 #              for religious schools, traditionalist for traditionalism.
 #              Farming law: no serfdom for a country leaning to free
