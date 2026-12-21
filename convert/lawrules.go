@@ -33,6 +33,7 @@ const (
 	policeNoblesWithLaw      = 0.35 // the same with an EU5 law that empowers the nobles
 	policePowerNobles        = 0.35 // nobles' share of the country's power for local police
 	policePowerNoblesWithLaw = 0.25 // the same with an EU5 law that empowers the nobles
+	oligarchyCrown           = 0.40 // crown's share of the country's power under which monarchies get oligarchy
 )
 
 // lawFact is what the law rules need to know about an EU5 country.
@@ -190,15 +191,25 @@ func (c *converter) weightedLaw(cc *Country, gr *lawGroupRules, el map[string]bo
 			return c.firstAllowed(have, techs, "law_no_migration_controls")
 		}
 	case "lawgroup_distribution_of_power":
-		// monarchies, theocracies and hordes: EU5's crown estate law first
-		// (absolute rule: autocracy; figurehead: oligarchy), then the nobles'
-		// (an electorate: oligarchy; rural authority and strengthened rights
-		// leave the crown governing);
-		// otherwise autocracy unless an EU5 policy or reform gives power to the
-		// nobles, clergy or burghers (EU5's aristocracy leaning alone does not).
-		// Voting laws the votes picked stay.
+		// monarchies, theocracies and hordes: absolute rule gives autocracy;
+		// otherwise oligarchy where the crown holds under 40% of the country's
+		// power (estatepower.go), else autocracy. EU5's figurehead crown and
+		// nobles' electorate hardly weaken the crown in the game (measured:
+		// still 50-55% crown power), so they do not decide it on their own.
+		// Without EU5's files: the crown estate law (figurehead: oligarchy),
+		// then the nobles' (an electorate: oligarchy), otherwise autocracy
+		// unless an EU5 policy or reform gives power to the nobles, clergy or
+		// burghers. Voting laws the votes picked stay.
 		if (pick != "law_oligarchy" && pick != "law_autocracy") || (ec.Government != "monarchy" && ec.Government != "theocracy" && ec.Government != "steppe_horde") {
 			return ""
+		}
+		if ec.Laws["crown_rights_laws"] != "absolute_rule_policy" {
+			if p := c.estatePowers(ec); p != nil {
+				if p["crown_estate"] < oligarchyCrown {
+					return c.firstAllowed(have, techs, "law_oligarchy")
+				}
+				return c.firstAllowed(have, techs, "law_autocracy")
+			}
 		}
 		switch ec.Laws["crown_rights_laws"] {
 		case "absolute_rule_policy":

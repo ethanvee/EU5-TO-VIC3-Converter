@@ -43,8 +43,12 @@ var extraValueLaws = map[string]string{
 }
 
 const (
-	farmStrongNobles    = 0.25 // nobles' share of the estates' taxable income
-	farmStrongPeasants  = 0.40 // peasants' share of it
+	farmStrongNobles   = 0.25 // nobles' share of the estates' taxable income
+	farmStrongPeasants = 0.40 // peasants' share of it
+	// with EU5's files: shares of the estates' power (estatepower.go, the
+	// crown left out); peasants hold 11% of it on average (31% of the income)
+	farmPowerNobles     = 0.25
+	farmPowerPeasants   = 0.15
 	farmHeavyPeasantTax = 0.80 // what peasants paid of their taxable income
 )
 
@@ -54,7 +58,8 @@ var (
 )
 
 // farmingChoice: serf, free or tenant, from the serfdom (-) vs free subjects
-// (+) value, the privileges, and the estates' shares.
+// (+) value, the privileges, and the estates' shares. strongNobles and
+// strongPeasants are the shares that count as strong.
 //   - leaning to free subjects at all: never serfdom; from 30, with strong
 //     peasants or free-peasant privileges, free (peasant proprietorship or
 //     homesteading)
@@ -62,15 +67,15 @@ var (
 //   - leaning to it less: serfdom with serfdom privileges and strong nobles
 //     or heavily taxed peasants
 //   - everything else: tenant farmers
-func farmingChoice(v float64, serfPriv, freePriv bool, nobles, peasants, burden float64) string {
+func farmingChoice(v float64, serfPriv, freePriv bool, nobles, peasants, burden, strongNobles, strongPeasants float64) string {
 	switch {
-	case v >= 30 && (peasants >= farmStrongPeasants || freePriv):
+	case v >= 30 && (peasants >= strongPeasants || freePriv):
 		return "free"
 	case v > 0:
 		return "tenant"
 	case v <= -30:
 		return "serf"
-	case v < 0 && serfPriv && (nobles >= farmStrongNobles || burden >= farmHeavyPeasantTax):
+	case v < 0 && serfPriv && (nobles >= strongNobles || burden >= farmHeavyPeasantTax):
 		return "serf"
 	}
 	return "tenant"
@@ -103,8 +108,13 @@ func (c *converter) farmingLaw(cc *Country, gr *lawGroupRules, have, techs map[s
 	if t := ec.EstateTaxable["peasants_estate"]; t > 0 {
 		burden = ec.EstateTaxPaid["peasants_estate"] / t
 	}
+	strongNobles, strongPeasants := farmStrongNobles, farmStrongPeasants
+	if p := c.estatePowers(ec); p != nil && p["crown_estate"] < 1 {
+		nobles, peasants = p["nobles_estate"]/(1-p["crown_estate"]), p["peasants_estate"]/(1-p["crown_estate"])
+		strongNobles, strongPeasants = farmPowerNobles, farmPowerPeasants
+	}
 	var try []string
-	switch farmingChoice(v, serfPriv, freePriv, nobles, peasants, burden) {
+	switch farmingChoice(v, serfPriv, freePriv, nobles, peasants, burden, strongNobles, strongPeasants) {
 	case "serf":
 		for _, r := range gr.laws {
 			if r.law == "law_manorialism" && c.lawVisible(r, cc, oldWorld, false) {

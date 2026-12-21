@@ -45,7 +45,7 @@ func TestFarmingChoice(t *testing.T) {
 		{"mild lean, privileges only", -10, true, false, 0.1, 0.5, 0.5, "tenant"},
 		{"no lean, privileges, strong nobles", 0, true, false, 0.5, 0.3, 0.9, "tenant"},
 	} {
-		if got := farmingChoice(c.v, c.serfPriv, c.freePriv, c.nobles, c.peasants, c.burden); got != c.want {
+		if got := farmingChoice(c.v, c.serfPriv, c.freePriv, c.nobles, c.peasants, c.burden, farmStrongNobles, farmStrongPeasants); got != c.want {
 			t.Errorf("%s: %s, want %s", c.name, got, c.want)
 		}
 	}
