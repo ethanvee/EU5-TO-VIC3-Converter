@@ -18,7 +18,11 @@ type EstatePowerDefs struct {
 	// Mods: source -> modifier -> value. Sources are "policy:<key>",
 	// "privilege:<key>", "reform:<key>", "advance:<key>", "value_left:<value>"
 	// and "value_right:<value>" (a societal value's left or right modifier, at
-	// a full leaning). Modifiers kept: global_<estate>_power,
+	// a full leaning), "religion:<key>" (the religion's definition_modifier),
+	// "aspect:<key>" (religious aspects), "parliament:<key>" (parliament
+	// types), "building:<key>" (capital_country_modifier of a building),
+	// "auto:<key>" (auto modifiers, before scaling) and "static:<key>"
+	// (static modifiers: timed modifiers, character traits, ruler_adm, ...). Modifiers kept: global_<estate>_power,
 	// global_estate_power, base_<estate>_power_modifier and
 	// crown_power_from_population.
 	Mods map[string]map[string]float64
@@ -118,7 +122,34 @@ func loadEstatePower(roots []string) *EstatePowerDefs {
 					if f := n.Float("crown_power_from_population", 0); f != 0 {
 						d.CrownFromPopulation = f
 					}
+				} else {
+					put("auto:"+n.Key, estateMods(n))
 				}
+			}
+		})
+		walkScript(filepath.Join(common, "religions"), func(ns []*pdx.Node) {
+			for _, n := range ns {
+				put("religion:"+n.Key, estateMods(n.Get("definition_modifier")))
+			}
+		})
+		walkScript(filepath.Join(common, "religious_aspects"), func(ns []*pdx.Node) {
+			for _, n := range ns {
+				put("aspect:"+n.Key, estateMods(n.Get("modifier")))
+			}
+		})
+		walkScript(filepath.Join(common, "parliament_types"), func(ns []*pdx.Node) {
+			for _, n := range ns {
+				put("parliament:"+n.Key, estateMods(n.Get("modifier")))
+			}
+		})
+		walkScript(filepath.Join(common, "building_types"), func(ns []*pdx.Node) {
+			for _, n := range ns {
+				put("building:"+n.Key, estateMods(n.Get("capital_country_modifier")))
+			}
+		})
+		walkScript(filepath.Join(r, "main_menu", "common", "static_modifiers"), func(ns []*pdx.Node) {
+			for _, n := range ns {
+				put("static:"+n.Key, estateMods(n))
 			}
 		})
 	}

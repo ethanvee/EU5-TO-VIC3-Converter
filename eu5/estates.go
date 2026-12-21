@@ -29,6 +29,10 @@ func (s *Save) readEstates(b []byte, idx map[string]pdx.Span) int {
 		}
 		c.EstateTaxable[t] += lm.Float("taxable_income", 0)
 		c.EstateTaxPaid[t] += lm.Float("paid_taxes", 0)
+		if c.EstateGold == nil {
+			c.EstateGold = map[string]float64{}
+		}
+		c.EstateGold[t] += e.Float("gold", 0)
 		n++
 	})
 	return n

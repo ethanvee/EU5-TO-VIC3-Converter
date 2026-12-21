@@ -88,6 +88,22 @@ type Country struct {
 	Ruler, Heir, Consort int64
 	// estates (estate_manager, last month): taxable income and taxes paid per estate type
 	EstateTaxable, EstateTaxPaid map[string]float64
+	// EstateGold is each estate's gold (estate_manager); with TaxIncome
+	// (last_months_tax_income) it gives the estates' wealth bonus to power.
+	EstateGold map[string]float64
+	TaxIncome  float64
+	// TradeValue is monthly_trade_value: with TaxIncome it scales the
+	// burghers' trade_vs_tax power bonus.
+	TradeValue float64
+	// GovPower is the government power: legitimacy for monarchies.
+	GovPower         float64
+	ParliamentType   string
+	ReligiousAspects []string
+	// TimedModifiers are the static modifiers the country has for a while
+	// (timed_modifiers), with their size.
+	TimedModifiers map[string]float64
+	// Variables are the names of the country's script variables and flags.
+	Variables map[string]bool
 }
 
 // objects reads { { date=... object=x } ... } lists (reforms, privileges).
@@ -414,7 +430,28 @@ func Load(b []byte, logf func(string, ...any)) (*Save, error) {
 					c.Rank = v
 				}
 				c.ScorePlace = n.Get("score").Int("score_place", 0)
+				c.TaxIncome = n.Float("last_months_tax_income", 0)
+				c.TradeValue = n.Float("monthly_trade_value", 0)
+				c.ReligiousAspects = n.ListOf("religious_aspects")
+				for _, tm := range n.Get("timed_modifiers").Get("timed_modifiers").Kids() {
+					if m := tm.Str("modifier", ""); m != "" {
+						if c.TimedModifiers == nil {
+							c.TimedModifiers = map[string]float64{}
+						}
+						c.TimedModifiers[m] += tm.Float("size", 1)
+					}
+				}
+				for _, v := range n.Get("variables").Get("data").Kids() {
+					if f := v.Str("flag", ""); f != "" {
+						if c.Variables == nil {
+							c.Variables = map[string]bool{}
+						}
+						c.Variables[f] = true
+					}
+				}
 				if g := n.Get("government"); g != nil {
+					c.GovPower = g.Float("government_power", 0)
+					c.ParliamentType = g.Get("parliament").Str("parliament_type", "")
 					c.Reforms = objects(g.Get("implemented_reforms"))
 					c.Privileges = objects(g.Get("implemented_privileges"))
 					c.Values = map[string]float64{}
