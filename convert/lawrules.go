@@ -37,6 +37,9 @@ const (
 	oligarchyCrown           = 0.40 // crown's share of the country's power under which monarchies get oligarchy
 )
 
+// votingLaws are the distribution of power laws in which citizens vote.
+var votingLaws = []string{"law_landed_voting", "law_wealth_voting", "law_census_voting", "law_universal_suffrage"}
+
 // lawFact is what the law rules need to know about an EU5 country.
 type lawFact struct {
 	people, slaves, colonised float64            // colonised: people in locations first owned less than colonyYears ago, after the game start
@@ -262,6 +265,13 @@ func (c *converter) weightedLaw(cc *Country, gr *lawGroupRules, el map[string]bo
 			return betterPolice(pick, c.firstAllowed(have, techs, "law_local_police"))
 		}
 	case "lawgroup_bureaucracy":
+		// republics with a voting law (decided before this group) elect their
+		// officials where the votes chose appointed bureaucrats
+		if pick == "law_appointed_bureaucrats" && ec.Government == "republic" && anyIn(votingLaws, have) {
+			if l := c.firstAllowed(have, techs, "law_elected_bureaucrats"); l != "" {
+				return l
+			}
+		}
 		// monarchies and tribes whose nobles hold 20%+ of the country's power
 		// (estatepower.go) keep hereditary bureaucrats where the votes chose
 		// appointed ones: the nobles still run the administration

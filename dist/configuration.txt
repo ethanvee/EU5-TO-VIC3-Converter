@@ -235,7 +235,8 @@ Taxation = eu5
 #              60, none from an outward one. Monarchies: absolute rule gives
 #              autocracy; otherwise oligarchy where the crown holds under 40%
 #              of the country's power, else autocracy. Hereditary
-#              bureaucrats stay where the nobles hold 20%+ of the power.
+#              bureaucrats stay where the nobles hold 20%+ of the power;
+#              republics with a voting law get elected bureaucrats.
 #              Professional army where most men are regulars. Colonial laws
 #              only for colonial nations and countries with 2%+ of their
 #              people on land colonised in the last 100 years.
