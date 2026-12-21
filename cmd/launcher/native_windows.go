@@ -365,6 +365,9 @@ func runNative() (err error) {
 		if int32(r) <= 0 {
 			break
 		}
+		if m.Message == wmMouseWheel && u.items[m.Hwnd] != nil && sendMessage(m.Hwnd, cbGetDroppedState, 0, 0) == 0 {
+			continue // the wheel over a closed option list would change that option unnoticed
+		}
 		if d, _, _ := pIsDialogMessageW.Call(hwnd, uintptr(unsafe.Pointer(&m))); d != 0 {
 			continue
 		}

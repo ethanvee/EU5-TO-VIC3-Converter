@@ -138,6 +138,7 @@ const (
 	wmSetFont         = 0x0030
 	wmNotify          = 0x004E
 	wmCommand         = 0x0111
+	wmMouseWheel      = 0x020A
 	wmTimer           = 0x0113
 	wmCtlColorEdit    = 0x0133
 	wmCtlColorBtn     = 0x0135
@@ -160,6 +161,7 @@ const (
 	cbGetCurSel       = 0x0147
 	cbResetContent    = 0x014B
 	cbSetCurSel       = 0x014E
+	cbGetDroppedState = 0x0157
 	cbSetMinVisible   = 0x1701
 	cbSetDroppedWidth = 0x0160
 	cbnSelChange      = 1
