@@ -56,6 +56,7 @@ type Country struct {
 	ID              int64
 	Tag             string // definition / flag tag
 	NameKey         string
+	NameBase        string // rebels: the country or place they are named after
 	Flag            string
 	Color, Color2   [3]int
 	HasColor        bool
@@ -124,21 +125,23 @@ func objects(n *pdx.Node) []string {
 }
 
 // countryName reads country_name, a plain key or a block for formed and renamed countries:
-// { name=x override_name=y key={ Custom_Name="..." } }.
-func countryName(n *pdx.Node) (key, custom string) {
+// { name=x override_name=y key={ Custom_Name="..." } }. Rebels are named after
+// the country they fight: { name=revolutionary_rebel_country bases={ Base=PRO } }
+// is "Provencal Revolutionaries"; base is that country (or place).
+func countryName(n *pdx.Node) (key, custom, base string) {
 	cn := n.Get("country_name")
 	if cn == nil {
-		return "", ""
+		return "", "", ""
 	}
 	if !cn.IsBlock {
-		return cn.Value, ""
+		return cn.Value, "", ""
 	}
 	key = cn.Str("name", "")
 	if o := cn.Get("override_name"); o != nil && !o.IsBlock && o.Value != "" {
 		key = o.Value
 	}
 	custom = cn.Get("key").Str("Custom_Name", "")
-	return key, custom
+	return key, custom, cn.Get("bases").Str("Base", "")
 }
 
 type Culture struct {
@@ -375,8 +378,8 @@ func Load(b []byte, logf func(string, ...any)) (*Save, error) {
 				if len(owned) == 0 {
 					return
 				}
-				nameKey, custom := countryName(n)
-				c := &Country{ID: atoi64(k), Tag: n.Str("definition", n.Str("flag", "")), NameKey: nameKey, CustomName: custom,
+				nameKey, custom, base := countryName(n)
+				c := &Country{ID: atoi64(k), Tag: n.Str("definition", n.Str("flag", "")), NameKey: nameKey, CustomName: custom, NameBase: base,
 					Flag: n.Str("flag", ""), Capital: n.Int("capital", -1), PrimaryCulture: n.Int("primary_culture", -1),
 					PrimaryReligion: n.Int("primary_religion", -1), Type: n.Str("country_type", ""),
 					GreatPower: n.Str("great_power", "no") == "yes", GreatPowerRank: n.Int("great_power_rank", 0), GreatPowerScore: n.Float("great_power_points", 0),

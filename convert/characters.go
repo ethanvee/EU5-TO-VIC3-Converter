@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -33,7 +34,12 @@ type CharacterOut struct {
 	Culture, Religion   string
 	Birth               string
 	Traits              []string
+	LeadsIG             string // the interest group this character leads
 }
+
+// noDynasty is the dynasty of EU5 characters without one; its name is
+// "(Default)". They get no surname, and Victoria 3 gives them one.
+const noDynasty = "default_dynasty"
 
 type skillRule struct {
 	sum   int
@@ -206,15 +212,11 @@ func (c *converter) buildCharacters() {
 	}
 	// where each country can keep a fleet: the capital's region if it has a port there, else its first port
 	portRegion := map[string]string{}
-	for _, st := range sortedKeys(c.w.Buildings) {
-		for o, bs := range c.w.Buildings[st] {
-			for _, b := range bs {
-				if t, _ := buildingLevels(b); t == "building_port" {
-					reg := c.g.StrategicOf[st]
-					if cc := c.w.Countries[o]; portRegion[o] == "" || (cc != nil && reg == c.g.StrategicOf[cc.Capital]) {
-						portRegion[o] = reg
-					}
-				}
+	for o, states := range c.fleetPorts() {
+		for _, st := range sortedKeys(states) {
+			reg := c.g.StrategicOf[st]
+			if cc := c.w.Countries[o]; portRegion[o] == "" || (cc != nil && reg == c.g.StrategicOf[cc.Capital]) {
+				portRegion[o] = reg
 			}
 		}
 	}
@@ -230,7 +232,7 @@ func (c *converter) buildCharacters() {
 			if o.FirstName == "" {
 				o.FirstName = c.nameKey(map[bool]string{false: "name_bob", true: "name_bobbina"}[ch.Female])
 			}
-			if d := c.s.Dynasties[ch.Dynasty]; d != "" {
+			if d := c.s.Dynasties[ch.Dynasty]; d != "" && d != noDynasty {
 				o.LastName = c.nameKey(d)
 			}
 			if ch.Culture >= 0 {
@@ -358,6 +360,28 @@ func (c *converter) buildCharacters() {
 	}
 	c.logf("Characters: %d rulers, %d heirs and %d generals, admirals and explorers keep their EU5 names, dynasties, traits and ages (birth dates +%d years, as Victoria 3 starts that much later).",
 		nRulers, nHeirs, nCommanders, shift)
+}
+
+// electedRulers lets the ruler of a republic lead its strongest ruling interest
+// group (RulingGroups = estates). Republics elect the leader of a ruling group,
+// so Victoria 3 replaces a ruler who leads none.
+func (c *converter) electedRulers() {
+	n := 0
+	for _, tag := range sortedKeys(c.w.Characters) {
+		cc := c.w.Countries[tag]
+		if cc == nil || len(cc.RulingGroups) == 0 || !(slices.Contains(cc.Laws, "law_presidential_republic") || slices.Contains(cc.Laws, "law_parliamentary_republic")) {
+			continue
+		}
+		for _, ch := range c.w.Characters[tag] {
+			if ch.Ruler && !slices.Contains(ch.Traits, "trait_child") {
+				ch.LeadsIG = cc.RulingGroups[0]
+				n++
+			}
+		}
+	}
+	if n > 0 {
+		c.logf("Rulers: %d rulers of republics lead the strongest ruling interest group, so that Victoria 3 keeps them.", n)
+	}
 }
 
 // buildRivalsAndTruces turns EU5 rivalries into rivalry pacts and EU5 truces into truces.

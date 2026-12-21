@@ -78,7 +78,6 @@ type stateResources struct {
 	arableOK  map[string]bool
 	capped    map[string]float64
 	provinces int
-	coastal   bool
 }
 
 func (c *converter) stateRes(st string) stateResources {
@@ -88,7 +87,6 @@ func (c *converter) stateRes(st string) stateResources {
 		return r
 	}
 	r.provinces = len(s.Provinces)
-	r.coastal = s.Node.Str("naval_exit_id", "") != ""
 	r.arable = s.Node.Float("arable_land", 0)
 	if v, ok := c.w.Arable[st]; ok {
 		r.arable = float64(v)
@@ -190,9 +188,9 @@ func (c *converter) eu5Economy() (econ, map[string]bool) {
 			cappedType[b] = true
 		}
 	}
-	allowedIn := func(b, st string) bool {
+	allowedIn := func(b, st, o string) bool {
 		r := res[st]
-		if c.tech.BuildingCoastal[b] && !r.coastal {
+		if c.tech.BuildingCoastal[b] && !c.touchesSea(st, o) {
 			return false
 		}
 		if arableType[b] {
@@ -223,7 +221,7 @@ func (c *converter) eu5Economy() (econ, map[string]bool) {
 			}
 			var ok []string
 			for _, t := range vic3 {
-				if allowedIn(t, st) {
+				if allowedIn(t, st, o) {
 					ok = append(ok, t)
 				}
 			}
@@ -320,7 +318,7 @@ func (c *converter) eu5Economy() (econ, map[string]bool) {
 		if targets[t] || strings.HasPrefix(t, "building_subsistence") {
 			continue
 		}
-		o := c.mainOwnerOf(vb.State)
+		o := c.ownerOfBuilding(vb.State, t)
 		if o == "" {
 			continue
 		}
@@ -393,7 +391,7 @@ func (c *converter) eu5Economy() (econ, map[string]bool) {
 		if urban(t) {
 			tax = map[subKey]float64{}
 			for k, v := range taxScore {
-				if allowedIn(t, k.st) {
+				if allowedIn(t, k.st, k.o) {
 					tax[k] = v
 				}
 			}

@@ -16,16 +16,6 @@ type buildingOut struct {
 // building ownership becomes plain country ownership. Every converted country
 // gets a government administration in its capital.
 func (c *converter) buildBuildings() {
-	mainOwner := map[string]string{}
-	for st, regs := range c.w.Regions {
-		best, bn := "", -1
-		for _, o := range sortedKeys(regs) {
-			if n := len(regs[o].Provinces); n > bn {
-				best, bn = o, n
-			}
-		}
-		mainOwner[st] = best
-	}
 	// the EU5 economy decides the buildings it has a counterpart for
 	var gen econ
 	var generated map[string]bool
@@ -47,9 +37,9 @@ func (c *converter) buildBuildings() {
 		}
 	}
 	for _, vb := range c.g.Buildings {
-		o := mainOwner[vb.State]
-		cc := c.w.Countries[o]
 		btype := strings.Trim(vb.Node.Str("building", ""), "\"")
+		o := c.ownerOfBuilding(vb.State, btype)
+		cc := c.w.Countries[o]
 		if gen != nil && generated[btype] {
 			continue
 		}

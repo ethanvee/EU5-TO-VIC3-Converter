@@ -983,6 +983,9 @@ func (wr *writer) characters() error {
 			if ch.Religion != "" {
 				fmt.Fprintf(&sb, "\t\t\treligion = rel:%s\n", ch.Religion)
 			}
+			if ch.LeadsIG != "" {
+				fmt.Fprintf(&sb, "\t\t\tinterest_group = %s\n\t\t\tig_leader = yes\n", ch.LeadsIG)
+			}
 			if ch.Birth != "" {
 				fmt.Fprintf(&sb, "\t\t\tbirth_date = %s\n", ch.Birth)
 			}

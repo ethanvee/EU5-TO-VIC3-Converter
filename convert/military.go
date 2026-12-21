@@ -161,19 +161,7 @@ func (c *converter) buildForces() {
 		navyRatio = float64(vanShips) / float64(eu5Ships)
 	}
 	// ports: where each country can berth a fleet
-	ports := map[string]map[string]bool{}
-	for st, owners := range c.w.Buildings {
-		for o, bs := range owners {
-			for _, b := range bs {
-				if strings.Trim(b.Node.Str("building", ""), "\"") == "building_port" {
-					if ports[o] == nil {
-						ports[o] = map[string]bool{}
-					}
-					ports[o][st] = true
-				}
-			}
-		}
-	}
+	ports := c.fleetPorts()
 	dist := func(a, b string) float64 {
 		pa, oka := c.statePos[a]
 		pb, okb := c.statePos[b]

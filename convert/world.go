@@ -216,6 +216,7 @@ type converter struct {
 	statePos          map[string][2]float64
 	tech              *v3.TechData
 	adj               map[string][]string
+	coast             map[string]bool // provinces that border the sea (coast.go)
 	cultRules         []*cultureRule
 	cultCache         map[cultKey]string
 	homes             *homelandData  // homelands.go
@@ -247,6 +248,7 @@ func Convert(s *eu5.Save, g *v3.Game, pm *mapping.ProvinceMapping, names map[str
 		Game: g, Save: s, Names: names}
 	c.tech = g.LoadTechCached()
 	c.loadAdjacency()
+	c.loadCoast()
 	c.loadStatePositions()
 	c.prepareContinents()
 	c.prepareGeography()
@@ -265,6 +267,7 @@ func Convert(s *eu5.Save, g *v3.Game, pm *mapping.ProvinceMapping, names map[str
 	c.applyCultureGoods()
 	c.raiseArableLand()
 	c.buildHomelandsAndClaims()
+	c.permittedLaws()
 	c.logHomelands()
 	c.markRecentColonies()
 	c.buildDiplomacy()
@@ -276,6 +279,7 @@ func Convert(s *eu5.Save, g *v3.Game, pm *mapping.ProvinceMapping, names map[str
 	c.rankScale()
 	c.greatPowerLegacy()
 	c.estateGovernment()
+	c.electedRulers()
 	c.finalChecks()
 	return c.w, nil
 }

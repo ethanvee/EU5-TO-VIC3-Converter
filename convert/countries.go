@@ -404,6 +404,14 @@ func (c *converter) countryName(ec *eu5.Country) string {
 			continue
 		}
 		if v, ok := c.w.Names[k]; ok && v != "" {
+			if k == ec.NameKey && ec.NameBase != "" {
+				// EU5 writes these as "$ADJ$ Revolutionaries", "$ADJ$ Nobles"
+				for _, b := range []string{ec.NameBase + "_ADJ", ec.NameBase} {
+					if a := c.w.Names[b]; a != "" {
+						return a + " " + v
+					}
+				}
+			}
 			return v
 		}
 	}

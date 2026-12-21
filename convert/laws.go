@@ -5,6 +5,7 @@ import (
 	"eu5tovic3/pdx"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -260,8 +261,13 @@ func (c *converter) lawsByVote(cc *Country, lm map[string]*lawGroupRules, decent
 	have := map[string]bool{}
 	var laws []string
 	order := lawGroupOrder
+	hierarchy := ""
 	if weighted {
 		order = farmingFirst
+		// first, because the Edo system rules out a professional army
+		if hierarchy = c.hierarchyLaw(cc); hierarchy != "" {
+			have[hierarchy] = true
+		}
 	}
 	for _, g := range order {
 		gr := lm[g]
@@ -342,10 +348,8 @@ func (c *converter) lawsByVote(cc *Country, lm map[string]*lawGroupRules, decent
 			laws = append(laws, pick)
 		}
 	}
-	if weighted {
-		if l := c.hierarchyLaw(cc); l != "" {
-			laws = append(laws, l)
-		}
+	if hierarchy != "" {
+		laws = append(laws, hierarchy)
 	}
 	// institutions of the chosen laws: schools at level 3 for literate countries, the rest at 1,
 	// as far as the technologies and laws allow
@@ -373,6 +377,78 @@ func (c *converter) allowedInstitution(inst string, lv int, techs map[string]boo
 		most += c.tech.InstitutionMax[l][inst]
 	}
 	return max(1, min(lv, most, 5))
+}
+
+// permittedLaws replaces the starting laws a country's land doesn't allow
+// (can_enact in Victoria 3's laws). It runs when the land is divided:
+//   - colonial slavery needs an unincorporated state; without one, slave trade
+//     keeps the slaves;
+//   - frontier colonization needs decentralized land beside a homeland of the
+//     country's cultures; for colonial nations, beside any of their land.
+func (c *converter) permittedLaws() {
+	var changed []string
+	for _, tag := range c.w.Order {
+		cc := c.w.Countries[tag]
+		if cc == nil || cc.Kind != "converted" {
+			continue
+		}
+		for i, l := range cc.Laws {
+			var try []string
+			switch {
+			case l == "law_colonial_slavery" && !c.ownsUnincorporated(tag):
+				try = []string{"law_slave_trade", "law_legacy_slavery"}
+			case l == "law_frontier_colonization" && !c.settlesFrontier(cc):
+				try = []string{"law_no_colonial_affairs"}
+			default:
+				continue
+			}
+			have := map[string]bool{}
+			for j, o := range cc.Laws {
+				if j != i {
+					have[o] = true
+				}
+			}
+			to := c.firstAllowed(have, c.techsOf(cc), try...)
+			if to == "" {
+				continue
+			}
+			if inst := c.tech.Laws[l].Institution; inst != "" && c.tech.Laws[to].Institution != inst {
+				delete(cc.Institutions, inst)
+			}
+			cc.Laws[i] = to
+			changed = append(changed, tag+" "+strings.TrimPrefix(l, "law_")+" -> "+strings.TrimPrefix(to, "law_"))
+		}
+	}
+	if len(changed) > 0 {
+		c.logf("Laws: %d replaced because Victoria 3 doesn't allow them on the country's land: %s.", len(changed), strings.Join(changed, ", "))
+	}
+}
+
+func (c *converter) ownsUnincorporated(tag string) bool {
+	for _, regs := range c.w.Regions {
+		if r := regs[tag]; r != nil && r.Unincorporated {
+			return true
+		}
+	}
+	return false
+}
+
+// settlesFrontier reports whether Victoria 3 lets the country keep frontier colonization.
+func (c *converter) settlesFrontier(cc *Country) bool {
+	for st, regs := range c.w.Regions {
+		r := regs[cc.Tag]
+		if r == nil || (cc.Type != "colonial" && !slices.ContainsFunc(cc.Cultures, func(cu string) bool { return slices.Contains(c.w.Homelands[st], cu) })) {
+			continue
+		}
+		for _, p := range r.Provinces {
+			for _, q := range c.adj[p] {
+				if o := c.w.Countries[c.w.ProvOwner[q]]; o != nil && o.Type == "decentralized" {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 func (c *converter) cheapestLaw(free []string) string {
