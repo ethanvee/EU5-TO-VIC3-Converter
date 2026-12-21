@@ -189,8 +189,9 @@ ArmySize = eu5
 # Unclothed portraits: followers of EU5 religions that go unclothed (the
 # Adamites: a mod's EU5 portraits leave them unclothed, or
 # data\religion_taboos.txt gives them a clothes taboo) are shown without
-# clothes, rulers included, when nudity is enabled in the Victoria 3
-# settings. TabooSource = eu5 or ck3 does this as well.
+# clothes, rulers included, when "Show Nudity" is on in the Victoria 3
+# settings (Game, Portraits). Adults only: characters under 18 always keep
+# their clothes. TabooSource = eu5 or ck3 does this as well.
 #   on  - the rule above (default)
 #   off - everyone dressed
 UnclothedPortraits = on
