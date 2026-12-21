@@ -178,13 +178,13 @@ var (
 	}
 	rulingModes  = []string{"off", "estates"}
 	rulingLabels = []string{
-		"off — Victoria 3 forms the first government (default)",
-		"estates — the strongest EU5 estates become the ruling interest groups (nobles: landowners, clergy: devout, burghers: petty bourgeoisie, peasants: rural folk)",
+		"off — Victoria 3 forms the first government",
+		"estates — the strongest EU5 estates become the ruling interest groups (nobles: landowners, clergy: devout, burghers: petty bourgeoisie, peasants: rural folk) (default)",
 	}
 	crownModes  = []string{"off", "on"}
 	crownLabels = []string{
-		"off — no strong crown modifier (default)",
-		"on — EU5 absolute rule or 65%+ crown power (not republics): armed forces weaker, reforms easier, fading over 20 years",
+		"off — no strong crown modifier",
+		"on — EU5 absolute rule or 65%+ crown power (not republics): armed forces weaker, reforms easier, fading over 20 years (default)",
 	}
 	socModes  = []string{"off", "weighted"}
 	socLabels = []string{

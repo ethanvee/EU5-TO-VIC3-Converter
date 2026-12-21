@@ -279,18 +279,18 @@ SocietalValues = weighted
 #              rationalism and the bureaucracy technology, with what they need.
 StartingTech = vanilla
 
-# Ruling interest groups: off (default) = Victoria 3 forms the first
-#              government. estates = the strongest EU5 estate by power rules,
+# Ruling interest groups: off = Victoria 3 forms the first government.
+#              estates (default) = the strongest EU5 estate by power rules,
 #              with the second when it holds 90%+ of the first's power:
 #              nobles and tribes: landowners, clergy: devout, burghers: petty
 #              bourgeoisie, peasants: rural folk, cossacks: armed forces.
-RulingGroups = off
+RulingGroups = estates
 
-# Strong crown: off (default) | on = countries with EU5's absolute rule or
+# Strong crown: off | on (default) = countries with EU5's absolute rule or
 #              65%+ crown power (not republics) start with a modifier: officers -25%
 #              political strength (Victoria 3's autocracy gives them +50%),
 #              +5% law enactment success; it fades over 20 years.
-StrongCrown = off
+StrongCrown = on
 
 # Copy the finished mod into the Victoria 3 mod folder automatically (yes/no)
 InstallMod = yes

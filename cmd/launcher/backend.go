@@ -46,7 +46,7 @@ var settingKeys = []string{"SaveGame", "OutputName", "EU5Directory", "Vic3Direct
 // defaults are the values the launcher shows for settings that are not set.
 var defaults = map[string]string{"PopulationMode": "eu5", "MinCountryProvinces": "0", "Economy": "eu5", "Cultures": "eu5",
 	"CityNames": "owner", "Flags": "eu5", "TrainedAI": "off", "EconomySize": "1", "MergeNativeNations": "no",
-	"TabooSource": "group", "AcceptedCultures": "all", "UnownedLand": "natives", "RankThresholds": "scaled", "GreatPowerLegacy": "8", "CultureGoods": "new", "IndustryWeight": "tier", "WealthBase": "economic", "Homelands": "eu5", "ColonyConversion": "fading", "ArmySize": "eu5", "UnclothedPortraits": "on", "Taxation": "eu5", "SocietalValues": "weighted", "StartingTech": "vanilla", "RulingGroups": "off", "StrongCrown": "off", "InstallMod": "yes", "EnableModInVic3": "yes"}
+	"TabooSource": "group", "AcceptedCultures": "all", "UnownedLand": "natives", "RankThresholds": "scaled", "GreatPowerLegacy": "8", "CultureGoods": "new", "IndustryWeight": "tier", "WealthBase": "economic", "Homelands": "eu5", "ColonyConversion": "fading", "ArmySize": "eu5", "UnclothedPortraits": "on", "Taxation": "eu5", "SocietalValues": "weighted", "StartingTech": "vanilla", "RulingGroups": "estates", "StrongCrown": "on", "InstallMod": "yes", "EnableModInVic3": "yes"}
 
 // setupPaths finds the converter folder next to the launcher (or in dir, when
 // it is not empty), remembers it and starts the launcher log.
