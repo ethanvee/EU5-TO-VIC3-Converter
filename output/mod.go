@@ -657,8 +657,35 @@ func (wr *writer) localization() error {
 	return nil
 }
 
-// tagRefRe finds references to particular countries, states or cultures.
-var tagRefRe = regexp.MustCompile(`\b(c|s|cu|rel|ig|je):[A-Za-z0-9_]+`)
+// tagRefRe finds references to particular countries, states, cultures, religions
+// or journal entries. Interest groups (ig:) exist in every country.
+var tagRefRe = regexp.MustCompile(`\b(c|s|cu|rel|je):[A-Za-z0-9_]+`)
+
+// writtenFor1836 says whether a vanilla setup is meant for particular countries,
+// states, cultures or religions. Exceptions ("NOT = { c:BIC ?= this }") don't
+// count: such a setup is for every other country.
+func writtenFor1836(n *pdx.Node) bool {
+	if (n.Key == "NOT" || n.Key == "NOR") && len(n.Children) > 0 {
+		exceptions := 0
+		for _, ch := range n.Children {
+			if strings.HasPrefix(ch.Key, "c:") && strings.EqualFold(ch.Value, "this") {
+				exceptions++
+			}
+		}
+		if exceptions == len(n.Children) {
+			return false
+		}
+	}
+	if tagRefRe.MatchString(n.Key) || tagRefRe.MatchString(n.Value) {
+		return true
+	}
+	for _, ch := range n.Children {
+		if writtenFor1836(ch) {
+			return true
+		}
+	}
+	return false
+}
 
 // globalHistory keeps the parts of vanilla common/history/global that every
 // world needs: the global variables events count with (coups, natural
@@ -684,8 +711,7 @@ func (wr *writer) globalHistory() error {
 			}
 			g := &pdx.Node{Key: n.Key, Op: n.Op, IsBlock: true}
 			for _, ch := range n.Children {
-				text := pdx.Write([]*pdx.Node{ch}, 0)
-				if strings.Contains(text, "add_contextless_journal_entry") || (ch.Key != "set_global_variable" && tagRefRe.MatchString(text)) {
+				if ch.Key != "set_global_variable" && (writtenFor1836(ch) || strings.Contains(pdx.Write([]*pdx.Node{ch}, 0), "add_contextless_journal_entry")) {
 					dropped++
 					continue
 				}
