@@ -138,8 +138,6 @@ func (c *converter) farmingLaw(cc *Country, gr *lawGroupRules, have, techs map[s
 	return ""
 }
 
-// logSocietalValues says what SocietalValues = weighted gave.
-
 // tradeIntent: what the mercantilism (-) vs free trade (+) value asks of the
 // trade policy with SocietalValues = weighted: "free" from 80 or with EU5's
 // free trade policy, "protect" from 40, "" otherwise (the votes decide).

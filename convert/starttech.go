@@ -6,7 +6,7 @@ import (
 )
 
 // vanillaStartTechs are what vanilla's starting tiers 1-5 all have.
-var vanillaStartTechs = []string{"international_trade", "manufactories", "military_drill", "rationalism", "tech_bureaucracy"}
+var vanillaStartTechs = []string{"international_trade", "manufacturies", "military_drill", "rationalism", "tech_bureaucracy"}
 
 // startingTech gives settled countries (not tribes or hordes) vanilla's
 // basic technologies, for StartingTech = vanilla.
@@ -28,6 +28,11 @@ func (c *converter) startingTech(cc *Country) {
 func (c *converter) logStartingTech() {
 	if c.opt.StartingTech != "vanilla" {
 		return
+	}
+	for _, t := range vanillaStartTechs {
+		if !c.tech.Techs[t] {
+			c.logf("WARNING: StartingTech = vanilla: Victoria 3 has no technology %s, so no country gets it.", t)
+		}
 	}
 	n := map[string]int{}
 	for _, cc := range c.w.Countries {
