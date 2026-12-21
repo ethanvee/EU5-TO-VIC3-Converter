@@ -31,8 +31,8 @@ const (
 	migrationLeanings        = 60   // outward (-) or inward (+) leaning that opens or closes the borders
 	policeNobles             = 0.45 // nobles' share of the estates' taxable income for local police
 	policeNoblesWithLaw      = 0.35 // the same with an EU5 law that empowers the nobles
-	policePowerNobles        = 0.40 // nobles' share of the country's power for local police
-	policePowerNoblesWithLaw = 0.30 // the same with an EU5 law that empowers the nobles
+	policePowerNobles        = 0.35 // nobles' share of the country's power for local police
+	policePowerNoblesWithLaw = 0.25 // the same with an EU5 law that empowers the nobles
 )
 
 // lawFact is what the law rules need to know about an EU5 country.
@@ -227,12 +227,13 @@ func (c *converter) weightedLaw(cc *Country, gr *lawGroupRules, el map[string]bo
 	case "lawgroup_policing":
 		// police from who holds power: a dedicated police for absolute crowns
 		// with EU5's secret police; local police (run by local notables) where
-		// the nobles hold 40%+ of the country's power (estatepower.go, the crown
-		// included), or 30%+ with an EU5 law that empowers them; without EU5's
-		// files, 45% / 35% of the estates' taxable income instead.
+		// the nobles hold 35%+ of the country's power (estatepower.go, the crown
+		// included), or 25%+ with an EU5 law that empowers them; without EU5's
+		// files, 45% / 35% of the estates' taxable income instead. A rule never
+		// replaces a better police the vote already gave (policeRank).
 		if ec.Laws["crown_rights_laws"] == "absolute_rule_policy" && ec.Laws["intelligence_agency"] == "secret_police_policy" {
 			if l := c.firstAllowed(have, techs, "law_dedicated_police"); l != "" {
-				return l
+				return betterPolice(pick, l)
 			}
 		}
 		nobles, strong, withLaw := estateShare(ec, "nobles_estate"), policeNobles, policeNoblesWithLaw
@@ -242,11 +243,11 @@ func (c *converter) weightedLaw(cc *Country, gr *lawGroupRules, el map[string]bo
 		switch ec.Laws["nobles_rights_laws"] {
 		case "nobles_electorate_policy", "strengthen_nobles_rights_policy", "rural_nobles_authority_policy":
 			if nobles >= withLaw {
-				return c.firstAllowed(have, techs, "law_local_police")
+				return betterPolice(pick, c.firstAllowed(have, techs, "law_local_police"))
 			}
 		}
 		if nobles >= strong {
-			return c.firstAllowed(have, techs, "law_local_police")
+			return betterPolice(pick, c.firstAllowed(have, techs, "law_local_police"))
 		}
 	case "lawgroup_army_model":
 		// a professional army where most men serve in regular regiments
@@ -374,4 +375,19 @@ func (c *converter) hierarchyLaw(cc *Country) string {
 		return ""
 	}
 	return law
+}
+
+// policeRank orders the policing laws from none to the strongest police.
+var policeRank = map[string]int{"law_no_police": 0, "law_local_police": 1, "law_dedicated_police": 2, "law_militarized_police": 3}
+
+// betterPolice returns the vote's pick when it is a stronger police than
+// the rule's law l, so that a rule never lowers the police a country gets.
+func betterPolice(pick, l string) string {
+	if l == "" {
+		return ""
+	}
+	if r, ok := policeRank[pick]; ok && r > policeRank[l] {
+		return pick
+	}
+	return l
 }
