@@ -28,6 +28,13 @@ type Options struct {
 	Taxation            string  // eu5 (tax law and tax level from who paid EU5's taxes and how much, default) | off (law_map.txt votes, V1.24)
 	SocietalValues      string  // weighted (EU5 societal values vote by strength; farming law from serfdom leaning, nobles and peasants; trade and economic system from the free trade leaning, burghers and policies, default) | off (V1.24)
 	StartingTech        string  // vanilla (every settled country gets the technologies vanilla's tiers 1-5 start with, default) | off (V1.24)
+	// RulingGroups: estates (the strongest EU5 estates by power become the
+	// ruling interest groups) | off (default: Victoria 3 forms the government).
+	// StrongCrown: on (countries with absolute rule or 65%+ crown power get a
+	// modifier that weakens the armed forces and eases reforms, fading over 20
+	// years) | off (default).
+	RulingGroups string
+	StrongCrown  string
 	// Unclothed: EU5 religions whose followers go unclothed in portraits
 	// (UnclothedPortraits = on, the default; TabooSource eu5 and ck3 do it as well)
 	Unclothed map[string]bool
@@ -109,6 +116,11 @@ type Country struct {
 	// PrestigeLegacy is the starting prestige from the country's EU5 great
 	// power standing; it fades to 0 over LegacyMonths.
 	PrestigeLegacy int
+	// RulingGroups are the ruling interest groups from the EU5 estates
+	// (RulingGroups = estates); StrongCrown is set for countries that get the
+	// strong crown modifier (StrongCrown = on).
+	RulingGroups []string
+	StrongCrown  bool
 }
 
 // PopOut is one create_pop line.
@@ -258,6 +270,7 @@ func Convert(s *eu5.Save, g *v3.Game, pm *mapping.ProvinceMapping, names map[str
 	c.buildCityNames()
 	c.rankScale()
 	c.greatPowerLegacy()
+	c.estateGovernment()
 	c.finalChecks()
 	return c.w, nil
 }

@@ -33,6 +33,7 @@ const (
 	policeNoblesWithLaw      = 0.35 // the same with an EU5 law that empowers the nobles
 	policePowerNobles        = 0.35 // nobles' share of the country's power for local police
 	policePowerNoblesWithLaw = 0.25 // the same with an EU5 law that empowers the nobles
+	bureaucracyNobles        = 0.20 // nobles' share of the country's power that keeps hereditary bureaucrats
 	oligarchyCrown           = 0.40 // crown's share of the country's power under which monarchies get oligarchy
 )
 
@@ -260,6 +261,18 @@ func (c *converter) weightedLaw(cc *Country, gr *lawGroupRules, el map[string]bo
 		if nobles >= strong {
 			return betterPolice(pick, c.firstAllowed(have, techs, "law_local_police"))
 		}
+	case "lawgroup_bureaucracy":
+		// monarchies and tribes whose nobles hold 20%+ of the country's power
+		// (estatepower.go) keep hereditary bureaucrats where the votes chose
+		// appointed ones: the nobles still run the administration
+		if pick == "law_appointed_bureaucrats" && (ec.Government == "monarchy" || ec.Government == "tribe") {
+			if p := c.estatePowers(ec); p != nil && p["nobles_estate"] >= bureaucracyNobles {
+				if cc.Tag == "AUS" {
+					return c.firstAllowed(have, techs, "law_crownland_diets", "law_hereditary_bureaucrats")
+				}
+				return c.firstAllowed(have, techs, "law_hereditary_bureaucrats")
+			}
+		}
 	case "lawgroup_army_model":
 		// a professional army where most men serve in regular regiments
 		if t := f.regular + f.levy; t > 0 && f.regular/t >= regularArmyShare {
@@ -279,7 +292,7 @@ func (c *converter) weightedLaw(cc *Country, gr *lawGroupRules, el map[string]bo
 // weightedLogGroups are the law groups logSocietalValues counts.
 var weightedLogGroups = []string{
 	"lawgroup_land_reform", "lawgroup_trade_policy", "lawgroup_economic_system", "lawgroup_slavery",
-	"lawgroup_migration", "lawgroup_distribution_of_power", "lawgroup_army_model", "lawgroup_colonization", "lawgroup_church_and_state", "lawgroup_policing", "lawgroup_citizenship", "lawgroup_education_system", "lawgroup_caste_hegemony", "lawgroup_edo_social_system",
+	"lawgroup_migration", "lawgroup_distribution_of_power", "lawgroup_bureaucracy", "lawgroup_army_model", "lawgroup_colonization", "lawgroup_church_and_state", "lawgroup_policing", "lawgroup_citizenship", "lawgroup_education_system", "lawgroup_caste_hegemony", "lawgroup_edo_social_system",
 }
 
 func (c *converter) logSocietalValues() {

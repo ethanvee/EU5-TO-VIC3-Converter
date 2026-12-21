@@ -47,7 +47,7 @@ func WriteMod(w *convert.World, outDir, modDir, displayName string, logf func(st
 	}
 	wr := &writer{root: root, w: w, logf: logf}
 	steps := []func() error{wr.metadata(modDir, displayName), wr.states, wr.pops, wr.buildings, wr.countryHistory,
-		wr.diplomacy, wr.countryDefinitions, wr.coatOfArms, wr.religions, wr.portraits, wr.cultures, wr.acceptanceModifiers, wr.countryRanks, wr.legacyModifier, wr.localization, wr.dynamicNames, wr.dynamicMapColors, wr.globalHistory, wr.arableLand, wr.military, wr.characters, wr.cityNames, wr.blankVanillaHistory}
+		wr.diplomacy, wr.countryDefinitions, wr.coatOfArms, wr.religions, wr.portraits, wr.cultures, wr.acceptanceModifiers, wr.countryRanks, wr.legacyModifier, wr.strongCrownModifier, wr.localization, wr.dynamicNames, wr.dynamicMapColors, wr.globalHistory, wr.arableLand, wr.military, wr.characters, wr.cityNames, wr.blankVanillaHistory}
 	for _, s := range steps {
 		if err := s(); err != nil {
 			return "", err
@@ -208,6 +208,12 @@ func (wr *writer) countryHistory() error {
 		}
 		if len(cc.Acceptance) > 0 {
 			fmt.Fprintf(&c, "\t\tadd_modifier = { name = %s }\n", acceptanceModifier(tag))
+		}
+		for _, g := range cc.RulingGroups {
+			fmt.Fprintf(&c, "\t\tig:%s ?= { add_ruling_interest_group = yes }\n", g)
+		}
+		if cc.StrongCrown {
+			fmt.Fprintf(&c, "\t\tadd_modifier = {\n\t\t\tname = eu5tovic3_strong_crown\n\t\t\tmonths = %d\n\t\t\tis_decaying = yes\n\t\t}\n", convert.LegacyMonths)
 		}
 		if cc.PrestigeLegacy > 0 {
 			fmt.Fprintf(&c, "\t\tadd_modifier = {\n\t\t\tname = eu5tovic3_great_power_legacy\n\t\t\tmonths = %d\n\t\t\tis_decaying = yes\n\t\t\tmultiplier = %d\n\t\t}\n",
@@ -1023,4 +1029,33 @@ func (wr *writer) recentColonies() string {
 		}
 	}
 	return sb.String()
+}
+
+// strongCrownModifier writes the strong crown modifier (StrongCrown = on):
+// weaker armed forces (Victoria 3's autocracy gives officers +50% political
+// strength) and easier reforms, decaying over twenty years.
+func (wr *writer) strongCrownModifier() error {
+	any := false
+	for _, cc := range wr.w.Countries {
+		if cc.StrongCrown {
+			any = true
+			break
+		}
+	}
+	if !any {
+		return nil
+	}
+	if err := wr.write("common/static_modifiers/zz_eu5tovic3_strong_crown.txt", bom+
+		"# Countries whose EU5 crown held absolute rule or most of the power (EU5 to Victoria 3 converter).\n"+
+		"# It decays to nothing over 20 years.\n"+
+		"eu5tovic3_strong_crown = {\n\ticon = \"gfx/interface/icons/timed_modifier_icons/modifier_flag_positive.dds\"\n\tcountry_officers_pol_str_mult = -0.25\n\tcountry_law_enactment_success_add = 0.05\n}\n"); err != nil {
+		return err
+	}
+	for _, lang := range languages {
+		text := fmt.Sprintf("%sl_%s:\n eu5tovic3_strong_crown:0 \"Strong Crown\"\n eu5tovic3_strong_crown_desc:0 \"In Europa Universalis V the crown held absolute power here. The army answers to it, and reforms meet less resistance. This fades over twenty years.\"\n", bom, lang)
+		if err := wr.write(fmt.Sprintf("localization/%s/eu5tovic3_strong_crown_l_%s.yml", lang, lang), text); err != nil {
+			return err
+		}
+	}
+	return nil
 }

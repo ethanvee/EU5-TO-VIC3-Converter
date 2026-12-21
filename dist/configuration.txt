@@ -232,10 +232,10 @@ Taxation = eu5
 #              (colonial slavery in colonial nations), banned where EU5
 #              outlawed it, otherwise legacy slavery (debt slavery for tribes).
 #              Migration controls, closed borders from an inward leaning of
-#              60, none from an outward one. Monarchies: EU5's crown estate
-#              law first (absolute rule: autocracy; figurehead: oligarchy),
-#              then the nobles' (an electorate: oligarchy); otherwise autocracy unless an EU5 policy
-#              or reform empowers nobles, clergy or burghers.
+#              60, none from an outward one. Monarchies: absolute rule gives
+#              autocracy; otherwise oligarchy where the crown holds under 40%
+#              of the country's power, else autocracy. Hereditary
+#              bureaucrats stay where the nobles hold 20%+ of the power.
 #              Professional army where most men are regulars. Colonial laws
 #              only for colonial nations and countries with 2%+ of their
 #              people on land colonised in the last 100 years.
@@ -249,10 +249,11 @@ Taxation = eu5
 #              subjecthood and republics racial segregation unless they lean
 #              strongly inward or outward. Policing: dedicated police for
 #              absolute crowns with secret police; local police where the
-#              nobles hold 40%+ of the country's power, or 30%+ with an EU5
-#              law empowering them. Estate power is rebuilt from EU5's rules
-#              (pops, laws, privileges, reforms, advances, values; the log
-#              shows it for the largest countries).
+#              nobles hold 35%+ of the country's power, or 25%+ with an EU5
+#              law empowering them (a stronger police is kept). Estate power
+#              is rebuilt from EU5's rules and checked against the game (pops,
+#              wealth, laws, privileges, reforms, advances, values, religion,
+#              ruler; the log shows it for the largest countries).
 #              Religious schools also for EU5's basic religious education.
 #              Social hierarchy: the Edo system for Japanese or Ryukyuan
 #              countries, the caste system for Hindu states with a South
@@ -262,10 +263,12 @@ Taxation = eu5
 #              Farming law: no serfdom for a country leaning to free
 #              subjects; serfdom when it leans to serfdom by 30 or more, or
 #              less with serfdom privileges and strong nobles (25%+ of the
-#              estates' taxable income) or peasants taxed 80%+; peasant
+#              estates' power) or peasants taxed 80%+; peasant
 #              proprietorship (Old World) or homesteading (elsewhere) when it
-#              leans to free subjects by 30+ with strong peasants (40%+) or
-#              free-peasant privileges; otherwise tenant farmers.
+#              leans to free subjects by 30+ with strong peasants (15%+ of
+#              the estates' power) or free-peasant privileges; otherwise
+#              tenant farmers. The farming law is chosen before schools
+#              (Victoria 3's religious schools rule out serfdom).
 SocietalValues = weighted
 
 # Starting technologies: off (V1.24) = from the country's EU5 advances
@@ -275,6 +278,19 @@ SocietalValues = weighted
 #              international trade, manufactories, military drill,
 #              rationalism and the bureaucracy technology, with what they need.
 StartingTech = vanilla
+
+# Ruling interest groups: off (default) = Victoria 3 forms the first
+#              government. estates = the strongest EU5 estate by power rules,
+#              with the second when it holds 90%+ of the first's power:
+#              nobles and tribes: landowners, clergy: devout, burghers: petty
+#              bourgeoisie, peasants: rural folk, cossacks: armed forces.
+RulingGroups = off
+
+# Strong crown: off (default) | on = countries with EU5's absolute rule or
+#              65%+ crown power (not republics) start with a modifier: officers -25%
+#              political strength (Victoria 3's autocracy gives them +50%),
+#              +5% law enactment success; it fades over 20 years.
+StrongCrown = off
 
 # Copy the finished mod into the Victoria 3 mod folder automatically (yes/no)
 InstallMod = yes
