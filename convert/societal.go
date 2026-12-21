@@ -214,7 +214,8 @@ func (c *converter) tradeTech(cc *Country, el map[string]bool, techs map[string]
 }
 
 const (
-	econCapitalistBurghers = 0.40 // burghers' share of the estates' taxable income: laissez-faire with free trade, else interventionism
+	econCapitalistBurghers = 0.40 // burghers' share of the estates' taxable income: free trade, and laissez-faire with it
+	econCommercialBurghers = 0.26 // the same share for interventionism; in the 1837 save 63% of people keep traditionalism (vanilla 62%, 84% at 0.40)
 	econTraditionalLean    = 60   // traditional economy leaning that keeps traditionalism
 )
 
@@ -222,7 +223,7 @@ const (
 // the trade policy:
 //   - laissez-faire only for free trade countries whose burghers earn at
 //     least 40% of the estates' taxable income
-//   - interventionism where the burghers earn at least 40% (a commercial
+//   - interventionism where the burghers earn at least 26% (a commercial
 //     economy; Victoria 3's traditionalism would also forbid the per-capita
 //     taxation such countries get with Taxation = eu5), and for the other
 //     free trade and protectionist countries and EU5's state-led policies
@@ -246,7 +247,7 @@ func (c *converter) econLaw(ec *eu5.Country, el map[string]bool, intent, voted s
 	if intent == "free" && burghers >= econCapitalistBurghers {
 		try = append(try, "law_laissez_faire")
 	}
-	if burghers >= econCapitalistBurghers || ((intent != "" || stateLed) && trad < econTraditionalLean) {
+	if burghers >= econCommercialBurghers || ((intent != "" || stateLed) && trad < econTraditionalLean) {
 		try = append(try, "law_interventionism")
 	}
 	if voted == "law_laissez_faire" || len(try) > 0 {

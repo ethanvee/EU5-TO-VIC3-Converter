@@ -223,7 +223,7 @@ Taxation = eu5
 #              isolationism is left to tribes, closed borders and a strong
 #              inward leaning (60+). Economic system: laissez-faire only for
 #              free trade countries whose burghers earn 40%+ of the estates'
-#              taxable income; interventionism where burghers earn 40%+, and
+#              taxable income; interventionism where burghers earn 26%+, and
 #              for the other free trade and protectionist countries and
 #              state-led EU5 policies (war economy, royal charters) unless
 #              they lean 60+ to a traditional economy; otherwise
