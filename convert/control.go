@@ -1,6 +1,7 @@
 package convert
 
 import (
+	"fmt"
 	"math"
 	"sort"
 )
@@ -86,6 +87,7 @@ func (c *converter) adminFromControl() map[string]map[string]int {
 	adminReq := c.tech.BuildingReq["building_government_administration"]
 	out := map[string]map[string]int{}
 	total, countries := 0, 0
+	enough := c.opt.Bureaucracy == "enough"
 	for _, tag := range c.w.Order {
 		cc := c.w.Countries[tag]
 		if cc == nil || cc.Kind != "converted" || cc.Capital == "" {
@@ -95,22 +97,13 @@ func (c *converter) adminFromControl() map[string]map[string]int {
 		if len(adminReq) > 0 && !anyTech(techs, adminReq) {
 			continue
 		}
-		_, perLevel := c.adminMethod(techs)
-		if perLevel <= 0 {
-			perLevel = 2
-		}
-		techCap := 0.0
-		for t, v := range c.tech.TaxCapacityTechs {
-			if techs[t] {
-				techCap += v
-			}
-		}
 		type part struct {
-			st      string
-			deficit float64
+			st            string
+			need, deficit float64
 		}
 		var parts []part
 		pop, wctl := 0.0, 0.0
+		people := map[string]float64{} // of the incorporated states
 		for _, st := range sortedKeys(c.w.Regions) {
 			r := c.w.Regions[st][tag]
 			if r == nil {
@@ -123,22 +116,45 @@ func (c *converter) adminFromControl() map[string]map[string]int {
 			}
 			pop += float64(r.Total)
 			wctl += control * float64(r.Total)
-			capacity := baseTaxCapacity + techCap
-			if st == cc.Capital {
-				capacity *= 1 + capitalTaxCapMult
+			parts = append(parts, part{st: st, need: control * float64(r.Total) / peoplePerTaxCapacity})
+			if !r.Unincorporated {
+				people[st] = float64(r.Total)
 			}
-			need := control * float64(r.Total) / peoplePerTaxCapacity
-			parts = append(parts, part{st, math.Max(0, need-capacity)})
 		}
 		if pop <= 0 {
 			continue
 		}
 		avg := wctl / pop
 		budget := int(math.Round(vanillaAdminPerM * pop / 1e6 * math.Max(0.25, math.Min(1.5, avg/referenceControl))))
-		if budget < 1 {
+		// Bureaucracy = enough: at least what the bureaucracy the country uses asks for
+		use, least := 0.0, 0
+		if enough {
+			use = c.bureaucracyUse(cc)
+			techs = c.centralize(cc, techs, budget, use)
+			least = c.adminsNeeded(techs, use, pop)
+		}
+		if budget < 1 && least < 1 {
 			// a small country taxes its people with the 100 points every state has;
 			// an administration it can't pay for would only put it in debt
 			continue
+		}
+		// taxation capacity per level and from technologies
+		method, perLevel := c.adminMethod(techs)
+		if perLevel <= 0 {
+			perLevel = 2
+		}
+		techCap := 0.0
+		for t, v := range c.tech.TaxCapacityTechs {
+			if techs[t] {
+				techCap += v
+			}
+		}
+		for i, p := range parts {
+			capacity := baseTaxCapacity + techCap
+			if p.st == cc.Capital {
+				capacity *= 1 + capitalTaxCapMult
+			}
+			parts[i].deficit = math.Max(0, p.need-capacity)
 		}
 		// levels each state would need, cut down to the budget
 		need := 0.0
@@ -175,7 +191,21 @@ func (c *converter) adminFromControl() map[string]map[string]int {
 				levels[r.st]++
 				left--
 			}
-
+		}
+		if n := sumLevels(levels); enough {
+			if n < least {
+				for st, lv := range spread(least-n, people) {
+					levels[st] += lv
+				}
+				c.burStats.countries++
+				c.burStats.levels += least - n
+				n = least
+			}
+			has := baseBureaucracy + float64(n)*c.tech.PMBureaucracy[method]
+			c.report("bureaucracy %-4s uses %.0f, has %.0f", tag, use, has)
+			if has < use && pop >= smallCountry {
+				c.burStats.short = append(c.burStats.short, fmt.Sprintf("%s (%.1fx)", tag, use/has))
+			}
 		}
 		for st, lv := range levels {
 			if lv <= 0 {

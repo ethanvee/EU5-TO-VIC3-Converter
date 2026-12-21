@@ -19,6 +19,9 @@ type TechData struct {
 	BuildingCoastal  map[string]bool    // potential = { is_coastal = yes }
 	TaxCapacityTechs map[string]float64 // technologies that add state_tax_capacity_add
 	PMTaxCapacity    map[string]float64 // production method -> state_tax_capacity_add per level
+	PMBureaucracy    map[string]float64 // production method -> country_bureaucracy_add per level
+	PMPaperIn        map[string]float64 // production method -> paper used per level
+	PMPaperOut       map[string]float64 // production method -> paper made per level
 	PMGs             map[string][]string
 	BuildingPMGs     map[string][]string
 	PMReq            map[string][]string
@@ -28,6 +31,9 @@ type TechData struct {
 	TechReq          map[string][]string // technology -> unlocking_technologies (all needed)
 	UnitReq          map[string][]string // combat unit and ship types -> unlocking_technologies
 	CharacterTraits  map[string]bool
+	// InstitutionMax: technology or law -> institution -> levels it adds to
+	// the highest level a country may have (never under 1 nor over 5)
+	InstitutionMax map[string]map[string]int
 }
 
 // LawDef is what decides whether a law can be set at game start.
@@ -44,6 +50,8 @@ type LawDef struct {
 	EduFlat, EduPerLevel float64
 	// most barracks and conscription center levels per state the law allows (0 = no limit from this law)
 	BarrackCap, ConscriptCap int
+	// changes to the bureaucracy the people and the institutions cost (-0.25 = 25% less)
+	BureaucracyPop, BureaucracyInst float64
 }
 
 // HasAll reports whether every tech in req is in set.
@@ -56,7 +64,10 @@ func (t *TechData) HasAll(set map[string]bool, req []string) bool {
 	return true
 }
 
-var tierRe = regexp.MustCompile(`^effect_starting_technology_tier_(\d+)_tech$`)
+var (
+	tierRe    = regexp.MustCompile(`^effect_starting_technology_tier_(\d+)_tech$`)
+	instMaxRe = regexp.MustCompile(`^country_institution_([a-z_]+)_max_investment_add$`)
+)
 
 // LoadTech reads technologies, starting tech tiers, laws, buildings and production methods.
 // LoadTechCached loads the technology data once per game.
@@ -70,8 +81,20 @@ func (g *Game) LoadTechCached() *TechData {
 func (g *Game) LoadTech() *TechData {
 	common := filepath.Join(g.Dir, "common")
 	t := &TechData{TierTechs: map[int]map[string]bool{}, LawGroup: map[string]string{}, LawReq: map[string][]string{},
-		BuildingReq: map[string][]string{}, BuildingGroup: map[string]string{}, BuildingJobs: map[string]float64{}, BuildingCoastal: map[string]bool{}, TaxCapacityTechs: map[string]float64{}, PMTaxCapacity: map[string]float64{}, PMGs: map[string][]string{}, BuildingPMGs: map[string][]string{}, PMReq: map[string][]string{}, ReligionHeritage: map[string]string{},
-		Laws: map[string]*LawDef{}, Techs: map[string]bool{}, TechReq: map[string][]string{}, UnitReq: map[string][]string{}, CharacterTraits: map[string]bool{}}
+		BuildingReq: map[string][]string{}, BuildingGroup: map[string]string{}, BuildingJobs: map[string]float64{}, BuildingCoastal: map[string]bool{}, TaxCapacityTechs: map[string]float64{}, PMTaxCapacity: map[string]float64{}, PMBureaucracy: map[string]float64{}, PMPaperIn: map[string]float64{}, PMPaperOut: map[string]float64{}, PMGs: map[string][]string{}, BuildingPMGs: map[string][]string{}, PMReq: map[string][]string{}, ReligionHeritage: map[string]string{},
+		Laws: map[string]*LawDef{}, Techs: map[string]bool{}, TechReq: map[string][]string{}, UnitReq: map[string][]string{}, CharacterTraits: map[string]bool{}, InstitutionMax: map[string]map[string]int{}}
+	maxInstitution := func(n *pdx.Node) {
+		for _, m := range n.Get("modifier").Kids() {
+			if s := instMaxRe.FindStringSubmatch(m.Key); s != nil {
+				if v, err := strconv.Atoi(m.Value); err == nil {
+					if t.InstitutionMax[n.Key] == nil {
+						t.InstitutionMax[n.Key] = map[string]int{}
+					}
+					t.InstitutionMax[n.Key]["institution_"+s[1]] += v
+				}
+			}
+		}
+	}
 	for _, dir := range []string{"combat_unit_types", "ship_types"} {
 		eachFile(filepath.Join(common, dir), func(f string, ns []*pdx.Node) {
 			for _, n := range ns {
@@ -96,6 +119,7 @@ func (g *Game) LoadTech() *TechData {
 				eraTechs[era] = append(eraTechs[era], n.Key)
 				t.Techs[n.Key] = true
 				t.TechReq[n.Key] = n.ListOf("unlocking_technologies")
+				maxInstitution(n)
 				if v := n.Get("modifier").Float("state_tax_capacity_add", 0); v > 0 {
 					t.TaxCapacityTechs[n.Key] = v
 				}
@@ -142,14 +166,17 @@ func (g *Game) LoadTech() *TechData {
 			if n.IsBlock && strings.HasPrefix(n.Key, "law_") {
 				t.LawGroup[n.Key] = n.Str("group", "")
 				t.LawReq[n.Key] = n.ListOf("unlocking_technologies")
+				maxInstitution(n)
 				t.Laws[n.Key] = &LawDef{Group: n.Str("group", ""), Progressiveness: n.Int("progressiveness", 0),
 					Techs: n.ListOf("unlocking_technologies"), UnlockingLaws: n.ListOf("unlocking_laws"),
 					RequiresLawOr: n.ListOf("requires_law_or"), Disallowing: n.ListOf("disallowing_laws"), Institution: n.Str("institution", ""),
 					EduFlat: n.Get("modifier").Float("state_education_access_add", 0),
 					EduPerLevel: n.Get("institution_modifier").Float("state_education_access_add", 0) +
 						10*n.Get("institution_modifier").Float("state_education_access_wealth_add", 0),
-					BarrackCap:   n.Get("modifier").Int("state_building_barrack_max_level_add", 0),
-					ConscriptCap: n.Get("modifier").Int("state_building_conscription_center_max_level_add", 0)}
+					BarrackCap:      n.Get("modifier").Int("state_building_barrack_max_level_add", 0),
+					ConscriptCap:    n.Get("modifier").Int("state_building_conscription_center_max_level_add", 0),
+					BureaucracyPop:  n.Get("modifier").Float("state_bureaucracy_population_base_cost_factor_mult", 0),
+					BureaucracyInst: n.Get("modifier").Float("country_bureaucracy_investment_cost_factor_mult", 0)}
 			}
 		}
 	})
@@ -169,6 +196,16 @@ func (g *Game) LoadTech() *TechData {
 				pmJobs[n.Key] = jobs
 				if v := n.Get("state_modifiers").Get("workforce_scaled").Float("state_tax_capacity_add", 0); v > 0 {
 					t.PMTaxCapacity[n.Key] = v
+				}
+				if v := n.Get("country_modifiers").Get("workforce_scaled").Float("country_bureaucracy_add", 0); v > 0 {
+					t.PMBureaucracy[n.Key] = v
+				}
+				goods := n.Get("building_modifiers").Get("workforce_scaled")
+				if v := goods.Float("goods_input_paper_add", 0); v > 0 {
+					t.PMPaperIn[n.Key] = v
+				}
+				if v := goods.Float("goods_output_paper_add", 0); v > 0 {
+					t.PMPaperOut[n.Key] = v
 				}
 			}
 		}

@@ -34,6 +34,10 @@ func (c *converter) buildBuildings() {
 	}
 	// EU5 control decides the Government Administrations (taxation capacity)
 	admin := c.adminFromControl()
+	if admin != nil && c.opt.Bureaucracy == "enough" {
+		c.supplyPaper(gen, admin)
+		c.logBureaucracy()
+	}
 	reused, noOwner, noTech, droppedMil, droppedNaval := 0, 0, 0, 0, 0
 	hasAdmin := map[string]bool{}
 	people := map[string]int{}

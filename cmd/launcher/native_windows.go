@@ -66,6 +66,7 @@ const (
 	idStartTech
 	idRuling
 	idStrongCrown
+	idBureaucracy
 	idConvert
 	idCancel
 	idOpenOut
@@ -186,6 +187,11 @@ var (
 		"off — no strong crown modifier",
 		"on — EU5 absolute rule or 65%+ crown power (not republics): armed forces weaker, reforms easier, fading over 20 years (default)",
 	}
+	bureauModes  = []string{"enough", "control"}
+	bureauLabels = []string{
+		"enough — administrations for the bureaucracy a country uses, and paper mills for them (default)",
+		"control — administrations from EU5 control only; big countries can start without taxes",
+	}
 	socModes  = []string{"off", "weighted"}
 	socLabels = []string{
 		"off — EU5 societal values as in V1.24, mostly unread",
@@ -252,10 +258,10 @@ type gui struct {
 	// game folders
 	lEU5, sEU5, eu5, eu5Browse, lVic3, sVic3, vic3, vic3Browse, lEU5Mod, eu5mod uintptr
 	// options
-	lPop, pop, lEcon, econ, lSize, size, lCult, cult, lCity, city, lFlags, flags, lAI, ai                                                                                                        uintptr
-	lMinProv, minProv, minProvHint, merge, optHint                                                                                                                                               uintptr
-	lTaboo, taboo, lCK3Save, ck3Save, ck3SaveChoose, lAcc, acc, lUnowned, unowned                                                                                                                uintptr
-	lRank, rank, lLegacy, legacy, lCG, cg, lInd, ind, lWealth, wealth, lHome, home, lColony, colony, lArmy, army, lNude, nude, lTax, tax, lSoc, soc, lTech, tech, lRuling, ruling, lCrown, crown uintptr
+	lPop, pop, lEcon, econ, lSize, size, lCult, cult, lCity, city, lFlags, flags, lAI, ai                                                                                                                         uintptr
+	lMinProv, minProv, minProvHint, merge, optHint                                                                                                                                                                uintptr
+	lTaboo, taboo, lCK3Save, ck3Save, ck3SaveChoose, lAcc, acc, lUnowned, unowned                                                                                                                                 uintptr
+	lRank, rank, lLegacy, legacy, lCG, cg, lInd, ind, lWealth, wealth, lHome, home, lColony, colony, lArmy, army, lNude, nude, lTax, tax, lSoc, soc, lTech, tech, lRuling, ruling, lCrown, crown, lBureau, bureau uintptr
 	// convert
 	convert, cancel, progress, status, log uintptr
 	openBtns                               [4]uintptr
@@ -646,6 +652,8 @@ func (u *gui) createControls() {
 	u.ruling = u.combo(idRuling, rulingLabels)
 	u.lCrown = u.label("Strong crown")
 	u.crown = u.combo(idStrongCrown, crownLabels)
+	u.lBureau = u.label("Bureaucracy")
+	u.bureau = u.combo(idBureaucracy, bureauLabels)
 	u.lMinProv = u.label("Merge small countries")
 	u.minProv = u.edit(idMinProv, "0", esNumber)
 	sendMessage(u.minProv, emSetLimitText, 3, 0)
@@ -675,7 +683,7 @@ func (u *gui) createControls() {
 
 	u.inputs = []uintptr{u.detectBtn, u.saveDir, u.saveDirBrowse, u.saveRefresh, u.list, u.save, u.saveChoose,
 		u.modName, u.install, u.enableV3, u.v3mods, u.v3modsBrowse, u.eu5, u.eu5Browse, u.vic3, u.vic3Browse, u.eu5mod,
-		u.pop, u.econ, u.cult, u.size, u.city, u.flags, u.ai, u.acc, u.unowned, u.taboo, u.rank, u.legacy, u.cg, u.ind, u.wealth, u.home, u.colony, u.army, u.nude, u.tax, u.soc, u.tech, u.ruling, u.crown, u.minProv, u.ck3Save, u.ck3SaveChoose, u.merge}
+		u.pop, u.econ, u.cult, u.size, u.city, u.flags, u.ai, u.acc, u.unowned, u.taboo, u.rank, u.legacy, u.cg, u.ind, u.wealth, u.home, u.colony, u.army, u.nude, u.tax, u.soc, u.tech, u.ruling, u.crown, u.bureau, u.minProv, u.ck3Save, u.ck3SaveChoose, u.merge}
 }
 
 // ---------------------------------------------------------------- layout
@@ -893,9 +901,11 @@ func (u *gui) arrange(W, listH, logH int, dry bool) int {
 	put(u.lMinProv, x0, y, ow, rowH)
 	put(u.minProv, x0+ow, y, 56, rowH)
 	put(u.minProvHint, x0+ow+64, y+4, colW-ow-64, 18)
+	y += rowH + 8
+	put(u.merge, x0, y+2, colW, 22)
+	put(u.lBureau, xr, y, ow, rowH) // beside the native nations box
+	put(u.bureau, xr+ow, y, colW-ow, 320)
 	y += rowH + 6
-	put(u.merge, x0, y, cw, 22)
-	y += 26
 	put(u.optHint, x0, y, cw, 34)
 	y += 34 + 10
 
@@ -1089,7 +1099,7 @@ func (u *gui) command(id int, code uint32) {
 		if code == cbnSelChange {
 			u.onModSelected()
 		}
-	case idPop, idEconSize, idCult, idCityN, idFlags, idAI, idAccepted, idUnowned, idRank, idLegacy, idCultGoods, idIndustry, idWealth, idHomelands, idColony, idArmy, idUnclothed, idTaxation, idSocietal, idStartTech, idRuling, idStrongCrown:
+	case idPop, idEconSize, idCult, idCityN, idFlags, idAI, idAccepted, idUnowned, idRank, idLegacy, idCultGoods, idIndustry, idWealth, idHomelands, idColony, idArmy, idUnclothed, idTaxation, idSocietal, idStartTech, idRuling, idStrongCrown, idBureaucracy:
 		if code == cbnSelChange {
 			u.schedule()
 		}
@@ -1263,6 +1273,7 @@ func (u *gui) settings() map[string]string {
 		"StartingTech":        comboValue(u.tech, techModes),
 		"RulingGroups":        comboValue(u.ruling, rulingModes),
 		"StrongCrown":         comboValue(u.crown, crownModes),
+		"Bureaucracy":         comboValue(u.bureau, bureauModes),
 		"UnclothedPortraits":  comboValue(u.nude, nudeModes),
 		"MinCountryProvinces": strconv.Itoa(n),
 		"MergeNativeNations":  yesNo(isChecked(u.merge)),
@@ -1299,7 +1310,7 @@ func (u *gui) loadState() {
 		key    string
 	}{{u.econ, econModes, "Economy"}, {u.size, sizeModes, "EconomySize"}, {u.cult, cultModes, "Cultures"}, {u.city, cityModes, "CityNames"},
 		{u.flags, flagModes, "Flags"}, {u.ai, aiModes, "TrainedAI"}, {u.acc, accModes, "AcceptedCultures"}, {u.unowned, unownedModes, "UnownedLand"},
-		{u.rank, rankModes, "RankThresholds"}, {u.legacy, legacyModes, "GreatPowerLegacy"}, {u.cg, cgModes, "CultureGoods"}, {u.ind, indModes, "IndustryWeight"}, {u.wealth, wealthModes, "WealthBase"}, {u.home, homeModes, "Homelands"}, {u.colony, colonyModes, "ColonyConversion"}, {u.army, armyModes, "ArmySize"}, {u.nude, nudeModes, "UnclothedPortraits"}, {u.tax, taxModes, "Taxation"}, {u.soc, socModes, "SocietalValues"}, {u.tech, techModes, "StartingTech"}, {u.ruling, rulingModes, "RulingGroups"}, {u.crown, crownModes, "StrongCrown"}} {
+		{u.rank, rankModes, "RankThresholds"}, {u.legacy, legacyModes, "GreatPowerLegacy"}, {u.cg, cgModes, "CultureGoods"}, {u.ind, indModes, "IndustryWeight"}, {u.wealth, wealthModes, "WealthBase"}, {u.home, homeModes, "Homelands"}, {u.colony, colonyModes, "ColonyConversion"}, {u.army, armyModes, "ArmySize"}, {u.nude, nudeModes, "UnclothedPortraits"}, {u.tax, taxModes, "Taxation"}, {u.soc, socModes, "SocietalValues"}, {u.tech, techModes, "StartingTech"}, {u.ruling, rulingModes, "RulingGroups"}, {u.crown, crownModes, "StrongCrown"}, {u.bureau, bureauModes, "Bureaucracy"}} {
 		sendMessage(c.h, cbSetCurSel, uintptr(comboIndex(c.values, s[c.key])), 0)
 	}
 	sendMessage(u.taboo, cbSetCurSel, uintptr(comboIndex(tabooModes, s["TabooSource"])), 0)

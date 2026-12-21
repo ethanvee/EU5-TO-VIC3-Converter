@@ -35,6 +35,10 @@ type Options struct {
 	// years; default) | off.
 	RulingGroups string
 	StrongCrown  string
+	// Bureaucracy: enough (administrations and centralization for the
+	// bureaucracy a country uses, and paper mills to supply them; default) |
+	// control (administrations from EU5 control only).
+	Bureaucracy string
 	// Unclothed: EU5 religions whose followers go unclothed in portraits
 	// (UnclothedPortraits = on, the default; TabooSource eu5 and ck3 do it as well)
 	Unclothed map[string]bool
@@ -225,6 +229,7 @@ type converter struct {
 	wealth            []step
 	litScale          float64
 	lawFacts          map[int64]*lawFact // lawrules.go
+	burStats          bureaucracyStats   // bureaucracy.go
 }
 
 type provWeight struct {

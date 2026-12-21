@@ -347,7 +347,8 @@ func (c *converter) lawsByVote(cc *Country, lm map[string]*lawGroupRules, decent
 			laws = append(laws, l)
 		}
 	}
-	// institutions of the chosen laws: schools at level 3 for literate countries, the rest at 1
+	// institutions of the chosen laws: schools at level 3 for literate countries, the rest at 1,
+	// as far as the technologies and laws allow
 	cc.Institutions = map[string]int{}
 	for _, l := range laws {
 		if inst := c.tech.Laws[l].Institution; inst != "" {
@@ -355,10 +356,23 @@ func (c *converter) lawsByVote(cc *Country, lm map[string]*lawGroupRules, decent
 			if inst == "institution_schools" && cc.Literacy >= 15 {
 				lv = 3
 			}
-			cc.Institutions[inst] = lv
+			cc.Institutions[inst] = c.allowedInstitution(inst, lv, techs, laws)
 		}
 	}
 	return laws
+}
+
+// allowedInstitution is the level an institution gets when level lv is asked
+// for: Victoria 3 keeps it between 1 and what technologies and laws allow.
+func (c *converter) allowedInstitution(inst string, lv int, techs map[string]bool, laws []string) int {
+	most := 0
+	for t := range techs {
+		most += c.tech.InstitutionMax[t][inst]
+	}
+	for _, l := range laws {
+		most += c.tech.InstitutionMax[l][inst]
+	}
+	return max(1, min(lv, most, 5))
 }
 
 func (c *converter) cheapestLaw(free []string) string {

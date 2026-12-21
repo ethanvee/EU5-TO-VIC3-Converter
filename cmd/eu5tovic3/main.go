@@ -213,6 +213,7 @@ func main() {
 		StartingTech:     strings.ToLower(get("", "StartingTech", "vanilla")),
 		RulingGroups:     strings.ToLower(get("", "RulingGroups", "estates")),
 		StrongCrown:      strings.ToLower(get("", "StrongCrown", "on")),
+		Bureaucracy:      strings.ToLower(get("", "Bureaucracy", "enough")),
 		Unclothed:        unclothed,
 		Cultures:         strings.ToLower(get("", "Cultures", "eu5")), CityNames: strings.ToLower(get("", "CityNames", "owner")),
 		TabooSource: tabooMode, Taboos: taboos, AcceptedCultures: strings.ToLower(get("", "AcceptedCultures", "all")),

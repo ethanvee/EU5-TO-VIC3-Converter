@@ -294,6 +294,15 @@ RulingGroups = estates
 #              +5% law enactment success; it fades over 20 years.
 StrongCrown = on
 
+# Bureaucracy: control = Government Administrations from EU5 control and
+#              population only. enough (default) = also what the country
+#              uses: a settled country that falls short gets the
+#              centralization technology, one of 2M+ people the
+#              administrations it needs (Victoria 3 takes away part of the
+#              taxes for a shortage and all of them at twice the supply),
+#              and a country gets the paper mills to supply its administrations.
+Bureaucracy = enough
+
 # Copy the finished mod into the Victoria 3 mod folder automatically (yes/no)
 InstallMod = yes
 
