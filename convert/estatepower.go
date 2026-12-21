@@ -24,19 +24,19 @@ import (
 //     advances, societal values (scaled by the leaning), religion, religious
 //     aspects, parliament type, capital buildings, timed modifiers,
 //     legitimacy and the ruler (administrative skill, traits)
-//   - the crown has no power of its own in the locations: it gets power from
-//     the people under its control (crownPerPop x people x control x
-//     crown_power_from_population) and a part of the estates' power
-//     (crownFromEstates), all times (1 + global_crown_estate_power)
+//   - the crown has no power of its own in the locations: it gets
+//     crownPerBase x the estates' base power (their people x power_per_pop,
+//     before modifiers) x crown_power_from_population x (1 +
+//     global_crown_estate_power). A test in game (estate power modifiers
+//     given to a fifth of the countries each) showed the crown does not
+//     follow the estates' modified power, only its own modifiers
 //
 // Left out: local modifiers (buildings, town rights), cabinet and command
 // seats, and the estates' culture and religion penalties.
 
 var (
-	// crownPerPop is the crown power a thousand people under full control give.
-	crownPerPop = 0.075
-	// crownFromEstates is the part of the estates' power that counts for the crown.
-	crownFromEstates = 0.31
+	// crownPerBase is the crown power per point of the estates' base power.
+	crownPerBase = 0.885
 	// estateWealthDiv: an estate's wealth bonus is its gold / (this x the
 	// country's monthly tax income), at most 1.
 	estateWealthDiv = 440.0
@@ -126,8 +126,9 @@ func (c *converter) estatePowers(ec *eu5.Country) map[string]float64 {
 	}
 	mods := c.estateModifiers(ec)
 	pw := map[string]float64{}
-	estates := 0.0
+	estates, base := 0.0, 0.0
 	for e, b := range f.estateBase {
+		base += b
 		m := (1 + mods["base_"+e+"_power_modifier"]) * (1 + mods["global_"+e+"_power"] + mods["global_estate_power"])
 		if ec.TaxIncome > 0 {
 			m *= 1 + math.Min(1, ec.EstateGold[e]/(estateWealthDiv*ec.TaxIncome))
@@ -142,7 +143,7 @@ func (c *converter) estatePowers(ec *eu5.Country) map[string]float64 {
 		fromPop += controlBonus * (f.controlSum/f.locations - 0.5)
 	}
 	if m := 1 + mods["global_crown_estate_power"]; m > 0 && fromPop > 0 {
-		pw["crown_estate"] = (f.crownBase*crownPerPop*fromPop + estates*crownFromEstates) * m
+		pw["crown_estate"] = base * crownPerBase * fromPop * m
 	}
 	if os.Getenv("EU5TOVIC3_ESTATEDUMP") != "" {
 		fmt.Fprintf(os.Stderr, "ESTDUMP,%s,%.2f,%.2f,%.4f,%.4f,%.4f,%.2f", ec.Tag, f.people, f.crownBase, f.controlSum/math.Max(1, f.locations), d.EstatePower.CrownFromPopulation+mods["crown_power_from_population"], mods["global_crown_estate_power"], estates)
