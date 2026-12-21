@@ -42,6 +42,8 @@ type Defs struct {
 	UnitCategory map[string]string
 	// Buildings are the building types (in_game/common/building_types).
 	Buildings map[string]*BuildingDef
+	// EstatePower is what decides estate power (estatepower.go).
+	EstatePower *EstatePowerDefs
 }
 
 var ageRe = regexp.MustCompile(`age_(\d+)`)
@@ -198,6 +200,7 @@ func LoadDefs(gameDir string, modDirs []string) *Defs {
 		})
 	}
 	d.Buildings = loadBuildingDefs(roots)
+	d.EstatePower = loadEstatePower(roots)
 	for t := range copyFrom {
 		cur := t
 		for i := 0; i < 20 && d.UnitCategory[t] == ""; i++ {

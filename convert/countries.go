@@ -590,6 +590,7 @@ func (c *converter) setupCountries() {
 	c.logTaxation()
 	c.logSocietalValues()
 	c.logStartingTech()
+	c.logEstatePower()
 }
 
 // lawsFor picks one law per law group, using only laws the country's

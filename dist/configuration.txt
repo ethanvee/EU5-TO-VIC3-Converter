@@ -249,8 +249,10 @@ Taxation = eu5
 #              subjecthood and republics racial segregation unless they lean
 #              strongly inward or outward. Policing: dedicated police for
 #              absolute crowns with secret police; local police where the
-#              nobles earn 45%+ of the estates' taxable income, or 35%+ with
-#              an EU5 law empowering them (EU5 does not save estate power).
+#              nobles hold 40%+ of the country's power, or 30%+ with an EU5
+#              law empowering them. Estate power is rebuilt from EU5's rules
+#              (pops, laws, privileges, reforms, advances, values; the log
+#              shows it for the largest countries).
 #              Religious schools also for EU5's basic religious education.
 #              Social hierarchy: the Edo system for Japanese or Ryukyuan
 #              countries, the caste system for Hindu states with a South

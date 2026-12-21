@@ -25,18 +25,23 @@ var weightedSilent = map[string]bool{
 }
 
 const (
-	slaveTradeShare     = 0.01 // slaves among the people for slave trade
-	colonisedShare      = 0.02 // people in recently colonised locations for a colonial law
-	regularArmyShare    = 0.50 // regular (not levy) men in the army for a professional army
-	migrationLeanings   = 60   // outward (-) or inward (+) leaning that opens or closes the borders
-	policeNobles        = 0.45 // nobles' share of the estates' taxable income for local police
-	policeNoblesWithLaw = 0.35 // the same with an EU5 law that empowers the nobles
+	slaveTradeShare          = 0.01 // slaves among the people for slave trade
+	colonisedShare           = 0.02 // people in recently colonised locations for a colonial law
+	regularArmyShare         = 0.50 // regular (not levy) men in the army for a professional army
+	migrationLeanings        = 60   // outward (-) or inward (+) leaning that opens or closes the borders
+	policeNobles             = 0.45 // nobles' share of the estates' taxable income for local police
+	policeNoblesWithLaw      = 0.35 // the same with an EU5 law that empowers the nobles
+	policePowerNobles        = 0.40 // nobles' share of the country's power for local police
+	policePowerNoblesWithLaw = 0.30 // the same with an EU5 law that empowers the nobles
 )
 
 // lawFact is what the law rules need to know about an EU5 country.
 type lawFact struct {
-	people, slaves, colonised float64 // colonised: people in locations first owned less than colonyYears ago, after the game start
-	regular, levy             float64 // thousands of men
+	people, slaves, colonised float64            // colonised: people in locations first owned less than colonyYears ago, after the game start
+	regular, levy             float64            // thousands of men
+	estateBase                map[string]float64 // estate -> people x power_per_pop
+	crownBase                 float64            // people x control
+	controlSum, locations     float64
 }
 
 func (c *converter) lawFactOf(id int64) lawFact {
@@ -66,9 +71,24 @@ func (c *converter) lawFactOf(id int64) lawFact {
 				continue
 			}
 			f := get(l.Owner)
+			ctl := l.Control
+			if ctl < 0 {
+				ctl = 1
+			}
+			f.controlSum += ctl
+			f.locations++
 			people, slaves := 0.0, 0.0
 			for _, pid := range l.PopIDs {
 				if p := c.s.Pops[pid]; p != nil {
+					f.crownBase += p.Size * ctl
+					if ep := c.opt.Defs; ep != nil && ep.EstatePower != nil {
+						if e := ep.EstatePower.PopEstate[p.Type]; e != "" {
+							if f.estateBase == nil {
+								f.estateBase = map[string]float64{}
+							}
+							f.estateBase[e] += p.Size * ep.EstatePower.PerPop[p.Type]
+						}
+					}
 					people += p.Size
 					if p.Type == "slaves" {
 						slaves += p.Size
@@ -207,22 +227,25 @@ func (c *converter) weightedLaw(cc *Country, gr *lawGroupRules, el map[string]bo
 	case "lawgroup_policing":
 		// police from who holds power: a dedicated police for absolute crowns
 		// with EU5's secret police; local police (run by local notables) where
-		// the nobles are strong: 45%+ of the estates' taxable income, or 35%+
-		// with an EU5 law that empowers them. EU5 does not save estate power,
-		// so their share of the income stands in for it.
+		// the nobles hold 40%+ of the country's power (estatepower.go, the crown
+		// included), or 30%+ with an EU5 law that empowers them; without EU5's
+		// files, 45% / 35% of the estates' taxable income instead.
 		if ec.Laws["crown_rights_laws"] == "absolute_rule_policy" && ec.Laws["intelligence_agency"] == "secret_police_policy" {
 			if l := c.firstAllowed(have, techs, "law_dedicated_police"); l != "" {
 				return l
 			}
 		}
-		nobles := estateShare(ec, "nobles_estate")
+		nobles, strong, withLaw := estateShare(ec, "nobles_estate"), policeNobles, policeNoblesWithLaw
+		if p := c.estatePowers(ec); p != nil {
+			nobles, strong, withLaw = p["nobles_estate"], policePowerNobles, policePowerNoblesWithLaw
+		}
 		switch ec.Laws["nobles_rights_laws"] {
 		case "nobles_electorate_policy", "strengthen_nobles_rights_policy", "rural_nobles_authority_policy":
-			if nobles >= policeNoblesWithLaw {
+			if nobles >= withLaw {
 				return c.firstAllowed(have, techs, "law_local_police")
 			}
 		}
-		if nobles >= policeNobles {
+		if nobles >= strong {
 			return c.firstAllowed(have, techs, "law_local_police")
 		}
 	case "lawgroup_army_model":
