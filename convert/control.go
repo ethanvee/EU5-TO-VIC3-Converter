@@ -95,17 +95,7 @@ func (c *converter) adminFromControl() map[string]map[string]int {
 		if len(adminReq) > 0 && !anyTech(techs, adminReq) {
 			continue
 		}
-		// capacity per level with the best production method the owner can use
-		perLevel := 0.0
-		for _, g := range c.tech.BuildingPMGs["building_government_administration"] {
-			for _, pm := range c.tech.PMGs[g] {
-				if v := c.tech.PMTaxCapacity[pm]; v > perLevel {
-					if req := c.tech.PMReq[pm]; len(req) == 0 || c.tech.HasAll(techs, req) {
-						perLevel = v
-					}
-				}
-			}
-		}
+		_, perLevel := c.adminMethod(techs)
 		if perLevel <= 0 {
 			perLevel = 2
 		}
@@ -202,6 +192,26 @@ func (c *converter) adminFromControl() map[string]map[string]int {
 	}
 	c.logf("Taxation capacity: %d countries get %d Government Administration levels where EU5 control x population needs them (the vanilla density of 0.75 levels per million people, scaled by control; small countries need none).", countries, total)
 	return out
+}
+
+// adminMethod is the best production method of a Government Administration that a
+// country with the technologies can use, and its taxation capacity per level.
+// The administrations start on it (econBuilding), as most of vanilla's do.
+// Without a method in the history files they would start on the most basic one
+// (pm_simple_organization), with a fifth of the capacity and bureaucracy of the
+// next.
+func (c *converter) adminMethod(techs map[string]bool) (string, float64) {
+	best, capacity := "", 0.0
+	for _, g := range c.tech.BuildingPMGs["building_government_administration"] {
+		for _, pm := range c.tech.PMGs[g] {
+			if v := c.tech.PMTaxCapacity[pm]; v > capacity {
+				if req := c.tech.PMReq[pm]; len(req) == 0 || c.tech.HasAll(techs, req) {
+					best, capacity = pm, v
+				}
+			}
+		}
+	}
+	return best, capacity
 }
 
 func sumLevels(m map[string]int) int {

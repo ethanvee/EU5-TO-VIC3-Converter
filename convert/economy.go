@@ -608,9 +608,15 @@ func (c *converter) econBuilding(t, st, o string, levels int) *pdx.Node {
 	case "building_university", "building_construction_sector", "building_arms_industry", "building_government_administration", "building_port", "building_railway":
 		kind = "country"
 	}
-	return &pdx.Node{Key: "create_building", Op: "=", IsBlock: true, Children: []*pdx.Node{
+	n := &pdx.Node{Key: "create_building", Op: "=", IsBlock: true, Children: []*pdx.Node{
 		{Key: "building", Op: "=", Value: t},
 		{Key: "add_ownership", Op: "=", IsBlock: true, Children: []*pdx.Node{own(kind)}},
 		{Key: "reserves", Op: "=", Value: "1"},
 	}}
+	if cc := c.w.Countries[o]; cc != nil && t == "building_government_administration" {
+		if pm, _ := c.adminMethod(c.techsOf(cc)); pm != "" {
+			n.Children = append(n.Children, &pdx.Node{Key: "activate_production_methods", Op: "=", IsBlock: true, Children: []*pdx.Node{{Value: pm}}})
+		}
+	}
+	return n
 }

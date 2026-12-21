@@ -168,20 +168,10 @@ func (c *converter) buildBuildings() {
 		if lv < 1 {
 			continue
 		}
-		n := &pdx.Node{Key: "create_building", Op: "=", IsBlock: true, Children: []*pdx.Node{
-			{Key: "building", Op: "=", Value: "building_government_administration"},
-			{Key: "add_ownership", Op: "=", IsBlock: true, Children: []*pdx.Node{
-				{Key: "country", Op: "=", IsBlock: true, Children: []*pdx.Node{
-					{Key: "country", Op: "=", Value: "c:" + tag},
-					{Key: "levels", Op: "=", Value: itoa(lv)},
-				}},
-			}},
-			{Key: "reserves", Op: "=", Value: "1"},
-		}}
 		if c.w.Buildings[cc.Capital] == nil {
 			c.w.Buildings[cc.Capital] = map[string][]*buildingOut{}
 		}
-		c.w.Buildings[cc.Capital][tag] = append(c.w.Buildings[cc.Capital][tag], &buildingOut{n})
+		c.w.Buildings[cc.Capital][tag] = append(c.w.Buildings[cc.Capital][tag], &buildingOut{c.econBuilding("building_government_administration", cc.Capital, tag, lv)})
 		added++
 	}
 	c.logf("Buildings: re-used %d vanilla buildings, dropped %d (no suitable owner), %d (owner lacks the technology), %d 1836 barracks (the armies come from EU5) and %d naval administrations and coastal forts of countries under 2M people (they can't pay for them), added %d government administrations and %d ports.", reused, noOwner, noTech, droppedMil, droppedNaval, added, ports)
