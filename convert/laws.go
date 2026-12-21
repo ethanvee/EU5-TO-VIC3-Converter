@@ -36,6 +36,24 @@ var lawGroupOrder = []string{"lawgroup_governance_principles", "lawgroup_distrib
 	"lawgroup_rights_of_women", "lawgroup_labor_rights", "lawgroup_labour_associations", "lawgroup_childrens_rights",
 	"lawgroup_free_speech", "lawgroup_health_system", "lawgroup_welfare"}
 
+// farmingFirst: lawGroupOrder with the farming law before schools, for
+// SocietalValues = weighted. Victoria 3's religious schools rule out
+// serfdom; deciding schools first blocked it for 68 of the 73 countries that
+// lean to serfdom in EU5.
+var farmingFirst = func() []string {
+	var o []string
+	for _, g := range lawGroupOrder {
+		switch g {
+		case "lawgroup_education_system":
+			o = append(o, "lawgroup_land_reform", g)
+		case "lawgroup_land_reform":
+		default:
+			o = append(o, g)
+		}
+	}
+	return o
+}()
+
 func (c *converter) loadLawMap() map[string]*lawGroupRules {
 	b, err := os.ReadFile(filepath.Join(c.opt.DataDir, "official", "law_map.txt"))
 	if err != nil {
@@ -241,7 +259,11 @@ func (c *converter) lawsByVote(cc *Country, lm map[string]*lawGroupRules, decent
 	}
 	have := map[string]bool{}
 	var laws []string
-	for _, g := range lawGroupOrder {
+	order := lawGroupOrder
+	if weighted {
+		order = farmingFirst
+	}
+	for _, g := range order {
 		gr := lm[g]
 		if gr == nil || (g == "lawgroup_navy_model" && !coastal) {
 			continue
