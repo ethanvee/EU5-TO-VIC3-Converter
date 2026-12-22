@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -222,6 +223,16 @@ func (wr *writer) coatOfArms() error {
 		return err
 	}
 	if f != nil {
+		if ev := wr.w.Events; ev != nil && ev.CivilWar != nil {
+			flag := ev.CivilWar.Country
+			if slices.Contains(reused, flag) {
+				flag = reusedFlagPrefix + flag
+			}
+			if err := wr.write("common/coat_of_arms/coat_of_arms/zz_eu5tovic3_civil_war.txt", warFlags(flag)); err != nil {
+				return err
+			}
+			reused = append(reused, warTags...)
+		}
 		if err := wr.reusedFlagDefinitions(reused); err != nil {
 			return err
 		}

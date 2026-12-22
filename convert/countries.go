@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -106,14 +107,27 @@ func (c *converter) assignTags() {
 		ec := c.s.Countries[id]
 		c.report("country %-8s (%s) -> %s (%s)", ec.Tag, c.countryName(ec), tag, how)
 	}
+	// a nation such as Italy stays free for whoever unites it, unless the
+	// country holds a good part of it (historical.go)
+	leave := func(id int64, tag string) bool {
+		if c.adaptEvents() && slices.Contains(eventTags, tag) {
+			return true
+		}
+		if !c.keepsNationFree(tag, func(st string) bool { return ownsState(id, st) }) {
+			return false
+		}
+		ec := c.s.Countries[id]
+		c.report("country %-8s (%s) doesn't get the tag %s: it holds too little of that nation, which can now be formed", ec.Tag, c.countryName(ec), tag)
+		return true
+	}
 	// pass 1: explicit table and identical tags with matching culture
 	for _, id := range alive {
 		ec := c.s.Countries[id]
-		if t := tableTag(ec); t != "" && c.g.Countries[t] != nil && !c.taken[t] {
+		if t := tableTag(ec); t != "" && c.g.Countries[t] != nil && !c.taken[t] && !leave(id, t) {
 			use(id, t, "country_mappings")
 			continue
 		}
-		if def := c.g.Countries[ec.Tag]; def != nil && !c.taken[ec.Tag] && def.Type != "decentralized" && hasCult(def.Cultures, c.countryCultures(ec)) {
+		if def := c.g.Countries[ec.Tag]; def != nil && !c.taken[ec.Tag] && def.Type != "decentralized" && hasCult(def.Cultures, c.countryCultures(ec)) && !leave(id, ec.Tag) {
 			use(id, ec.Tag, "same tag and culture")
 		}
 	}
@@ -147,7 +161,7 @@ func (c *converter) assignTags() {
 				continue
 			}
 			capital := def.Node.Str("capital", "")
-			if c.g.States[capital] == nil || !ownsState(id, capital) || !hasCult(def.Cultures, cults) {
+			if c.g.States[capital] == nil || !ownsState(id, capital) || !hasCult(def.Cultures, cults) || leave(id, tag) {
 				continue
 			}
 			score := vanillaPop[tag]

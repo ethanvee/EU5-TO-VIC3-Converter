@@ -164,7 +164,14 @@ func WriteTrainedAI(root, bestPath, vic3Install string) (string, error) {
 		game = vic3Install
 	}
 	notes := []string{}
-	src, err := os.ReadFile(filepath.Join(game, "common", "ai_strategies", "00_default_strategy.txt"))
+	// the mod may have changed a file already (historical events)
+	read := func(rel string) ([]byte, error) {
+		if b, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel))); err == nil {
+			return b, nil
+		}
+		return os.ReadFile(filepath.Join(game, filepath.FromSlash(rel)))
+	}
+	src, err := read("common/ai_strategies/00_default_strategy.txt")
 	if err != nil {
 		return "", err
 	}
@@ -218,7 +225,7 @@ func WriteTrainedAI(root, bestPath, vic3Install string) (string, error) {
 	aiRe := regexp.MustCompile(`\bai_weight\s*=\s*\{`)
 	reweighted := 0
 	for _, f := range files {
-		raw, err := os.ReadFile(f)
+		raw, err := read("common/technology/technologies/" + filepath.Base(f))
 		if err != nil {
 			continue
 		}

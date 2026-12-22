@@ -34,6 +34,7 @@ type Options struct {
 	CK3Cultures         string  // closest (cultures of a CK3 campaign take after the vanilla culture closest to them, default) | language (after the rough EU5 language the CK3 converter gives them, V1.24)
 	FormableCountries   string  // eu5 (converted cultures count as the vanilla culture they are made from when a nation is formed, default) | vanilla (V1.24)
 	HolyRomanEmpire     string  // power_bloc (the Holy Roman Empire is a power bloc led by the emperor, default) | off (V1.24)
+	HistoricalEvents    string  // adapted (Victoria 3's historical events happen where the converted world has countries for them, default) | vanilla (V1.24)
 	TradeCenters        string  // eu5 (by each country's part of EU5's foreign trade, default) | vanilla (where they were in 1836, V1.24)
 	// RulingGroups: estates (the strongest EU5 estates by power become the
 	// ruling interest groups; default) | off (Victoria 3 forms the government).
@@ -185,6 +186,8 @@ type World struct {
 	Formables *Formables
 	// Empire is the Holy Roman Empire as a power bloc (nil = none)
 	Empire *Empire
+	// Events: Victoria 3's historical events for this world (HistoricalEvents = adapted; nil = none)
+	Events *Events
 	// RankScale multiplies the prestige thresholds of the country ranks
 	// (1 = vanilla). See rankScale.
 	RankScale    float64
@@ -256,10 +259,11 @@ type converter struct {
 	provLit           map[string][2]float64
 	wealth            []step
 	litScale          float64
-	lawFacts          map[int64]*lawFact // lawrules.go
-	burStats          bureaucracyStats   // bureaucracy.go
-	eu5Unis           map[string]float64 // V3 tag -> EU5 universities on its land (universities.go)
-	academia          []string           // countries that got Academia for them
+	lawFacts          map[int64]*lawFact       // lawrules.go
+	burStats          bureaucracyStats         // bureaucracy.go
+	eu5Unis           map[string]float64       // V3 tag -> EU5 universities on its land (universities.go)
+	academia          []string                 // countries that got Academia for them
+	nations           map[string]*v3.Formation // historical.go
 }
 
 type provWeight struct {
@@ -312,6 +316,7 @@ func Convert(s *eu5.Save, g *v3.Game, pm *mapping.ProvinceMapping, names map[str
 	c.electedRulers()
 	c.formables()
 	c.holyRomanEmpire()
+	c.historicalEvents()
 	c.finalChecks()
 	return c.w, nil
 }

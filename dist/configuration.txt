@@ -393,6 +393,23 @@ FormableCountries = eu5
 #   off        - the princes start without any tie to each other. (V1.24)
 HolyRomanEmpire = power_bloc
 
+# Historical events of Victoria 3: the unifications of Germany and Italy, the
+# American Civil War, the Opium Wars and the Heavenly Kingdom (Taiping rebellion).
+#   adapted - (default) they can happen where the converted world has suitable
+#             countries for them; the log says for each one which.
+#             Unifications: cultures from EU5 count as the Victoria 3 culture
+#             they are closest to, and a small country with the name of a nation
+#             it holds little of doesn't keep others from forming that nation
+#             (needs FormableCountries = eu5).
+#             Civil war: for the biggest country in the Americas with slaves in
+#             some of its states and none in others.
+#             Opium Wars and Heavenly Kingdom: for China as a recognized power
+#             too. They still need a China that buys its opium abroad, and
+#             unrest in the south of it.
+#   vanilla - as in the normal game, where most of them need the countries and
+#             cultures of 1836 and so never start. (V1.24)
+HistoricalEvents = adapted
+
 # Ruling interest groups: off = Victoria 3 forms the first government.
 #              estates (default) = the strongest EU5 estate by power rules,
 #              with the second when it holds 90%+ of the first's power:

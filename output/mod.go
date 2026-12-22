@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -46,7 +47,7 @@ func WriteMod(w *convert.World, outDir, modDir, displayName string, logf func(st
 		return "", err
 	}
 	wr := &writer{root: root, w: w, logf: logf}
-	steps := []func() error{wr.metadata(modDir, displayName), wr.states, wr.pops, wr.buildings, wr.countryHistory,
+	steps := []func() error{wr.metadata(modDir, displayName), wr.historicalEvents, wr.states, wr.pops, wr.buildings, wr.countryHistory,
 		wr.diplomacy, wr.countryDefinitions, wr.countryFormations, wr.coatOfArms, wr.religions, wr.portraits, wr.cultures, wr.acceptanceModifiers, wr.countryRanks, wr.legacyModifier, wr.strongCrownModifier, wr.empirePowerBloc, wr.localization, wr.dynamicNames, wr.dynamicMapColors, wr.globalHistory, wr.arableLand, wr.military, wr.characters, wr.cityNames, wr.blankVanillaHistory}
 	for _, s := range steps {
 		if err := s(); err != nil {
@@ -221,6 +222,9 @@ func (wr *writer) countryHistory() error {
 		if cc.PrestigeLegacy > 0 {
 			fmt.Fprintf(&c, "\t\tadd_modifier = {\n\t\t\tname = eu5tovic3_great_power_legacy\n\t\t\tmonths = %d\n\t\t\tis_decaying = yes\n\t\t\tmultiplier = %d\n\t\t}\n",
 				convert.LegacyMonths, cc.PrestigeLegacy)
+		}
+		if ev := wr.w.Events; ev != nil && ev.CivilWar != nil && ev.CivilWar.Country == tag {
+			c.WriteString(warStart)
 		}
 		c.WriteString("\t}\n")
 		fmt.Fprintf(&p, "\tc:%s ?= {\n\t\teffect_starting_pop_wealth_%s = yes\n", tag, cc.Wealth)
@@ -499,6 +503,9 @@ func (wr *writer) countryDefinitions() error {
 				formable[n.Tag] = true
 			}
 		}
+		for _, tag := range wr.nationsOnTheWay() {
+			formable[tag] = true
+		}
 	}
 	// vanilla files, with the definitions of re-used tags updated
 	for _, f := range g.CountryFiles {
@@ -508,6 +515,10 @@ func (wr *writer) countryDefinitions() error {
 			if cc := wr.w.Countries[tag]; cc != nil {
 				nodes = append(nodes, defNode(cc, def.Node))
 				used[tag] = true
+			} else if ev := wr.w.Events; ev != nil && ev.CivilWar != nil && slices.Contains(warTags, tag) {
+				nodes = append(nodes, warDefinition(def.Node, wr.w.Countries[ev.CivilWar.Country], ev.CivilWar))
+			} else if ev != nil && ev.Heaven != nil && tag == rebelTag {
+				nodes = append(nodes, wr.rebelDefinition(def.Node, convert.WithKin(def.Cultures, ev.Kin), ev.Heaven))
 			} else if formable[tag] {
 				nodes = append(nodes, wr.formableDef(def))
 			} else {
@@ -656,6 +667,12 @@ func (wr *writer) localization() error {
 			if cc := wr.w.Countries[tag]; cc != nil && cc.Reused && cc.KeepName {
 				fmt.Fprintf(&rb, " %s:0 \"%s\"\n %s_ADJ:0 \"%s\"\n", tag, escapeLoc(cc.Name), tag, escapeLoc(cc.Adj))
 			}
+		}
+		if ev := wr.w.Events; ev != nil && ev.CivilWar != nil {
+			rb.WriteString(warNames(wr.w.Countries[ev.CivilWar.Country]) + warTexts(lang, ev.CivilWar))
+		}
+		if ev := wr.w.Events; ev != nil && ev.Heaven != nil {
+			rb.WriteString(wr.heavenTexts(lang, ev.Heaven))
 		}
 		// vanilla cultures an EU5 culture of the same key maps onto: EU5 name
 		for _, k := range keys(wr.w.CultureNames) {
@@ -827,6 +844,11 @@ func (wr *writer) dynamicNames() error {
 	keep := map[string]bool{}
 	for tag, cc := range wr.w.Countries {
 		if cc != nil && cc.Reused && cc.KeepName {
+			keep[tag] = true
+		}
+	}
+	if ev := wr.w.Events; ev != nil && ev.CivilWar != nil {
+		for _, tag := range warTags {
 			keep[tag] = true
 		}
 	}

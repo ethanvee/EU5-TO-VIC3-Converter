@@ -52,7 +52,7 @@ func (wr *writer) countryFormations() error {
 				nodes = append(nodes, n.Node)
 				continue
 			}
-			nodes = append(nodes, formationNode(n, f.Kin, f.Holders[n.Tag], f.AIStateLimit(n)))
+			nodes = append(nodes, wr.eventFormation(n.Tag, formationNode(n, f.Kin, f.Holders[n.Tag], f.AIStateLimit(n))))
 		}
 		if err := wr.write("common/country_formation/"+file, bom+head+pdx.Write(nodes, 0)); err != nil {
 			return err

@@ -53,10 +53,13 @@ func (f *Formables) AIStateLimit(n *v3.Formation) int { return aiFormationSize *
 
 // Cultures are the cultures that can form a nation: the ones given and the
 // converted cultures that count as them.
-func (f *Formables) Cultures(vanilla []string) []string {
+func (f *Formables) Cultures(vanilla []string) []string { return WithKin(vanilla, f.Kin) }
+
+// WithKin adds the converted cultures that count as these vanilla ones.
+func WithKin(vanilla []string, kin map[string][]string) []string {
 	out := slices.Clone(vanilla)
 	for _, cu := range vanilla {
-		for _, k := range f.Kin[cu] {
+		for _, k := range kin[cu] {
 			if !slices.Contains(out, k) {
 				out = append(out, k)
 			}
@@ -65,43 +68,51 @@ func (f *Formables) Cultures(vanilla []string) []string {
 	return out
 }
 
+// kinCultures are, for each vanilla culture, the converted cultures that count
+// as it: those made from it with a country of their own or enough people.
+func (c *converter) kinCultures() map[string][]string {
+	people, main := map[string]int{}, map[string]bool{}
+	for _, regs := range c.w.Regions {
+		for tag, r := range regs {
+			for _, p := range r.Pops {
+				people[p.Culture] += p.Size
+			}
+			if cc := c.w.Countries[tag]; cc != nil {
+				for _, cu := range cc.Cultures {
+					main[cu] = true
+				}
+			}
+		}
+	}
+	kin := map[string][]string{}
+	for _, nc := range c.w.NewCultures {
+		if main[nc.Key] || people[nc.Key] >= kinPeople {
+			kin[nc.Base] = append(kin[nc.Base], nc.Key)
+		}
+	}
+	for _, ks := range kin {
+		slices.Sort(ks)
+	}
+	return kin
+}
+
 func (c *converter) formables() {
 	if c.opt.FormableCountries == "vanilla" {
 		return
 	}
-	f := &Formables{Kin: map[string][]string{}, Holders: map[string][]string{}}
+	f := &Formables{Kin: c.kinCultures(), Holders: map[string][]string{}}
 	f.Files, f.ByFile = c.g.FormationFiles()
 	if len(f.Files) == 0 {
 		return
 	}
-	people := map[string]int{}
 	states := map[string]map[string]bool{} // country -> its states
 	for st, regs := range c.w.Regions {
-		for tag, r := range regs {
+		for tag := range regs {
 			if states[tag] == nil {
 				states[tag] = map[string]bool{}
 			}
 			states[tag][st] = true
-			for _, p := range r.Pops {
-				people[p.Culture] += p.Size
-			}
 		}
-	}
-	main := map[string]bool{}
-	for tag, cc := range c.w.Countries {
-		if len(states[tag]) > 0 {
-			for _, cu := range cc.Cultures {
-				main[cu] = true
-			}
-		}
-	}
-	for _, nc := range c.w.NewCultures {
-		if main[nc.Key] || people[nc.Key] >= kinPeople {
-			f.Kin[nc.Base] = append(f.Kin[nc.Base], nc.Key)
-		}
-	}
-	for _, ks := range f.Kin {
-		slices.Sort(ks)
 	}
 	share := func(cc *Country, cults []string) bool {
 		return slices.ContainsFunc(cc.Cultures, func(cu string) bool { return slices.Contains(cults, cu) })

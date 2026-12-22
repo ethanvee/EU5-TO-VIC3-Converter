@@ -221,6 +221,7 @@ func main() {
 		CK3Cultures:       strings.ToLower(get("", "CK3Cultures", "closest")),
 		FormableCountries: strings.ToLower(get("", "FormableCountries", "eu5")),
 		HolyRomanEmpire:   strings.ToLower(get("", "HolyRomanEmpire", "power_bloc")),
+		HistoricalEvents:  strings.ToLower(get("", "HistoricalEvents", "adapted")),
 		SlaveryLaw:        strings.ToLower(get("", "SlaveryLaw", "slaves")),
 		SlavePops:         strings.ToLower(get("", "SlavePops", "eu5")),
 		WorkerLaws:        strings.ToLower(get("", "WorkerLaws", "eu5")),

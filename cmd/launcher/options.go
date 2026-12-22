@@ -203,6 +203,10 @@ var optionColumns = []optionColumn{
 			{"power_bloc", "power bloc — the emperor leads a power bloc of all princes of the Empire (default)"},
 			{"off", "off — the princes start without ties to each other (V1.24)"},
 		}},
+		{Key: "HistoricalEvents", Label: "Historical events", Default: "adapted", Choices: []choice{
+			{"adapted", "adapted — unifications, civil war and Opium Wars for EU5's countries (default)"},
+			{"vanilla", "vanilla — only for Victoria 3's own countries and cultures (V1.24)"},
+		}},
 		{Key: "UnownedLand", Label: "Tribal land", Default: "natives", Choices: []choice{
 			{"natives", "natives — tribal nations unless a country holds half the state (default)"},
 			{"neighbours", "neighbours — the nearest country with land in the same state"},
