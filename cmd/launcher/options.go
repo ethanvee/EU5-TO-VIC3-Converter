@@ -200,7 +200,7 @@ var optionColumns = []optionColumn{
 			{"vanilla", "vanilla — only for Victoria 3's own cultures (V1.24)"},
 		}},
 		{Key: "HolyRomanEmpire", Label: "Holy Roman Empire", Default: "power_bloc", Choices: []choice{
-			{"power_bloc", "power bloc — the emperor leads a power bloc of all princes of the Empire (default)"},
+			{"power_bloc", "power bloc — the emperor leads a power bloc of all princes; loose ties break in the first years (default)"},
 			{"off", "off — the princes start without ties to each other (V1.24)"},
 		}},
 		{Key: "HistoricalEvents", Label: "Historical events", Default: "adapted", Choices: []choice{

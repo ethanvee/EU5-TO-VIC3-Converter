@@ -20,6 +20,10 @@ const (
 	empireGroup    = "principle_group_eu5tovic3_empire"
 	empireLevel    = "principle_eu5tovic3_empire_" // + 1, 2 or 3
 	empireName     = "EU5TOVIC3_HOLY_ROMAN_EMPIRE"
+
+	// what still binds the princes to the Empire at the start
+	princeModifier = "eu5tovic3_imperial_prince"
+	princeYears    = 5
 )
 
 // empirePowerBloc writes the Holy Roman Empire.
@@ -37,6 +41,7 @@ func (wr *writer) empirePowerBloc() error {
 		"common/power_bloc_identities/zz_eu5tovic3_identities.txt":             empireKind(e),
 		"common/power_bloc_principle_groups/zz_eu5tovic3_principle_groups.txt": empirePrincipleGroup,
 		"common/power_bloc_principles/zz_eu5tovic3_principles.txt":             empirePrinciples,
+		"common/static_modifiers/zz_eu5tovic3_empire.txt":                      empireModifier,
 	}
 	for f, text := range rules {
 		files["common/scripted_rules/"+f] = text
@@ -55,8 +60,11 @@ func (wr *writer) empirePowerBloc() error {
 // empireHistory creates the power bloc at the start.
 func empireHistory(e *convert.Empire) string {
 	var sb strings.Builder
-	sb.WriteString("# The Holy Roman Empire of the EU5 save (EU5 to Victoria 3 converter).\n# Subjects of its members belong to it as well.\n")
-	fmt.Fprintf(&sb, "POWER_BLOCS = {\n\tc:%s ?= {\n\t\tcreate_power_bloc = {\n\t\t\tname = %s\n", e.Leader, empireName)
+	sb.WriteString("# The Holy Roman Empire of the EU5 save (EU5 to Victoria 3 converter).\n# Subjects of its members belong to it as well.\nPOWER_BLOCS = {\n")
+	for _, m := range e.Members {
+		fmt.Fprintf(&sb, "\tc:%s ?= { add_modifier = { name = %s years = %d is_decaying = yes } }\n", m, princeModifier, princeYears)
+	}
+	fmt.Fprintf(&sb, "\tc:%s ?= {\n\t\tcreate_power_bloc = {\n\t\t\tname = %s\n", e.Leader, empireName)
 	if e.Color != [3]int{} {
 		fmt.Fprintf(&sb, "\t\t\tmap_color = { %d %d %d }\n", e.Color[0], e.Color[1], e.Color[2])
 	}
@@ -203,6 +211,15 @@ func empireKind(e *convert.Empire) string {
 `, empireIdentity, force, faith, e.Size)
 }
 
+// empireModifier holds the princes at first. A prince of the computer leaves
+// when the emperor's leverage on him is far below what he keeps for himself. In
+// a test game of December 2026 that was so for 14 of 91 princes, and 13 of them
+// were gone after three weeks. With this most of them stay for a while: worked
+// out with the leverage of that game, one leaves at once and two or three a year
+// after that, until it has faded and the Empire is what it was without it.
+const empireModifier = "# The Holy Roman Empire (EU5 to Victoria 3 converter): what still binds its princes to it at the start. It fades.\n" +
+	princeModifier + " = {\n\ticon = \"gfx/interface/icons/timed_modifier_icons/modifier_flag_positive.dds\"\n\tcountry_leverage_resistance_mult = -0.75\n}\n"
+
 // empirePrincipleGroup and empirePrinciples: the emperor's authority, EU5's law
 // on the power of the emperor. Every kind of power bloc needs a principle of
 // its own to hold together.
@@ -284,6 +301,8 @@ const empireTexts = ` ` + empireName + `:0 "$dyn_c_hre_monarchy$"
  ` + empireLevel + `1_desc:0 "$` + empireGroup + `_desc$"
  ` + empireLevel + `2_desc:0 "$` + empireGroup + `_desc$"
  ` + empireLevel + `3_desc:0 "$` + empireGroup + `_desc$"
+ ` + princeModifier + `:0 "Prince of the Empire"
+ ` + princeModifier + `_desc:0 "Old oaths and courts still bind this country to the Holy Roman Empire. They count for less every year."
  EU5TOVIC3_COHESION_LEGITIMACY:0 "[Concept('concept_power_bloc_leader','$concept_power_bloc_leader_extra_short|q$')] [concept_legitimacy]"
  EU5TOVIC3_COHESION_OTHER_FAITH:0 "[Concept('concept_power_bloc_member','$concept_power_bloc_members|q$')] of another faith than the Emperor"
  EU5TOVIC3_COHESION_NEW_MEMBERS:0 "More [Concept('concept_power_bloc_member','$concept_power_bloc_members|q$')] than at the start"

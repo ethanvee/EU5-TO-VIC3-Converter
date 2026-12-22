@@ -17,6 +17,8 @@ import (
 //     each one takes 2 cohesion, so 90 princes would leave none. The Empire has
 //     its own (output/empire.go), which stays together while the emperor is
 //     respected.
+//   - Old ties hold the princes at first and fade over five years, so that the
+//     loosest of them leave one by one instead of all in the first weeks.
 //   - EU5's law on the power of the emperor sets how far the emperor's own
 //     principle has come; the law on private war, the diet or the imperial
 //     religion gives a second one.

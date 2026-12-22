@@ -47,10 +47,16 @@ func TestEmpirePowerBloc(t *testing.T) {
 	}
 
 	h := pdx.ParseString(read("common/history/power_blocs/zz_eu5tovic3_power_blocs.txt"))
-	want := "POWER_BLOCS = { c:POL ?= { create_power_bloc = { name = EU5TOVIC3_HOLY_ROMAN_EMPIRE map_color = { 178 148 89 } founding_date = 962.2.2 identity = identity_eu5tovic3_empire principle = principle_eu5tovic3_empire_1 member = c:BAV member = c:SAX }" +
+	want := "POWER_BLOCS = { c:BAV ?= { add_modifier = { name = eu5tovic3_imperial_prince years = 5 is_decaying = yes } } c:SAX ?= { add_modifier = { name = eu5tovic3_imperial_prince years = 5 is_decaying = yes } } c:POL ?= { create_power_bloc = { name = EU5TOVIC3_HOLY_ROMAN_EMPIRE map_color = { 178 148 89 } founding_date = 962.2.2 identity = identity_eu5tovic3_empire principle = principle_eu5tovic3_empire_1 member = c:BAV member = c:SAX }" +
 		" if = { limit = { has_dlc_feature = power_bloc_features } power_bloc = { add_principle = principle_sacred_civics_1 } } } }"
 	if got := flat(h[0]); len(h) != 1 || got != want {
 		t.Errorf("history\n got %s\nwant %s", got, want)
+	}
+
+	// the tie of the princes: only a lower resistance to the emperor's leverage
+	tie := pdx.ParseString(read("common/static_modifiers/zz_eu5tovic3_empire.txt"))
+	if len(tie) != 1 || tie[0].Key != princeModifier || len(tie[0].Children) != 2 || tie[0].Float("country_leverage_resistance_mult", 0) != -0.75 {
+		t.Errorf("modifier of the princes: %v", tie)
 	}
 
 	// the identity: the principles, texts and rule all name the same one
@@ -93,7 +99,7 @@ func TestEmpirePowerBloc(t *testing.T) {
 	}
 	for _, lang := range languages {
 		text := read("localization/" + lang + "/eu5tovic3_empire_l_" + lang + ".yml")
-		for _, key := range append([]string{empireName, empireIdentity, empireIdentity + "_desc", empireGroup, empireGroup + "_desc", "EU5TOVIC3_COHESION_LEGITIMACY", "EU5TOVIC3_COHESION_OTHER_FAITH", "EU5TOVIC3_COHESION_NEW_MEMBERS"}, strings.Fields(strings.Join(names, "_desc ")+"_desc")...) {
+		for _, key := range append([]string{empireName, princeModifier, princeModifier + "_desc", empireIdentity, empireIdentity + "_desc", empireGroup, empireGroup + "_desc", "EU5TOVIC3_COHESION_LEGITIMACY", "EU5TOVIC3_COHESION_OTHER_FAITH", "EU5TOVIC3_COHESION_NEW_MEMBERS"}, strings.Fields(strings.Join(names, "_desc ")+"_desc")...) {
 			if !strings.Contains(text, "\n "+key+":0 \"") {
 				t.Errorf("%s has no %s", lang, key)
 			}

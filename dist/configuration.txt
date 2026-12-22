@@ -390,6 +390,8 @@ FormableCountries = eu5
 #                princes of the Empire are in it, whatever their number. It
 #                holds together as long as the emperor is respected; when a
 #                prince outgrows him, the crown can pass to that prince.
+#                Old ties hold the princes at first. They fade over five years,
+#                so the loosest princes leave one by one in that time.
 #   off        - the princes start without any tie to each other. (V1.24)
 HolyRomanEmpire = power_bloc
 
