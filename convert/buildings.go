@@ -168,7 +168,80 @@ func (c *converter) buildBuildings() {
 		c.w.Buildings[cc.Capital][tag] = append(c.w.Buildings[cc.Capital][tag], &buildingOut{c.econBuilding("building_government_administration", cc.Capital, tag, lv)})
 		added++
 	}
+	if n := c.mergeBuildings(); n > 0 {
+		c.logf("Buildings: %d vanilla buildings joined another of their type in the same state (several 1836 owners became one country; the game would only keep the last).", n)
+	}
+	c.startMethods()
 	c.logf("Buildings: re-used %d vanilla buildings, dropped %d (no suitable owner), %d (owner lacks the technology), %d 1836 barracks (the armies come from EU5) and %d naval administrations and coastal forts of countries under 2M people (they can't pay for them), added %d government administrations and %d ports.", reused, noOwner, noTech, droppedMil, droppedNaval, added, ports)
+}
+
+// mergeBuildings joins the buildings of one type in a state part, because the
+// game only keeps the last create_building of a type. It happens where several
+// 1836 owners of a state became one country: China, Britain and Portugal in
+// Guangdong, whose 32 trade center levels were lost to Hong Kong's 6. It returns
+// how many buildings were joined to another.
+func (c *converter) mergeBuildings() int {
+	merged := 0
+	for _, owners := range c.w.Buildings {
+		for o, bs := range owners {
+			first := map[string]*buildingOut{}
+			var kept []*buildingOut
+			for _, b := range bs {
+				t := strings.Trim(b.Node.Str("building", ""), "\"")
+				if f := first[t]; f != nil {
+					joinBuilding(f.Node, b.Node)
+					merged++
+					continue
+				}
+				first[t] = b
+				kept = append(kept, b)
+			}
+			owners[o] = kept
+		}
+	}
+	return merged
+}
+
+// joinBuilding adds the levels of building b to a. The production methods are
+// those of the larger one.
+func joinBuilding(a, b *pdx.Node) {
+	_, la := vanillaLevels(a)
+	_, lb := vanillaLevels(b)
+	const methods = "activate_production_methods"
+	if m := b.Get(methods); m != nil && (lb > la || a.Get(methods) == nil) {
+		var rest []*pdx.Node
+		for _, ch := range a.Children {
+			if ch.Key != methods {
+				rest = append(rest, ch)
+			}
+		}
+		a.Children = append(rest, m)
+	}
+	addLevels := func(n *pdx.Node, key string, v int) {
+		if l := n.Get(key); l != nil {
+			l.Value = itoa(atoiSafe(l.Value) + v)
+		}
+	}
+	own := a.Get("add_ownership")
+	switch from := b.Get("add_ownership"); {
+	case own == nil:
+		addLevels(a, "level", lb)
+	case from == nil:
+		if len(own.Children) > 0 {
+			addLevels(own.Children[0], "levels", lb)
+		}
+	default:
+	entries:
+		for _, e := range from.Children {
+			for _, x := range own.Children {
+				if x.Key == e.Key && x.Str("country", "") == e.Str("country", "") && x.Str("type", "") == e.Str("type", "") && x.Str("region", "") == e.Str("region", "") {
+					addLevels(x, "levels", e.Int("levels", 0))
+					continue entries
+				}
+			}
+			own.Children = append(own.Children, e)
+		}
+	}
 }
 
 // anyTech: buildings are unlocked by any one of their technologies.

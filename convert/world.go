@@ -28,6 +28,7 @@ type Options struct {
 	Taxation            string  // eu5 (tax law and tax level from who paid EU5's taxes and how much, default) | off (law_map.txt votes, V1.24)
 	SocietalValues      string  // weighted (EU5 societal values vote by strength; farming law from serfdom leaning, nobles and peasants; trade and economic system from the free trade leaning, burghers and policies, default) | off (V1.24)
 	StartingTech        string  // vanilla (every settled country gets the technologies vanilla's tiers 1-5 start with, default) | off (V1.24)
+	ProductionMethods   string  // vanilla (buildings start on better methods as often as vanilla 1836's, default) | first (on the simplest ones, V1.24)
 	TechRanking         string  // size (big countries ranked among big ones, small among small; default) | world (all together, as in the ParadoxGameConverters converter)
 	// RulingGroups: estates (the strongest EU5 estates by power become the
 	// ruling interest groups; default) | off (Victoria 3 forms the government).
@@ -215,6 +216,7 @@ type converter struct {
 	locPops           map[string]map[[2]int]float64 // eu5 location -> (culture,religion) -> people
 	provPops          map[string]map[[2]int]float64 // v3 province -> (culture,religion) -> people
 	eu5ToTag          map[int64]string
+	pmShares          map[methodGroup][]float64
 	provOwnerID       map[string]int64
 	vanillaStateTotal map[string]float64
 	vanillaStateCult  map[string]map[string]float64

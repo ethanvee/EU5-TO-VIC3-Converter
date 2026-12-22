@@ -5,6 +5,7 @@ import (
 	"strconv"
 
 	"eu5tovic3/pdx"
+	"eu5tovic3/v3"
 )
 
 // EU5 roads -> Victoria 3 infrastructure.
@@ -14,13 +15,16 @@ import (
 // (gravel road 1, paved 2, modern 3, railroad 4; land without roads 0). A state
 // paved all over gets +10, about what a navigable river gives in Victoria 3.
 // Where EU5 had railroads and the owner has Victoria 3's railways technology,
-// they become railway buildings (+20 infrastructure a level, up to 3 levels by
-// the share of the state's land along EU5 railroads) instead.
+// they become railway buildings (+20 infrastructure a level) instead: one level
+// per state, and engine factories to supply them. EU5 worlds of the 1830s are
+// laid with railroads all over; as many levels as the land would give (up to 3 a
+// state, V1.24) made 150 railways for the engines of 16, while all of vanilla
+// 1836 has 18.
 
 const (
 	infraPerRoadLevel = 5
 	maxRoadInfra      = 20
-	maxRailLevels     = 3 // a state laid with railroads all over; vanilla 1836 Britain has 1-2 per state
+	maxRailLevels     = 3 // with ProductionMethods = first: a state laid with railroads all over
 )
 
 func (c *converter) buildRoads() {
@@ -59,6 +63,7 @@ func (c *converter) buildRoads() {
 	railReq := c.tech.BuildingReq["building_railway"]
 	c.w.RoadInfra = map[string]map[string]int{}
 	parts, railLevels := 0, 0
+	railsOf := map[string]bool{}
 	for k, a := range subs {
 		cc := c.w.Countries[k.o]
 		if cc == nil || a.w <= 0 || c.w.Regions[k.st][k.o] == nil {
@@ -66,8 +71,13 @@ func (c *converter) buildRoads() {
 		}
 		lv, rails := a.lv, 0
 		if a.rail/a.w >= 0.05 && cc.Kind == "converted" && (len(railReq) == 0 || anyTech(c.techsOf(cc), railReq)) {
-			rails = c.addRailway(k.st, k.o, int(math.Max(1, math.Round(a.rail/a.w*maxRailLevels))))
+			n := 1
+			if c.opt.ProductionMethods == "first" {
+				n = int(math.Max(1, math.Round(a.rail/a.w*maxRailLevels)))
+			}
+			rails = c.addRailway(k.st, k.o, n)
 			railLevels += rails
+			railsOf[k.o] = true
 			lv -= a.rail // land along railroads counts as modern road (level 3) here; the railway buildings come on top
 		}
 		bonus := int(math.Round(math.Min(maxRoadInfra, lv/a.w*infraPerRoadLevel)))
@@ -84,7 +94,70 @@ func (c *converter) buildRoads() {
 		c.w.RoadInfra[k.st][k.o] = bonus
 		parts++
 	}
-	c.logf("Infrastructure: %d EU5 roads give %d state parts an EU5 Roads modifier (+%d infrastructure per average road level), and EU5 railroads become %d railway levels.", len(c.s.Roads), parts, infraPerRoadLevel, railLevels)
+	engines := 0
+	if c.opt.ProductionMethods != "first" {
+		for _, o := range sortedKeys(railsOf) {
+			engines += c.supplyEngines(o)
+		}
+	}
+	c.logf("Infrastructure: %d EU5 roads give %d state parts an EU5 Roads modifier (+%d infrastructure per average road level), and EU5 railroads become %d railway levels, with %d engine factory levels more to supply them.", len(c.s.Roads), parts, infraPerRoadLevel, railLevels, engines)
+}
+
+// supplyEngines gives a country with railways enough engine factories for them,
+// in the state with most of its heavy industry, and returns the levels added.
+func (c *converter) supplyEngines(o string) int {
+	const factory, railway = "building_motor_industry", "building_railway"
+	perLevel := func(t string, goods func(*v3.PMDef) map[string]float64) float64 {
+		for _, g := range c.tech.BuildingPMGs[t] {
+			if pms := c.tech.PMGs[g]; len(pms) > 0 && c.tech.PMs[pms[0]] != nil && goods(c.tech.PMs[pms[0]])["engines"] > 0 {
+				return goods(c.tech.PMs[pms[0]])["engines"]
+			}
+		}
+		return 0
+	}
+	uses := perLevel(railway, func(d *v3.PMDef) map[string]float64 { return d.In })
+	makes := perLevel(factory, func(d *v3.PMDef) map[string]float64 { return d.Out })
+	if uses <= 0 || makes <= 0 || !anyTech(c.techsOf(c.w.Countries[o]), c.tech.BuildingReq[factory]) {
+		return 0
+	}
+	best, bestScore, need := "", -1.0, 0.0
+	for _, st := range sortedKeys(c.w.Regions) {
+		r := c.w.Regions[st][o]
+		if r == nil {
+			continue
+		}
+		score := float64(r.Total) / 1e9 // the most people, when it has no heavy industry
+		for _, b := range c.w.Buildings[st][o] {
+			t, lv := vanillaLevels(b.Node)
+			switch {
+			case t == railway:
+				need += uses * float64(lv)
+			case t == factory:
+				need -= makes * float64(lv)
+			}
+			if c.tech.BuildingGroup[t] == "bg_heavy_industry" {
+				score += float64(lv)
+			}
+		}
+		if score > bestScore {
+			best, bestScore = st, score
+		}
+	}
+	n := int(math.Ceil(need / makes))
+	if best == "" || n <= 0 {
+		return 0
+	}
+	for _, b := range c.w.Buildings[best][o] {
+		if own := b.Node.Get("add_ownership"); b.Node.Str("building", "") == factory && own != nil {
+			own.Children = append(own.Children, c.econBuilding(factory, best, o, n).Get("add_ownership").Children...)
+			return n
+		}
+	}
+	if c.w.Buildings[best] == nil {
+		c.w.Buildings[best] = map[string][]*buildingOut{}
+	}
+	c.w.Buildings[best][o] = append(c.w.Buildings[best][o], &buildingOut{c.econBuilding(factory, best, o, n)})
+	return n
 }
 
 // addRailway makes sure the owner has n railway levels in the state (it may

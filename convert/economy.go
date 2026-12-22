@@ -380,6 +380,7 @@ func (c *converter) eu5Economy() (econ, map[string]bool) {
 	})
 
 	out := econ{}
+	var mines []string // mines added because fewer owners know the engine pump
 	placedTotal, wanted := 0, 0
 	scale := c.economyScale()
 	for _, t := range order {
@@ -404,6 +405,19 @@ func (c *converter) eu5Economy() (econ, map[string]bool) {
 		}
 		if len(share) == 0 {
 			continue
+		}
+		if c.tech.BuildingGroup[t] == "bg_mining" && c.opt.ProductionMethods != "first" {
+			able := map[subKey]float64{}
+			for k, s := range share {
+				if fits(k, t) {
+					able[k] = s
+				}
+			}
+			if f := c.minesFactor(t, able); f > 1 {
+				more := int(math.Round(f*scale*float64(vanTotal[t]))) - n
+				mines = append(mines, fmt.Sprintf("%s +%d", strings.ReplaceAll(strings.TrimPrefix(t, "building_"), "_", " "), more))
+				n += more
+			}
 		}
 		wanted += n
 		placed := map[subKey]int{}
@@ -472,6 +486,9 @@ func (c *converter) eu5Economy() (econ, map[string]bool) {
 	}
 	c.logf("Economy: %d EU5 buildings and %d RGOs place %d of %d Victoria 3 building levels (vanilla 1836 world total x%.2f) state by state; the rest did not fit (arable land, resources, technology or workers).",
 		nBuild, nRaw, placedTotal, wanted, scale)
+	if len(mines) > 0 {
+		c.logf("Mines: fewer of their owners than in vanilla 1836 know the engine pump, so there are more mines to make as much (x%.2f): %s.", scale, strings.Join(mines, ", "))
+	}
 	return out, targets
 }
 

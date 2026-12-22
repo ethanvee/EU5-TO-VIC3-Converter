@@ -300,6 +300,20 @@ Bureaucrats = eu5
 #              rationalism and the bureaucracy technology, with what they need.
 StartingTech = vanilla
 
+# Production methods the factories, mines and farms from EU5 start on.
+#   vanilla - (default) better methods as often as in vanilla 1836, for each
+#           kind of building: the countries with the most production
+#           technologies start on the best they know (dye workshops, lathes,
+#           saw mills, engine pumps).
+#           Luxury clothes and furniture, porcelain, liquor, wool, potatoes and
+#           fruit are made where EU5 made them. Where few owners know the
+#           engine pump there are more mines, so the world has as much iron and
+#           coal as vanilla; EU5 railroads become one railway level per state,
+#           with the engine factories to supply them.
+#   first - every building starts on its simplest method, so the world has no
+#           hardwood, porcelain or luxuries at first and few tools. (V1.24)
+ProductionMethods = vanilla
+
 # Technology ranking: how EU5 advances become Victoria 3 technologies.
 #   size  - (default) big countries (2M+ people in a world the size of 1836's)
 #           are compared with big ones and small ones with small ones, and each

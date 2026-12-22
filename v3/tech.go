@@ -10,7 +10,8 @@ import (
 
 // TechData holds what the converter needs to respect Victoria 3's technology rules.
 type TechData struct {
-	TierTechs        map[int]map[string]bool // effect_starting_technology_tier_N_tech -> researched techs
+	TierTechs        map[int]map[string]bool    // effect_starting_technology_tier_N_tech -> researched techs
+	CountryTechs     map[string]map[string]bool // vanilla 1836 country -> researched techs
 	LawGroup         map[string]string
 	LawReq           map[string][]string
 	BuildingReq      map[string][]string
@@ -25,15 +26,26 @@ type TechData struct {
 	PMGs             map[string][]string
 	BuildingPMGs     map[string][]string
 	PMReq            map[string][]string
+	PMs              map[string]*PMDef
 	ReligionHeritage map[string]string
 	Laws             map[string]*LawDef
 	Techs            map[string]bool     // every technology that exists
 	TechReq          map[string][]string // technology -> unlocking_technologies (all needed)
+	TechCategory     map[string]string   // technology -> production, military or society
 	UnitReq          map[string][]string // combat unit and ship types -> unlocking_technologies
 	CharacterTraits  map[string]bool
 	// InstitutionMax: technology or law -> institution -> levels it adds to
 	// the highest level a country may have (never under 1 nor over 5)
 	InstitutionMax map[string]map[string]int
+}
+
+// PMDef is what decides whether a building can start on a production method.
+type PMDef struct {
+	In, Out map[string]float64 // goods used and made per level
+	Needs   []string           // unlocking_production_methods (any one will do)
+	// Limited: it also needs a law, a principle, a region, a religion or a
+	// company, or some laws rule it out
+	Limited bool
 }
 
 // LawDef is what decides whether a law can be set at game start.
@@ -64,6 +76,29 @@ func (t *TechData) HasAll(set map[string]bool, req []string) bool {
 	return true
 }
 
+func pmDef(n *pdx.Node) *PMDef {
+	p := &PMDef{In: map[string]float64{}, Out: map[string]float64{}, Needs: n.ListOf("unlocking_production_methods")}
+	for _, c := range n.Children {
+		switch {
+		case c.Key == "unlocking_technologies" || c.Key == "unlocking_production_methods":
+		case strings.HasPrefix(c.Key, "unlocking_") || strings.HasPrefix(c.Key, "disallowing_"):
+			p.Limited = true
+		}
+	}
+	for _, m := range n.Get("building_modifiers").Get("workforce_scaled").Kids() {
+		v, err := strconv.ParseFloat(m.Value, 64)
+		if err != nil {
+			continue
+		}
+		if g, ok := strings.CutPrefix(m.Key, "goods_input_"); ok {
+			p.In[strings.TrimSuffix(g, "_add")] += v
+		} else if g, ok := strings.CutPrefix(m.Key, "goods_output_"); ok {
+			p.Out[strings.TrimSuffix(g, "_add")] += v
+		}
+	}
+	return p
+}
+
 var (
 	tierRe    = regexp.MustCompile(`^effect_starting_technology_tier_(\d+)_tech$`)
 	instMaxRe = regexp.MustCompile(`^country_institution_([a-z_]+)_max_investment_add$`)
@@ -80,9 +115,9 @@ func (g *Game) LoadTechCached() *TechData {
 
 func (g *Game) LoadTech() *TechData {
 	common := filepath.Join(g.Dir, "common")
-	t := &TechData{TierTechs: map[int]map[string]bool{}, LawGroup: map[string]string{}, LawReq: map[string][]string{},
-		BuildingReq: map[string][]string{}, BuildingGroup: map[string]string{}, BuildingJobs: map[string]float64{}, BuildingCoastal: map[string]bool{}, TaxCapacityTechs: map[string]float64{}, PMTaxCapacity: map[string]float64{}, PMBureaucracy: map[string]float64{}, PMPaperIn: map[string]float64{}, PMPaperOut: map[string]float64{}, PMGs: map[string][]string{}, BuildingPMGs: map[string][]string{}, PMReq: map[string][]string{}, ReligionHeritage: map[string]string{},
-		Laws: map[string]*LawDef{}, Techs: map[string]bool{}, TechReq: map[string][]string{}, UnitReq: map[string][]string{}, CharacterTraits: map[string]bool{}, InstitutionMax: map[string]map[string]int{}}
+	t := &TechData{TierTechs: map[int]map[string]bool{}, CountryTechs: map[string]map[string]bool{}, LawGroup: map[string]string{}, LawReq: map[string][]string{},
+		BuildingReq: map[string][]string{}, BuildingGroup: map[string]string{}, BuildingJobs: map[string]float64{}, BuildingCoastal: map[string]bool{}, TaxCapacityTechs: map[string]float64{}, PMTaxCapacity: map[string]float64{}, PMBureaucracy: map[string]float64{}, PMPaperIn: map[string]float64{}, PMPaperOut: map[string]float64{}, PMGs: map[string][]string{}, BuildingPMGs: map[string][]string{}, PMReq: map[string][]string{}, PMs: map[string]*PMDef{}, ReligionHeritage: map[string]string{},
+		Laws: map[string]*LawDef{}, Techs: map[string]bool{}, TechReq: map[string][]string{}, TechCategory: map[string]string{}, UnitReq: map[string][]string{}, CharacterTraits: map[string]bool{}, InstitutionMax: map[string]map[string]int{}}
 	maxInstitution := func(n *pdx.Node) {
 		for _, m := range n.Get("modifier").Kids() {
 			if s := instMaxRe.FindStringSubmatch(m.Key); s != nil {
@@ -119,6 +154,7 @@ func (g *Game) LoadTech() *TechData {
 				eraTechs[era] = append(eraTechs[era], n.Key)
 				t.Techs[n.Key] = true
 				t.TechReq[n.Key] = n.ListOf("unlocking_technologies")
+				t.TechCategory[n.Key] = n.Str("category", "")
 				maxInstitution(n)
 				if v := n.Get("modifier").Float("state_tax_capacity_add", 0); v > 0 {
 					t.TaxCapacityTechs[n.Key] = v
@@ -161,6 +197,19 @@ func (g *Game) LoadTech() *TechData {
 		collect(effects[i], set, 0)
 		t.TierTechs[i] = set
 	}
+	// the technologies every vanilla 1836 country starts with
+	eachFile(filepath.Join(common, "history", "countries"), func(f string, ns []*pdx.Node) {
+		for _, top := range ns {
+			for _, cn := range top.Children {
+				if tag, ok := strings.CutPrefix(cn.Key, "c:"); ok && cn.IsBlock {
+					if t.CountryTechs[tag] == nil {
+						t.CountryTechs[tag] = map[string]bool{}
+					}
+					collect(cn, t.CountryTechs[tag], 0)
+				}
+			}
+		}
+	})
 	eachFile(filepath.Join(common, "laws"), func(f string, ns []*pdx.Node) {
 		for _, n := range ns {
 			if n.IsBlock && strings.HasPrefix(n.Key, "law_") {
@@ -183,8 +232,12 @@ func (g *Game) LoadTech() *TechData {
 	pmJobs := map[string]float64{}
 	eachFile(filepath.Join(common, "production_methods"), func(f string, ns []*pdx.Node) {
 		for _, n := range ns {
-			if n.IsBlock && strings.HasPrefix(n.Key, "pm_") {
-				t.PMReq[n.Key] = n.ListOf("unlocking_technologies")
+			if !n.IsBlock {
+				continue
+			}
+			t.PMReq[n.Key] = n.ListOf("unlocking_technologies")
+			t.PMs[n.Key] = pmDef(n)
+			if strings.HasPrefix(n.Key, "pm_") {
 				jobs := 0.0
 				for _, m := range n.Get("building_modifiers").Get("level_scaled").Kids() {
 					if strings.HasPrefix(m.Key, "building_employment_") && strings.HasSuffix(m.Key, "_add") {
