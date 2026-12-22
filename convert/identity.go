@@ -128,7 +128,7 @@ func (c *converter) culture(id int) string {
 	if _, ok := c.g.Cultures[name]; ok && name != "" {
 		v, how = name, "same name"
 	} else if v = c.ruleMatch(name, "", "", ""); v != "" {
-		how = "culture_map"
+		v, how = c.ck3Culture(id, v, "culture_map")
 	} else if v = c.geoCulture[id]; v != "" {
 		how = "geography"
 	}
@@ -323,6 +323,7 @@ func (c *converter) prepareGeoCultures() {
 		}
 	}
 	c.geoCulture = map[int]string{}
+	c.geoScore = map[int]map[string]float64{}
 	for id, states := range byState {
 		score := map[string]float64{}
 		for st, v := range states {
@@ -344,7 +345,7 @@ func (c *converter) prepareGeoCultures() {
 				}
 			}
 		}
-		c.geoCulture[id] = argmax(score)
+		c.geoCulture[id], c.geoScore[id] = argmax(score), score
 	}
 }
 

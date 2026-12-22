@@ -328,6 +328,26 @@ ProductionMethods = vanilla
 #           advances push large ones down. (V1.24)
 TechRanking = size
 
+# Cultures from a CK3 campaign: which Victoria 3 culture they take their names,
+# faces and traits from.
+#   closest  - (default) the one in data/ck3_cultures.txt, else the one with the
+#              same name, else the one of the same family that lives where they
+#              live: Anglo-Saxons are British, Turkish are Turkish.
+#   language - by their EU5 language only, which the CK3 to EU5 converter fills
+#              in roughly: Anglo-Saxons are Dutch, Turkish are Persian. (V1.24)
+CK3Cultures = closest
+
+# Nations that can be formed (Germany, Great Britain, Al-Andalus and so on).
+#   eu5     - (default) cultures from EU5 count as the Victoria 3 culture they
+#             are closest to, so Prussians, Bavarians and Saxons can unite
+#             Germany. The land a nation needs is that of the normal game.
+#             Computer countries keep their EU5 name when they held that land
+#             from the start, or are more than three times the size of the
+#             nation; you can form it.
+#   vanilla - only Victoria 3's own cultures, which few converted countries
+#             have. (V1.24)
+FormableCountries = eu5
+
 # Ruling interest groups: off = Victoria 3 forms the first government.
 #              estates (default) = the strongest EU5 estate by power rules,
 #              with the second when it holds 90%+ of the first's power:

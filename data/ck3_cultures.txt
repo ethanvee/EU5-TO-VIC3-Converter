@@ -1,0 +1,29 @@
+# The Victoria 3 culture that cultures from a CK3 campaign are closest to (it
+# decides their names, faces, traits and which nations they can form).
+#
+# Only for cultures the CK3 to EU5 converter made. It gives whole groups of
+# cultures one rough language (Anglo-Saxons speak Frisian), so the official
+# culture table can't tell them apart. A culture that isn't in this list gets the
+# Victoria 3 culture with the same name, or else the one of its language family
+# that lives where its people live.
+#   ck3_culture = victoria_3_culture
+anglo_saxon = british
+welsh_anglo_saxon = british
+norman_anglo_saxon = british
+norse_anglo_saxon = british
+english = british
+scottish = scottish
+cumbrian = welsh
+cornish = welsh
+pictish = scottish_gaelic
+gaelic = scottish_gaelic
+carantanian = slovene
+slovien = slovak
+moravian = czech
+pommeranian = polish
+polanian = polish
+polabian = sorb
+papuan = melanesian
+amis = yuanzhumin
+iloko = ilocano
+bashkortid = bashkir

@@ -16,7 +16,13 @@ type CultureDef struct {
 	Language string             // the language that dialect belongs to (or Dialect itself)
 	Groups   []string           // culture_groups
 	Demand   map[string]float64 // goods_demand_modifier (EU5 good -> demand multiplier)
+	// FromCK3: made by the CK3 to EU5 converter, which gives whole groups of
+	// cultures one language (every Italian culture speaks Sicilian)
+	FromCK3 bool
 }
+
+// ck3CultureFile is the file the CK3 to EU5 converter writes its cultures to.
+const ck3CultureFile = "00_converted_cultures.txt"
 
 // ReligionDef is an EU5 religion definition (in_game/common/religions).
 type ReligionDef struct {
@@ -129,12 +135,17 @@ func advanceDef(n *pdx.Node) *AdvanceDef {
 
 // walkScript calls fn for every .txt file under dir (sorted, as the game loads them).
 func walkScript(dir string, fn func(nodes []*pdx.Node)) {
+	walkScriptFiles(dir, func(_ string, nodes []*pdx.Node) { fn(nodes) })
+}
+
+// walkScriptFiles is walkScript with the name of each file.
+func walkScriptFiles(dir string, fn func(file string, nodes []*pdx.Node)) {
 	filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(strings.ToLower(p), ".txt") {
 			return nil
 		}
 		if b, err := os.ReadFile(p); err == nil {
-			fn(pdx.Parse(b))
+			fn(d.Name(), pdx.Parse(b))
 		}
 		return nil
 	})
@@ -163,12 +174,12 @@ func LoadDefs(gameDir string, modDirs []string) *Defs {
 		})
 	}
 	for _, r := range roots {
-		walkScript(filepath.Join(r, "in_game", "common", "cultures"), func(ns []*pdx.Node) {
+		walkScriptFiles(filepath.Join(r, "in_game", "common", "cultures"), func(file string, ns []*pdx.Node) {
 			for _, n := range ns {
 				if !n.IsBlock || n.Key == "" {
 					continue
 				}
-				c := &CultureDef{Name: n.Key, Dialect: n.Str("language", ""), Groups: n.ListOf("culture_groups")}
+				c := &CultureDef{Name: n.Key, Dialect: n.Str("language", ""), Groups: n.ListOf("culture_groups"), FromCK3: strings.EqualFold(file, ck3CultureFile)}
 				if gd := n.Get("goods_demand_modifier"); gd != nil {
 					c.Demand = map[string]float64{}
 					for _, x := range gd.Children {

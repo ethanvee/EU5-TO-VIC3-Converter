@@ -30,6 +30,8 @@ type Options struct {
 	StartingTech        string  // vanilla (every settled country gets the technologies vanilla's tiers 1-5 start with, default) | off (V1.24)
 	ProductionMethods   string  // vanilla (buildings start on better methods as often as vanilla 1836's, default) | first (on the simplest ones, V1.24)
 	TechRanking         string  // size (big countries ranked among big ones, small among small; default) | world (all together, as in the ParadoxGameConverters converter)
+	CK3Cultures         string  // closest (cultures of a CK3 campaign take after the vanilla culture closest to them, default) | language (after the rough EU5 language the CK3 converter gives them, V1.24)
+	FormableCountries   string  // eu5 (converted cultures count as the vanilla culture they are made from when a nation is formed, default) | vanilla (V1.24)
 	// RulingGroups: estates (the strongest EU5 estates by power become the
 	// ruling interest groups; default) | off (Victoria 3 forms the government).
 	// StrongCrown: on (countries with absolute rule or 65%+ crown power get a
@@ -170,6 +172,8 @@ type World struct {
 	Homelands map[string][]string
 	Claims    map[string][]string
 	Pacts     []Pact
+	// Formables: countries that can be formed (FormableCountries = eu5; nil = as in vanilla)
+	Formables *Formables
 	// RankScale multiplies the prestige thresholds of the country ranks
 	// (1 = vanilla). See rankScale.
 	RankScale    float64
@@ -228,6 +232,8 @@ type converter struct {
 	adj               map[string][]string
 	coast             map[string]bool // provinces that border the sea (coast.go)
 	cultRules         []*cultureRule
+	ck3Cultures       map[string]string          // data/ck3_cultures.txt
+	geoScore          map[int]map[string]float64 // EU5 culture id -> V3 culture -> people living among it
 	cultCache         map[cultKey]string
 	homes             *homelandData  // homelands.go
 	geoCulture        map[int]string // EU5 culture id -> V3 culture by geography
@@ -290,6 +296,7 @@ func Convert(s *eu5.Save, g *v3.Game, pm *mapping.ProvinceMapping, names map[str
 	c.greatPowerLegacy()
 	c.estateGovernment()
 	c.electedRulers()
+	c.formables()
 	c.finalChecks()
 	return c.w, nil
 }

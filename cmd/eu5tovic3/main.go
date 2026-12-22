@@ -216,6 +216,8 @@ func main() {
 		Bureaucracy:       strings.ToLower(get("", "Bureaucracy", "enough")),
 		ProductionMethods: strings.ToLower(get("", "ProductionMethods", "vanilla")),
 		TechRanking:       strings.ToLower(get("", "TechRanking", "size")),
+		CK3Cultures:       strings.ToLower(get("", "CK3Cultures", "closest")),
+		FormableCountries: strings.ToLower(get("", "FormableCountries", "eu5")),
 		SlaveryLaw:        strings.ToLower(get("", "SlaveryLaw", "slaves")),
 		WorkerLaws:        strings.ToLower(get("", "WorkerLaws", "eu5")),
 		Bureaucrats:       strings.ToLower(get("", "Bureaucrats", "eu5")),

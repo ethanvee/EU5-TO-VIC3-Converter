@@ -47,7 +47,7 @@ func WriteMod(w *convert.World, outDir, modDir, displayName string, logf func(st
 	}
 	wr := &writer{root: root, w: w, logf: logf}
 	steps := []func() error{wr.metadata(modDir, displayName), wr.states, wr.pops, wr.buildings, wr.countryHistory,
-		wr.diplomacy, wr.countryDefinitions, wr.coatOfArms, wr.religions, wr.portraits, wr.cultures, wr.acceptanceModifiers, wr.countryRanks, wr.legacyModifier, wr.strongCrownModifier, wr.localization, wr.dynamicNames, wr.dynamicMapColors, wr.globalHistory, wr.arableLand, wr.military, wr.characters, wr.cityNames, wr.blankVanillaHistory}
+		wr.diplomacy, wr.countryDefinitions, wr.countryFormations, wr.coatOfArms, wr.religions, wr.portraits, wr.cultures, wr.acceptanceModifiers, wr.countryRanks, wr.legacyModifier, wr.strongCrownModifier, wr.localization, wr.dynamicNames, wr.dynamicMapColors, wr.globalHistory, wr.arableLand, wr.military, wr.characters, wr.cityNames, wr.blankVanillaHistory}
 	for _, s := range steps {
 		if err := s(); err != nil {
 			return "", err
@@ -489,6 +489,14 @@ func defNode(cc *convert.Country, base *pdx.Node) *pdx.Node {
 func (wr *writer) countryDefinitions() error {
 	g := wr.w.Game
 	used := map[string]bool{}
+	formable := map[string]bool{}
+	if f := wr.w.Formables; f != nil {
+		for _, ns := range f.ByFile {
+			for _, n := range ns {
+				formable[n.Tag] = true
+			}
+		}
+	}
 	// vanilla files, with the definitions of re-used tags updated
 	for _, f := range g.CountryFiles {
 		var nodes []*pdx.Node
@@ -497,6 +505,8 @@ func (wr *writer) countryDefinitions() error {
 			if cc := wr.w.Countries[tag]; cc != nil {
 				nodes = append(nodes, defNode(cc, def.Node))
 				used[tag] = true
+			} else if formable[tag] {
+				nodes = append(nodes, wr.formableDef(def))
 			} else {
 				nodes = append(nodes, def.Node)
 			}
