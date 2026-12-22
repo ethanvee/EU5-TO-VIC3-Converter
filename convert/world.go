@@ -47,6 +47,9 @@ type Options struct {
 	// and examination laws first; default) | votes (law_map.txt and the
 	// nobles' power only).
 	SlaveryLaw, WorkerLaws, Bureaucrats string
+	// SlavePops: eu5 (EU5 slaves become slave pops where the country's law
+	// allows slavery; default) | free (they become free people).
+	SlavePops string
 	// Bureaucracy: enough (administrations and centralization for the
 	// bureaucracy a country uses, and paper mills to supply them; default) |
 	// control (administrations from EU5 control only).
@@ -143,6 +146,7 @@ type Country struct {
 type PopOut struct {
 	Culture, Religion string
 	Size              int
+	Slaves            bool
 }
 
 // RegionState is the part of a state owned by one country.
@@ -287,6 +291,7 @@ func Convert(s *eu5.Save, g *v3.Game, pm *mapping.ProvinceMapping, names map[str
 	c.raiseArableLand()
 	c.buildHomelandsAndClaims()
 	c.permittedLaws()
+	c.settleSlaves()
 	c.logHomelands()
 	c.markRecentColonies()
 	c.buildDiplomacy()

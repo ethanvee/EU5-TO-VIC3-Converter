@@ -381,8 +381,9 @@ func (c *converter) allowedInstitution(inst string, lv int, techs map[string]boo
 
 // permittedLaws replaces the starting laws a country's land doesn't allow
 // (can_enact in Victoria 3's laws). It runs when the land is divided:
-//   - colonial slavery needs an unincorporated state; without one, slave trade
-//     keeps the slaves;
+//   - colonial slavery needs an unincorporated state and frees the slaves in
+//     incorporated ones; without such a state, or with most slaves in
+//     incorporated states, slave trade keeps the slaves;
 //   - frontier colonization needs decentralized land beside a homeland of the
 //     country's cultures; for colonial nations, beside any of their land.
 func (c *converter) permittedLaws() {
@@ -392,10 +393,11 @@ func (c *converter) permittedLaws() {
 		if cc == nil || cc.Kind != "converted" {
 			continue
 		}
+		home, colonies := c.slavesAt(tag)
 		for i, l := range cc.Laws {
 			var try []string
 			switch {
-			case l == "law_colonial_slavery" && !c.ownsUnincorporated(tag):
+			case l == "law_colonial_slavery" && (!c.ownsUnincorporated(tag) || home > colonies):
 				try = []string{"law_slave_trade", "law_legacy_slavery"}
 			case l == "law_frontier_colonization" && !c.settlesFrontier(cc):
 				try = []string{"law_no_colonial_affairs"}

@@ -292,6 +292,12 @@ SlaveryLaw = slaves
 WorkerLaws = eu5
 Bureaucrats = eu5
 
+# The slaves in your EU5 save.
+#   eu5  - they are slaves in Victoria 3 too, where the country's law allows
+#          slavery; elsewhere they are free people (default)
+#   free - they all become free people
+SlavePops = eu5
+
 # Starting technologies: off (V1.24) = from the country's EU5 advances
 #              (ranked among all countries) only. vanilla (default) = also every settled
 #              country (not tribes or hordes) gets the technologies vanilla's

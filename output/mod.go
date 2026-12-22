@@ -123,6 +123,9 @@ func (wr *writer) pops() error {
 				if p.Religion != "" {
 					fmt.Fprintf(&sb, "\t\t\t\treligion = %s\n", p.Religion)
 				}
+				if p.Slaves {
+					sb.WriteString("\t\t\t\tpop_type = slaves\n")
+				}
 				fmt.Fprintf(&sb, "\t\t\t\tsize = %d\n\t\t\t}\n", p.Size)
 			}
 			sb.WriteString("\t\t}\n")

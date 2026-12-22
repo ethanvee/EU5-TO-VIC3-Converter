@@ -83,12 +83,14 @@ func (c *converter) buildPops() {
 		}
 	}
 	total := 0.0
+	slaves := c.provinceSlaves()
 	countryLit := map[string][2]float64{}
 	for _, st := range sortedKeys(c.w.Regions) {
 		for _, o := range sortedKeys(c.w.Regions[st]) {
 			r := c.w.Regions[st][o]
 			area := 0.0
 			mix := map[[2]string]float64{}
+			slaveMix := map[[2]string]float64{} // the slaves among mix
 			eu5People := 0.0
 			for _, p := range r.Provinces {
 				area += math.Max(c.pm.Area[p], 1)
@@ -99,6 +101,7 @@ func (c *converter) buildPops() {
 						continue
 					}
 					mix[[2]string{cu, rel}] += v
+					slaveMix[[2]string{cu, rel}] += slaves[p][k]
 					eu5People += v
 				}
 			}
@@ -151,7 +154,16 @@ func (c *converter) buildPops() {
 				if rel == "" || rel == c.g.Cultures[k[0]] {
 					rel = "" // the culture's default religion
 				}
-				r.Pops = append(r.Pops, PopOut{Culture: k[0], Religion: rel, Size: n})
+				free, enslaved := n, 0
+				if s := slaveMix[k]; s > 0 {
+					free, enslaved = splitSlaves(n, s/mix[k])
+				}
+				if free > 0 {
+					r.Pops = append(r.Pops, PopOut{Culture: k[0], Religion: rel, Size: free})
+				}
+				if enslaved > 0 {
+					r.Pops = append(r.Pops, PopOut{Culture: k[0], Religion: rel, Size: enslaved, Slaves: true})
+				}
 				r.Total += n
 			}
 			total += float64(r.Total)

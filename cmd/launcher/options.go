@@ -166,6 +166,10 @@ var optionColumns = []optionColumn{
 			{"slaves", "slaves — banned in countries where nobody is a slave in EU5 (default)"},
 			{"legacy", "legacy — those countries get legacy slavery"},
 		}},
+		{Key: "SlavePops", Label: "Slaves", Default: "eu5", Choices: []choice{
+			{"eu5", "eu5 — EU5's slaves stay slaves where the law allows slavery (default)"},
+			{"free", "free — they become free people"},
+		}},
 		{Key: "WorkerLaws", Label: "Worker laws", Default: "eu5", Needs: &need{"SocietalValues", "weighted"}, Choices: []choice{
 			{"eu5", "eu5 — guilds, or combination acts where EU5 outlaws unions (default)"},
 			{"votes", "votes — combination acts also from EU5's free trade and land ownership laws"},
