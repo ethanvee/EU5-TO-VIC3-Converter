@@ -231,7 +231,8 @@ Taxation = eu5
 #              Victoria 3).
 #              Slavery: slave trade where slaves are 1%+ of the people
 #              (colonial slavery in colonial nations), banned where EU5
-#              outlawed it, otherwise legacy slavery (debt slavery for tribes).
+#              outlawed it, otherwise legacy slavery (debt slavery for
+#              tribes); see SlaveryLaw for countries without slaves.
 #              Migration controls, closed borders from an inward leaning of
 #              60, none from an outward one. Monarchies: absolute rule gives
 #              autocracy; otherwise oligarchy where the crown holds under 40%
@@ -272,6 +273,24 @@ Taxation = eu5
 #              tenant farmers. The farming law is chosen before schools
 #              (Victoria 3's religious schools rule out serfdom).
 SocietalValues = weighted
+
+# Three laws of their own (only with SocietalValues = weighted).
+# SlaveryLaw:  slaves (default) = slavery is banned in countries where nobody
+#              is a slave in EU5. legacy = they get legacy slavery
+#              (landowners +25% political strength, influence -10%).
+# WorkerLaws:  eu5 (default) = combination acts where EU5's Restricted Worker
+#              Unions reform outlaws unions, otherwise the guild system (which
+#              laissez-faire rules out). votes = combination acts also from
+#              EU5's free trade and land ownership laws.
+# Bureaucrats: eu5 (default) = appointed officials (elected in republics that
+#              vote) with EU5's imperial examinations, Meritocratic Recruitment
+#              or Sinicized Cabinet, however strong the nobles are; hereditary
+#              ones with Dynastic Administration or Nobles of the Robe;
+#              otherwise the votes and the nobles' power. votes = always the
+#              votes and the nobles' power.
+SlaveryLaw = slaves
+WorkerLaws = eu5
+Bureaucrats = eu5
 
 # Starting technologies: off (V1.24) = from the country's EU5 advances
 #              (ranked among all countries) only. vanilla (default) = also every settled

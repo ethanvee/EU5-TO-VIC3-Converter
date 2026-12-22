@@ -2,6 +2,7 @@ package convert
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -148,11 +149,12 @@ func (c *converter) weightedLaw(cc *Country, gr *lawGroupRules, el map[string]bo
 	f := c.lawFactOf(ec.ID)
 	switch gr.group {
 	case "lawgroup_slavery":
-		// banned where EU5 outlawed slavery; slave trade where slaves are 1%+
-		// of the people (colonial slavery in colonial nations); otherwise the
-		// government's law: legacy slavery, debt slavery for tribes and hordes
-		// (values do not vote: EU5's free subjects leaning is about serfs)
-		if el["slavery_outlawed"] {
+		// banned where EU5 outlawed slavery or, with SlaveryLaw = slaves, nobody
+		// is a slave; slave trade where slaves are 1%+ of the people (colonial
+		// slavery in colonial nations); otherwise the government's law: legacy
+		// slavery, debt slavery for tribes and hordes (values do not vote:
+		// EU5's free subjects leaning is about serfs)
+		if el["slavery_outlawed"] || (c.opt.SlaveryLaw != "legacy" && f.people > 0 && f.slaves <= 0) {
 			return c.firstAllowed(have, techs, "law_slavery_banned")
 		}
 		if f.people <= 0 || f.slaves/f.people < slaveTradeShare {
@@ -264,7 +266,16 @@ func (c *converter) weightedLaw(cc *Country, gr *lawGroupRules, el map[string]bo
 		if nobles >= strong {
 			return betterPolice(pick, c.firstAllowed(have, techs, "law_local_police"))
 		}
+	case "lawgroup_labour_associations":
+		if c.opt.WorkerLaws != "votes" {
+			return c.firstAllowed(have, techs, workerLaws(ec)...)
+		}
 	case "lawgroup_bureaucracy":
+		if c.opt.Bureaucrats != "votes" {
+			if l := c.firstAllowed(have, techs, bureaucratLaws(ec, anyIn(votingLaws, have), cc.Tag == "AUS")...); l != "" {
+				return l
+			}
+		}
 		// republics with a voting law (decided before this group) elect their
 		// officials where the votes chose appointed bureaucrats
 		if pick == "law_appointed_bureaucrats" && ec.Government == "republic" && anyIn(votingLaws, have) {
@@ -299,10 +310,48 @@ func (c *converter) weightedLaw(cc *Country, gr *lawGroupRules, el map[string]bo
 	return ""
 }
 
+// workerLaws (WorkerLaws = eu5) are the laws on workers' associations a
+// country may start with, best first: combination acts where EU5's Restricted
+// Worker Unions reform outlaws them, otherwise the guild system, vanilla's
+// usual law (laissez-faire rules it out, which leaves combination acts).
+func workerLaws(ec *eu5.Country) []string {
+	if slices.Contains(ec.Reforms, "the_combination_act") {
+		return []string{"law_combination_acts", "law_guild_system"}
+	}
+	return []string{"law_guild_system", "law_combination_acts"}
+}
+
+// bureaucratLaws (Bureaucrats = eu5) are the bureaucracy laws, best first, for
+// an EU5 country whose laws say how it picks its officials; nil when they do
+// not (clergy as administrators, no cabinet law), which leaves it to the votes
+// and the nobles' power:
+//   - imperial examinations, Meritocratic Recruitment ("for their talents, and
+//     not for their parentage") and the Sinicized Cabinet: appointed, or
+//     elected in a republic with a voting law, however strong the nobles are;
+//   - Dynastic Administration ("only the relatives of the ruler") and Nobles
+//     of the Robe: hereditary, for Austria its crownland diets.
+func bureaucratLaws(ec *eu5.Country, votes, austria bool) []string {
+	cabinet := ec.Laws["cabinet_laws"]
+	switch {
+	case ec.Laws["imperial_examination_law"] == "continue_the_imperial_examination",
+		cabinet == "meritocratic_recruitment_policy", cabinet == "sinicized_cabinet_policy":
+		if ec.Government == "republic" && votes {
+			return []string{"law_elected_bureaucrats", "law_appointed_bureaucrats"}
+		}
+		return []string{"law_appointed_bureaucrats"}
+	case cabinet == "dynastic_administration_policy", cabinet == "nobles_of_the_robe_policy":
+		if austria {
+			return []string{"law_crownland_diets", "law_hereditary_bureaucrats"}
+		}
+		return []string{"law_hereditary_bureaucrats"}
+	}
+	return nil
+}
+
 // weightedLogGroups are the law groups logSocietalValues counts.
 var weightedLogGroups = []string{
 	"lawgroup_land_reform", "lawgroup_trade_policy", "lawgroup_economic_system", "lawgroup_slavery",
-	"lawgroup_migration", "lawgroup_distribution_of_power", "lawgroup_bureaucracy", "lawgroup_army_model", "lawgroup_colonization", "lawgroup_church_and_state", "lawgroup_policing", "lawgroup_citizenship", "lawgroup_education_system", "lawgroup_caste_hegemony", "lawgroup_edo_social_system",
+	"lawgroup_migration", "lawgroup_distribution_of_power", "lawgroup_bureaucracy", "lawgroup_army_model", "lawgroup_colonization", "lawgroup_church_and_state", "lawgroup_policing", "lawgroup_citizenship", "lawgroup_education_system", "lawgroup_labour_associations", "lawgroup_caste_hegemony", "lawgroup_edo_social_system",
 }
 
 func (c *converter) logSocietalValues() {

@@ -35,6 +35,13 @@ type Options struct {
 	// years; default) | off.
 	RulingGroups string
 	StrongCrown  string
+	// Laws (with SocietalValues = weighted). SlaveryLaw: slaves (banned where
+	// EU5 has no slaves; default) | legacy (legacy slavery there). WorkerLaws:
+	// eu5 (combination acts from EU5's Restricted Worker Unions, otherwise
+	// guilds; default) | votes (law_map.txt). Bureaucrats: eu5 (EU5's cabinet
+	// and examination laws first; default) | votes (law_map.txt and the
+	// nobles' power only).
+	SlaveryLaw, WorkerLaws, Bureaucrats string
 	// Bureaucracy: enough (administrations and centralization for the
 	// bureaucracy a country uses, and paper mills to supply them; default) |
 	// control (administrations from EU5 control only).
