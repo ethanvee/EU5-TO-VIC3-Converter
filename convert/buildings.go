@@ -174,6 +174,9 @@ func (c *converter) buildBuildings() {
 		c.logf("Buildings: %d vanilla buildings joined another of their type in the same state (several 1836 owners became one country; the game would only keep the last).", n)
 	}
 	c.startMethods()
+	if gen != nil && admin != nil && c.opt.Bureaucracy == "enough" {
+		c.supplyMills()
+	}
 	c.logf("Buildings: re-used %d vanilla buildings, dropped %d (no suitable owner), %d (owner lacks the technology), %d 1836 barracks (the armies come from EU5) and %d naval administrations and coastal forts of countries under 2M people (they can't pay for them), added %d government administrations and %d ports.", reused, noOwner, noTech, droppedMil, droppedNaval, added, ports)
 }
 

@@ -431,7 +431,10 @@ StrongCrown = on
 #              centralization technology, one of 2M+ people the
 #              administrations it needs (Victoria 3 takes away part of the
 #              taxes for a shortage and all of them at twice the supply),
-#              and a country gets the paper mills to supply its administrations.
+#              and a country gets the paper mills to supply its
+#              administrations. Mills in a market without sulfur start on
+#              the method that needs none, and where wood is short a
+#              country gets logging camps for its mills.
 Bureaucracy = enough
 
 # Copy the finished mod into the Victoria 3 mod folder automatically (yes/no)

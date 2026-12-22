@@ -139,7 +139,7 @@ var optionColumns = []optionColumn{
 			{"eu5", "eu5 — tax law from who paid EU5's taxes, tax level from how much they paid (default)"},
 		}},
 		{Key: "Bureaucracy", Label: "Bureaucracy", Default: "enough", Choices: []choice{
-			{"enough", "enough — administrations for the bureaucracy a country uses, and paper mills for them (default)"},
+			{"enough", "enough — administrations for the bureaucracy a country uses, with the paper and wood they need (default)"},
 			{"control", "control — administrations from EU5 control only; big countries can start without taxes (V1.24)"},
 		}},
 		{Key: "StartingTech", Label: "Starting tech", Default: "vanilla", Choices: []choice{

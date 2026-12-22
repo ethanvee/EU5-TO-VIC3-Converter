@@ -28,7 +28,8 @@ import (
 //   - from 2M people on, a country that has it gets at least the
 //     administrations it needs; for smaller ones a level costs more than the
 //     taxes it saves, and the base every country has covers most of their use;
-//   - a country gets the paper mills to supply its own administrations.
+//   - a country gets the paper mills to supply its own administrations, and the
+//     mills what they need (papermills.go).
 //
 // Bureaucracy = control is the way before: levels from EU5 control only.
 
