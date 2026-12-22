@@ -582,6 +582,7 @@ func (c *converter) setupCountries() {
 			cc.ExtraTechs = append(cc.ExtraTechs, "democracy")
 		}
 		c.startingTech(cc)
+		c.grantAcademia(cc)
 		if laws := c.lawsByVote(cc, lawMap, decentral); laws != nil {
 			cc.Laws = laws
 		} else {

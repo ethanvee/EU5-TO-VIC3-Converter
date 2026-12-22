@@ -29,6 +29,7 @@ type Options struct {
 	SocietalValues      string  // weighted (EU5 societal values vote by strength; farming law from serfdom leaning, nobles and peasants; trade and economic system from the free trade leaning, burghers and policies, default) | off (V1.24)
 	StartingTech        string  // vanilla (every settled country gets the technologies vanilla's tiers 1-5 start with, default) | off (V1.24)
 	ProductionMethods   string  // vanilla (buildings start on better methods as often as vanilla 1836's, default) | first (on the simplest ones, V1.24)
+	Universities        string  // countries (Academia for countries with EU5 universities, levels shared between countries first; default) | states (between all states, V1.24)
 	TechRanking         string  // size (big countries ranked among big ones, small among small; default) | world (all together, as in the ParadoxGameConverters converter)
 	CK3Cultures         string  // closest (cultures of a CK3 campaign take after the vanilla culture closest to them, default) | language (after the rough EU5 language the CK3 converter gives them, V1.24)
 	FormableCountries   string  // eu5 (converted cultures count as the vanilla culture they are made from when a nation is formed, default) | vanilla (V1.24)
@@ -254,6 +255,8 @@ type converter struct {
 	litScale          float64
 	lawFacts          map[int64]*lawFact // lawrules.go
 	burStats          bureaucracyStats   // bureaucracy.go
+	eu5Unis           map[string]float64 // V3 tag -> EU5 universities on its land (universities.go)
+	academia          []string           // countries that got Academia for them
 }
 
 type provWeight struct {

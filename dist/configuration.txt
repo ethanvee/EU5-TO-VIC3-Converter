@@ -320,6 +320,19 @@ StartingTech = vanilla
 #           hardwood, porcelain or luxuries at first and few tools. (V1.24)
 ProductionMethods = vanilla
 
+# Universities (Economy = eu5). The world gets about as many as vanilla 1836.
+#   countries - (default) shared between the countries first, by their EU5
+#               universities and wealth, then between each country's own
+#               university towns. A country with five or more EU5 universities
+#               gets the academia technology Victoria 3 needs for them. A
+#               school, such as a madrasa or a Confucian school, counts for a
+#               quarter, and only in a place without a university.
+#   states - shared between all states of the world at once, where a school
+#            counts as much as a university: a country with one university in
+#            each of many states gets none, nor does one without academia.
+#            (V1.24)
+Universities = countries
+
 # Technology ranking: how EU5 advances become Victoria 3 technologies.
 #   size  - (default) big countries (2M+ people in a world the size of 1836's)
 #           are compared with big ones and small ones with small ones, and each

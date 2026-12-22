@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -32,6 +33,9 @@ type econLink struct {
 }
 
 type subKey struct{ st, o string }
+
+// makes says whether the link gives Victoria 3 building b.
+func (l econLink) makes(b string) bool { return slices.Contains(l.vic3, b) }
 
 // econ is the result: state -> owner -> building -> levels.
 type econ map[string]map[string]map[string]int
@@ -234,6 +238,7 @@ func (c *converter) eu5Economy() (econ, map[string]bool) {
 		}
 	}
 	nBuild, nRaw := 0, 0
+	unisByCountry := c.opt.Universities != "states"
 	for _, b := range c.s.Buildings {
 		l := c.s.Locations[b.Location]
 		if l == nil || b.Level <= 0 {
@@ -245,8 +250,24 @@ func (c *converter) eu5Economy() (econ, map[string]bool) {
 		}
 		for _, ln := range links {
 			if ln.eu5[b.Type] {
-				add(bScore, ln.vic3, l, w)
+				if !unisByCountry || !ln.makes(vicUniversity) {
+					add(bScore, ln.vic3, l, w)
+				}
 				nBuild++
+			}
+		}
+	}
+	if unisByCountry {
+		// universities and schools together, place by place (universities.go)
+		for _, ln := range links {
+			if !ln.makes(vicUniversity) {
+				continue
+			}
+			places := learningPlaces(c.s.Buildings, ln.eu5)
+			for _, id := range sortedInts(places) {
+				if l := c.s.Locations[id]; l != nil {
+					add(bScore, ln.vic3, l, places[id])
+				}
 			}
 		}
 	}
@@ -422,6 +443,11 @@ func (c *converter) eu5Economy() (econ, map[string]bool) {
 		wanted += n
 		placed := map[subKey]int{}
 		left := n
+		if t == vicUniversity && unisByCountry {
+			placed = byCountry(n, share, bScore[t], func(k subKey) bool { return fits(k, t) }, func(k subKey) { take(k, t) })
+			left = 0
+			c.logUniversities(n, placed)
+		}
 		// up to a few rounds: what doesn't fit in one state goes to the others
 		for round := 0; round < 6 && left > 0; round++ {
 			tot := 0.0

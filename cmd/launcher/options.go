@@ -126,6 +126,10 @@ var optionColumns = []optionColumn{
 			{"vanilla", "vanilla — buildings start on better methods as often as in 1836 (default)"},
 			{"first", "first — every building starts on its simplest methods (V1.24)"},
 		}},
+		{Key: "Universities", Label: "Universities", Default: "countries", Needs: &need{"Economy", "eu5"}, Choices: []choice{
+			{"countries", "countries — by each country's EU5 universities, with the tech for them (default)"},
+			{"states", "states — shared between all states, so scattered ones are lost (V1.24)"},
+		}},
 		{Key: "Taxation", Label: "Taxation", Default: "eu5", Choices: []choice{
 			{"off", "off — tax law from EU5 laws and government (V1.24)"},
 			{"eu5", "eu5 — tax law from who paid EU5's taxes, tax level from how much they paid (default)"},
