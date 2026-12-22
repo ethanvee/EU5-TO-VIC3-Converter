@@ -34,6 +34,7 @@ type Options struct {
 	CK3Cultures         string  // closest (cultures of a CK3 campaign take after the vanilla culture closest to them, default) | language (after the rough EU5 language the CK3 converter gives them, V1.24)
 	FormableCountries   string  // eu5 (converted cultures count as the vanilla culture they are made from when a nation is formed, default) | vanilla (V1.24)
 	HolyRomanEmpire     string  // power_bloc (the Holy Roman Empire is a power bloc led by the emperor, default) | off (V1.24)
+	TradeCenters        string  // eu5 (by each country's part of EU5's foreign trade, default) | vanilla (where they were in 1836, V1.24)
 	// RulingGroups: estates (the strongest EU5 estates by power become the
 	// ruling interest groups; default) | off (Victoria 3 forms the government).
 	// StrongCrown: on (countries with absolute rule or 65%+ crown power get a
@@ -43,8 +44,10 @@ type Options struct {
 	StrongCrown  string
 	// Laws (with SocietalValues = weighted). SlaveryLaw: slaves (banned where
 	// EU5 has no slaves; default) | legacy (legacy slavery there). WorkerLaws:
-	// eu5 (combination acts from EU5's Restricted Worker Unions, otherwise
-	// guilds; default) | votes (law_map.txt). Bureaucrats: eu5 (EU5's cabinet
+	// eu5 (combination acts from EU5's Restricted Worker Unions and with
+	// interventionism unless EU5 protects the guilds, otherwise guilds;
+	// default) | unions (only from Restricted Worker Unions) |
+	// votes (law_map.txt). Bureaucrats: eu5 (EU5's cabinet
 	// and examination laws first; default) | votes (law_map.txt and the
 	// nobles' power only).
 	SlaveryLaw, WorkerLaws, Bureaucrats string

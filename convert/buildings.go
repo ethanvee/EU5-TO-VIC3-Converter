@@ -3,6 +3,7 @@ package convert
 import (
 	"eu5tovic3/pdx"
 	"math"
+	"slices"
 	"strings"
 )
 
@@ -138,6 +139,7 @@ func (c *converter) buildBuildings() {
 		}
 	}
 	ports := c.ensurePorts()
+	c.supplyShips(gen)
 	c.buildRoads()
 	c.buildForces()
 	added := 0
@@ -306,8 +308,7 @@ func (c *converter) ensurePorts() int {
 		if s == nil || s.Node == nil {
 			continue
 		}
-		port := strings.Trim(s.Node.Str("port", ""), "\"")
-		if port == "" {
+		if s.Node.Str("port", "") == "" {
 			continue
 		}
 		for _, o := range sortedKeys(c.w.Regions[st]) {
@@ -319,14 +320,7 @@ func (c *converter) ensurePorts() int {
 			if has[key] {
 				continue
 			}
-			holds := false
-			for _, p := range c.w.Regions[st][o].Provinces {
-				if strings.EqualFold(p, port) {
-					holds = true
-					break
-				}
-			}
-			if !holds || (len(req) > 0 && !anyTech(c.techsOf(cc), req)) {
+			if !c.holdsPort(st, o) || (len(req) > 0 && !anyTech(c.techsOf(cc), req)) {
 				continue
 			}
 			if c.w.Buildings[st] == nil {
@@ -338,6 +332,16 @@ func (c *converter) ensurePorts() int {
 		}
 	}
 	return added
+}
+
+// holdsPort says whether the country owns the state's port province.
+func (c *converter) holdsPort(st, o string) bool {
+	s := c.g.States[st]
+	if s == nil || s.Node == nil || c.w.Regions[st][o] == nil {
+		return false
+	}
+	port := strings.Trim(s.Node.Str("port", ""), "\"")
+	return port != "" && slices.ContainsFunc(c.w.Regions[st][o].Provinces, func(p string) bool { return strings.EqualFold(p, port) })
 }
 
 // smallCountry: below this many people a country can't pay for 1836 naval administrations.

@@ -333,10 +333,15 @@ func (c *converter) eu5Economy() (econ, map[string]bool) {
 		cp.ok = true
 		return cp
 	}
+	scale := c.economyScale()
+	centers := c.tradeCenters(scale, taxScore)
+	for _, k := range sortedSubKeys(centers) {
+		capOf(k).jobs -= float64(centers[k]) * c.jobsPerLevel(vicTradeCenter)
+	}
 	// jobs and arable land taken by the vanilla buildings that stay
 	for _, vb := range c.g.Buildings {
 		t, lv := vanillaLevels(vb.Node)
-		if targets[t] || strings.HasPrefix(t, "building_subsistence") {
+		if targets[t] || strings.HasPrefix(t, "building_subsistence") || (centers != nil && t == vicTradeCenter) {
 			continue
 		}
 		o := c.ownerOfBuilding(vb.State, t)
@@ -403,7 +408,6 @@ func (c *converter) eu5Economy() (econ, map[string]bool) {
 	out := econ{}
 	var mines []string // mines added because fewer owners know the engine pump
 	placedTotal, wanted := 0, 0
-	scale := c.economyScale()
 	for _, t := range order {
 		n := int(math.Round(scale * float64(vanTotal[t])))
 		if n <= 0 {
@@ -501,6 +505,18 @@ func (c *converter) eu5Economy() (econ, map[string]bool) {
 			placedTotal += lv
 		}
 	}
+	if centers != nil {
+		targets[vicTradeCenter] = true
+		for k, lv := range centers {
+			if out[k.st] == nil {
+				out[k.st] = map[string]map[string]int{}
+			}
+			if out[k.st][k.o] == nil {
+				out[k.st][k.o] = map[string]int{}
+			}
+			out[k.st][k.o][vicTradeCenter] = lv
+		}
+	}
 	for _, st := range sortedKeys(out) {
 		for _, o := range sortedKeys(out[st]) {
 			var parts []string
@@ -595,7 +611,7 @@ func (c *converter) economyScale() float64 {
 	return s * extra
 }
 
-func sortedSubKeys(m map[subKey]float64) []subKey {
+func sortedSubKeys[T any](m map[subKey]T) []subKey {
 	ks := make([]subKey, 0, len(m))
 	for k := range m {
 		ks = append(ks, k)
@@ -646,7 +662,7 @@ func (c *converter) econBuilding(t, st, o string, levels int) *pdx.Node {
 		kind = "building_manor_house"
 	}
 	switch t {
-	case "building_university", "building_construction_sector", "building_arms_industry", "building_government_administration", "building_port", "building_railway":
+	case "building_university", "building_construction_sector", "building_arms_industry", "building_government_administration", "building_port", "building_railway", vicTradeCenter:
 		kind = "country"
 	}
 	n := &pdx.Node{Key: "create_building", Op: "=", IsBlock: true, Children: []*pdx.Node{

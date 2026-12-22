@@ -57,21 +57,24 @@ func TestWorkerLaws(t *testing.T) {
 	for _, x := range []struct {
 		name, mode, pick string
 		reforms          []string
-		laissez          bool
+		econ             string
+		law, privilege   string
 		want             string
 	}{
-		{"unions outlawed", "eu5", "law_guild_system", act, false, "law_combination_acts"},
-		{"not outlawed", "eu5", "law_combination_acts", nil, false, "law_guild_system"},
-		{"laissez-faire rules guilds out", "eu5", "law_combination_acts", nil, true, "law_combination_acts"},
-		{"old votes", "votes", "law_combination_acts", nil, false, ""},
-		{"old votes, unions outlawed", "votes", "law_guild_system", act, false, ""},
+		{"unions outlawed", "eu5", "law_guild_system", act, "", "", "", "law_combination_acts"},
+		{"not outlawed", "eu5", "law_combination_acts", nil, "law_traditionalism", "", "", "law_guild_system"},
+		{"laissez-faire rules guilds out", "eu5", "law_combination_acts", nil, "law_laissez_faire", "", "", "law_combination_acts"},
+		{"interventionism", "eu5", "law_guild_system", nil, "law_interventionism", "curtail_burghers_policy", "", "law_combination_acts"},
+		{"interventionism, strong guilds", "eu5", "law_guild_system", nil, "law_interventionism", "strong_guilds_policy", "", "law_guild_system"},
+		{"interventionism, formal guilds", "eu5", "law_guild_system", nil, "law_interventionism", "", "formal_guilds", "law_guild_system"},
+		{"strong guilds but unions outlawed", "eu5", "law_guild_system", act, "law_interventionism", "strong_guilds_policy", "", "law_combination_acts"},
+		{"interventionism, unions rule only", "unions", "law_guild_system", nil, "law_interventionism", "", "", "law_guild_system"},
+		{"old votes", "votes", "law_combination_acts", nil, "", "", "", ""},
+		{"old votes, unions outlawed", "votes", "law_guild_system", act, "", "", "", ""},
 	} {
 		c := &converter{opt: Options{SocietalValues: "weighted", WorkerLaws: x.mode}, tech: lawTestTech(), lawFacts: map[int64]*lawFact{}}
-		cc := &Country{Tag: "AAA", EU5: &eu5.Country{Reforms: x.reforms}}
-		have := map[string]bool{}
-		if x.laissez {
-			have["law_laissez_faire"] = true
-		}
+		cc := &Country{Tag: "AAA", EU5: &eu5.Country{Reforms: x.reforms, Laws: map[string]string{"burghers_rights_laws": x.law}, Privileges: []string{x.privilege}}}
+		have := map[string]bool{x.econ: true}
 		if got := c.weightedLaw(cc, &lawGroupRules{group: "lawgroup_labour_associations"}, nil, x.pick, have, nil); got != x.want {
 			t.Errorf("%s: %q, want %q", x.name, got, x.want)
 		}

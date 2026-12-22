@@ -176,6 +176,7 @@ type Save struct {
 	Subjects  []Relation
 	Alliances []Relation
 	Buildings []Building
+	Trades    []Trade // trade.go
 	// LocationKeys are the field names seen in location blocks (for diagnosis).
 	LocationKeys []string
 	// TaxKey is the location field the tax base was read from ("" = none found).
@@ -367,6 +368,7 @@ func Load(b []byte, logf func(string, ...any)) (*Save, error) {
 	}
 	s.readRoads(b, idx)
 	logf("Roads: %s.", s.RoadInfo)
+	s.readTrades(b, idx)
 
 	// countries
 	if sp, ok := idx["countries"]; ok {

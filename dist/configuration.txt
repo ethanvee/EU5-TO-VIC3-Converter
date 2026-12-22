@@ -279,9 +279,12 @@ SocietalValues = weighted
 #              is a slave in EU5. legacy = they get legacy slavery
 #              (landowners +25% political strength, influence -10%).
 # WorkerLaws:  eu5 (default) = combination acts where EU5's Restricted Worker
-#              Unions reform outlaws unions, otherwise the guild system (which
-#              laissez-faire rules out). votes = combination acts also from
-#              EU5's free trade and land ownership laws.
+#              Unions reform outlaws unions, and in countries that start with
+#              interventionism unless EU5 protects the guilds there (the Strong
+#              Guilds law or the Formal Guilds privilege); otherwise the guild
+#              system (which laissez-faire rules out). unions = combination
+#              acts only from Restricted Worker Unions. votes = combination
+#              acts from that and EU5's free trade and land ownership laws.
 # Bureaucrats: eu5 (default) = appointed officials (elected in republics that
 #              vote) with EU5's imperial examinations, Meritocratic Recruitment
 #              or Sinicized Cabinet, however strong the nobles are; hereditary
@@ -332,6 +335,21 @@ ProductionMethods = vanilla
 #            each of many states gets none, nor does one without academia.
 #            (V1.24)
 Universities = countries
+
+# Trade centers (Economy = eu5).
+#   eu5 - (default) every country gets its part of EU5's foreign trade: the
+#         goods its merchants moved, without the trade inside its own lands.
+#         No country gets more than the largest had in vanilla 1836 (one in
+#         eight). What is left goes to trading countries of a million people
+#         with a market of their own that would have none, and then to the
+#         others by wealth. They stand at the EU5 market centers and trade
+#         buildings. Countries with too few ports for the ships they need get
+#         more. Countries under isolationism, which forbids trade, get none.
+#         The world has as many as vanilla 1836, or fewer when the EU5 world
+#         is poorer.
+#   vanilla - in the states that had them in 1836, whoever owns those now, so
+#             a trading power elsewhere starts without any. (V1.24)
+TradeCenters = eu5
 
 # Technology ranking: how EU5 advances become Victoria 3 technologies.
 #   size  - (default) big countries (2M+ people in a world the size of 1836's)

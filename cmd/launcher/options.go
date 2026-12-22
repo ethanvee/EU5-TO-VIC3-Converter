@@ -130,6 +130,10 @@ var optionColumns = []optionColumn{
 			{"countries", "countries — by each country's EU5 universities, with the tech for them (default)"},
 			{"states", "states — shared between all states, so scattered ones are lost (V1.24)"},
 		}},
+		{Key: "TradeCenters", Label: "Trade centers", Default: "eu5", Needs: &need{"Economy", "eu5"}, Choices: []choice{
+			{"eu5", "eu5 — by each country's foreign trade and wealth in EU5 (default)"},
+			{"vanilla", "vanilla — in the states that had them in 1836 (V1.24)"},
+		}},
 		{Key: "Taxation", Label: "Taxation", Default: "eu5", Choices: []choice{
 			{"off", "off — tax law from EU5 laws and government (V1.24)"},
 			{"eu5", "eu5 — tax law from who paid EU5's taxes, tax level from how much they paid (default)"},
@@ -175,7 +179,8 @@ var optionColumns = []optionColumn{
 			{"free", "free — they become free people"},
 		}},
 		{Key: "WorkerLaws", Label: "Worker laws", Default: "eu5", Needs: &need{"SocietalValues", "weighted"}, Choices: []choice{
-			{"eu5", "eu5 — guilds, or combination acts where EU5 outlaws unions (default)"},
+			{"eu5", "eu5 — guilds, but combination acts with interventionism or where EU5 outlaws unions (default)"},
+			{"unions", "unions — combination acts only where EU5 outlaws unions"},
 			{"votes", "votes — combination acts also from EU5's free trade and land ownership laws"},
 		}},
 		{Key: "Bureaucrats", Label: "Bureaucrats", Default: "eu5", Needs: &need{"SocietalValues", "weighted"}, Choices: []choice{

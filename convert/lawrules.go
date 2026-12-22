@@ -268,7 +268,7 @@ func (c *converter) weightedLaw(cc *Country, gr *lawGroupRules, el map[string]bo
 		}
 	case "lawgroup_labour_associations":
 		if c.opt.WorkerLaws != "votes" {
-			return c.firstAllowed(have, techs, workerLaws(ec)...)
+			return c.firstAllowed(have, techs, workerLaws(ec, c.opt.WorkerLaws != "unions" && have["law_interventionism"])...)
 		}
 	case "lawgroup_bureaucracy":
 		if c.opt.Bureaucrats != "votes" {
@@ -314,8 +314,14 @@ func (c *converter) weightedLaw(cc *Country, gr *lawGroupRules, el map[string]bo
 // country may start with, best first: combination acts where EU5's Restricted
 // Worker Unions reform outlaws them, otherwise the guild system, vanilla's
 // usual law (laissez-faire rules it out, which leaves combination acts).
-func workerLaws(ec *eu5.Country) []string {
-	if slices.Contains(ec.Reforms, "the_combination_act") {
+//
+// With interventionism the guilds are gone as well, unless EU5's laws protect
+// them: in vanilla 71 of the 81 interventionist countries have no guilds, and
+// with guilds everywhere 95% of the converted world's industry had them
+// (vanilla 42%).
+func workerLaws(ec *eu5.Country, interventionism bool) []string {
+	guilds := ec.Laws["burghers_rights_laws"] == "strong_guilds_policy" || slices.Contains(ec.Privileges, "formal_guilds")
+	if slices.Contains(ec.Reforms, "the_combination_act") || (interventionism && !guilds) {
 		return []string{"law_combination_acts", "law_guild_system"}
 	}
 	return []string{"law_guild_system", "law_combination_acts"}
