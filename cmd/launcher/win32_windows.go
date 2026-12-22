@@ -60,6 +60,13 @@ var (
 	pSetFocus                    = user32.NewProc("SetFocus")
 	pGetFocus                    = user32.NewProc("GetFocus")
 	pInvalidateRect              = user32.NewProc("InvalidateRect")
+	pGetKeyState                 = user32.NewProc("GetKeyState")
+	pGetNextDlgTabItem           = user32.NewProc("GetNextDlgTabItem")
+	pSetScrollInfo               = user32.NewProc("SetScrollInfo")
+	pGetScrollInfo               = user32.NewProc("GetScrollInfo")
+	pScrollWindowEx              = user32.NewProc("ScrollWindowEx")
+	pGetWindowRect               = user32.NewProc("GetWindowRect")
+	pMapWindowPoints             = user32.NewProc("MapWindowPoints")
 	pSetProcessDpiAwarenessCtx   = user32.NewProc("SetProcessDpiAwarenessContext")
 	pCreateFontIndirectW         = gdi32.NewProc("CreateFontIndirectW")
 	pCreateFontW                 = gdi32.NewProc("CreateFontW")
@@ -139,6 +146,10 @@ const (
 	wmNotify          = 0x004E
 	wmCommand         = 0x0111
 	wmMouseWheel      = 0x020A
+	wmKeyDown         = 0x0100
+	vkTab             = 0x09
+	vkShift           = 0x10
+	wmVScroll         = 0x0115
 	wmTimer           = 0x0113
 	wmCtlColorEdit    = 0x0133
 	wmCtlColorBtn     = 0x0135
@@ -191,6 +202,22 @@ const (
 	lvcfmtLeft        = 0x0
 	lvcfmtRight       = 0x1
 	lvnItemChanged    = 0xFFFFFF9B // LVN_FIRST(-100) - 1, as UINT
+
+	sbVert          = 1 // SB_VERT: the vertical scroll bar of a window
+	sbLineUp        = 0
+	sbLineDown      = 1
+	sbPageUp        = 2
+	sbPageDown      = 3
+	sbThumbPosition = 4
+	sbThumbTrack    = 5
+	sifRange        = 0x01
+	sifPage         = 0x02
+	sifPos          = 0x04
+	sifTrackPos     = 0x10
+
+	swScrollChildren = 0x1 // ScrollWindowEx
+	swInvalidate     = 0x2
+	swErase          = 0x4
 
 	swHide          = 0
 	swShowNormal    = 1
@@ -375,6 +402,17 @@ type minMaxInfo struct {
 	PtMaxTrackSize point
 }
 
+// scrollInfo is SCROLLINFO.
+type scrollInfo struct {
+	CbSize    uint32
+	FMask     uint32
+	NMin      int32
+	NMax      int32
+	NPage     uint32
+	NPos      int32
+	NTrackPos int32
+}
+
 // monitorInfo is MONITORINFO.
 type monitorInfo struct {
 	CbSize    uint32
@@ -442,6 +480,7 @@ const (
 	sizeNMHDR                = 24
 	sizeNMLISTVIEW           = 64
 	sizeMINMAXINFO           = 40
+	sizeSCROLLINFO           = 28
 	sizeMONITORINFO          = 40
 	sizeOPENFILENAMEW        = 152
 	sizeBROWSEINFOW          = 64
@@ -469,6 +508,8 @@ var (
 	_ [sizeNMLISTVIEW - unsafe.Sizeof(nmListView{})]byte
 	_ [unsafe.Sizeof(minMaxInfo{}) - sizeMINMAXINFO]byte
 	_ [sizeMINMAXINFO - unsafe.Sizeof(minMaxInfo{})]byte
+	_ [unsafe.Sizeof(scrollInfo{}) - sizeSCROLLINFO]byte
+	_ [sizeSCROLLINFO - unsafe.Sizeof(scrollInfo{})]byte
 	_ [unsafe.Sizeof(monitorInfo{}) - sizeMONITORINFO]byte
 	_ [sizeMONITORINFO - unsafe.Sizeof(monitorInfo{})]byte
 	_ [unsafe.Sizeof(openFileName{}) - sizeOPENFILENAMEW]byte

@@ -160,9 +160,14 @@ func readJSON(r *http.Request, v any) error {
 
 func handleState(w http.ResponseWriter, r *http.Request) {
 	s, d := initialSettings()
+	for _, o := range allOptions() {
+		o.withValue(s[o.Key])
+	}
 	writeJSON(w, map[string]any{
 		"version":        version,
 		"settings":       s,
+		"columns":        optionColumns,
+		"optionHint":     optionHint,
 		"detected":       d,
 		"converterFound": exists(convExe),
 		"converterDir":   convDir,
