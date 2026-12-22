@@ -214,6 +214,7 @@ func main() {
 		RulingGroups:     strings.ToLower(get("", "RulingGroups", "estates")),
 		StrongCrown:      strings.ToLower(get("", "StrongCrown", "on")),
 		Bureaucracy:      strings.ToLower(get("", "Bureaucracy", "enough")),
+		TechRanking:      strings.ToLower(get("", "TechRanking", "size")),
 		SlaveryLaw:       strings.ToLower(get("", "SlaveryLaw", "slaves")),
 		WorkerLaws:       strings.ToLower(get("", "WorkerLaws", "eu5")),
 		Bureaucrats:      strings.ToLower(get("", "Bureaucrats", "eu5")),

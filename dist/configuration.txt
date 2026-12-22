@@ -300,6 +300,20 @@ Bureaucrats = eu5
 #              rationalism and the bureaucracy technology, with what they need.
 StartingTech = vanilla
 
+# Technology ranking: how EU5 advances become Victoria 3 technologies.
+#   size  - (default) big countries (2M+ people in a world the size of 1836's)
+#           are compared with big ones and small ones with small ones, and each
+#           group gets the spread of technology it has in vanilla 1836, where
+#           no settled country that big starts far behind. A country's place is
+#           half its overall level, half its advances in that field; advances
+#           of later ages count for more. Production counts the advances that
+#           make goods (mills, manufactories, mines, roads); trade, finance and
+#           diplomacy belong to society.
+#   world - every country is ranked against all others by the number of
+#           advances per field, so hundreds of small states with slightly more
+#           advances push large ones down. (V1.24)
+TechRanking = size
+
 # Ruling interest groups: off = Victoria 3 forms the first government.
 #              estates (default) = the strongest EU5 estate by power rules,
 #              with the second when it holds 90%+ of the first's power:

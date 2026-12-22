@@ -28,6 +28,7 @@ type Options struct {
 	Taxation            string  // eu5 (tax law and tax level from who paid EU5's taxes and how much, default) | off (law_map.txt votes, V1.24)
 	SocietalValues      string  // weighted (EU5 societal values vote by strength; farming law from serfdom leaning, nobles and peasants; trade and economic system from the free trade leaning, burghers and policies, default) | off (V1.24)
 	StartingTech        string  // vanilla (every settled country gets the technologies vanilla's tiers 1-5 start with, default) | off (V1.24)
+	TechRanking         string  // size (big countries ranked among big ones, small among small; default) | world (all together, as in the ParadoxGameConverters converter)
 	// RulingGroups: estates (the strongest EU5 estates by power become the
 	// ruling interest groups; default) | off (Victoria 3 forms the government).
 	// StrongCrown: on (countries with absolute rule or 65%+ crown power get a

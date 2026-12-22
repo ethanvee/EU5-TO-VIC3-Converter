@@ -30,6 +30,10 @@ type ReligionDef struct {
 type AdvanceDef struct {
 	Age      int
 	Category string
+	// Goods: it helps to make goods (a production method, more output, larger
+	// raw material gathering, roads); Buildings are the types it unlocks.
+	Goods     bool
+	Buildings []string
 }
 
 // Defs are the EU5 game definitions the converter needs, with mods layered on top.
@@ -74,8 +78,24 @@ func categorizeKey(key string) string {
 	return ""
 }
 
+// makesGoods says whether an advance effect helps to make goods.
+func makesGoods(key string) bool {
+	switch key {
+	case "unlock_production_method", "unlock_road_type", "global_production_efficiency", "possible_industry_promotions", "global_monthly_food_modifier":
+		return true
+	}
+	return strings.HasSuffix(key, "_output_modifier") || strings.HasPrefix(key, "global_max_rgo_size") || strings.HasPrefix(key, "raw_material")
+}
+
 func advanceDef(n *pdx.Node) *AdvanceDef {
 	a := &AdvanceDef{Age: 1, Category: "adm"}
+	for _, c := range n.Children {
+		if c.Key == "unlock_building" {
+			a.Buildings = append(a.Buildings, c.Value)
+		} else if makesGoods(c.Key) {
+			a.Goods = true
+		}
+	}
 	if m := ageRe.FindStringSubmatch(n.Str("age", "")); m != nil {
 		if v, err := strconv.Atoi(m[1]); err == nil && v >= 1 {
 			a.Age = v

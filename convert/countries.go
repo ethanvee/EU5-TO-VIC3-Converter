@@ -481,9 +481,7 @@ func (c *converter) setupCountries() {
 		c.w.Countries[tag] = cc
 	}
 	// technology from EU5 advances (date-aware); falls back to tiers by advance count
-	if c.setupTechs(conv) {
-		c.logf("Technology: from EU5 advances by track and age (tech_setup.txt).")
-	}
+	c.setupTechs(conv)
 	// subjects that are colonial nations become colonial country type
 	colonial := map[string]bool{}
 	dipMap := c.loadDiplomaticMap()
