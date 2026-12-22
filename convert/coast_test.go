@@ -103,11 +103,17 @@ func TestCharacters(t *testing.T) {
 		t.Errorf("admirals: %+v and %+v, want a general for the country with an inland port", inl[1], sea[1])
 	}
 
-	// presidents and heads of government lead the strongest ruling group
-	c.w.Countries["INL"].Laws = []string{"law_presidential_republic"}
+	// elected presidents and heads of government lead the strongest ruling
+	// group; dictators and monarchs lead none
+	c.w.Countries["INL"].Laws = []string{"law_presidential_republic", "law_oligarchy"}
 	c.w.Countries["INL"].RulingGroups = []string{"ig_petty_bourgeoisie", "ig_devout"}
-	c.w.Countries["SEA"].Laws = []string{"law_monarchy"}
+	c.w.Countries["SEA"].Laws = []string{"law_monarchy", "law_wealth_voting"}
 	c.w.Countries["SEA"].RulingGroups = []string{"ig_landowners"}
+	c.electedRulers()
+	if inl[0].LeadsIG != "" {
+		t.Errorf("the dictator leads %q", inl[0].LeadsIG)
+	}
+	c.w.Countries["INL"].Laws = []string{"law_presidential_republic", "law_wealth_voting"}
 	c.electedRulers()
 	if inl[0].LeadsIG != "ig_petty_bourgeoisie" || inl[1].LeadsIG != "" || sea[0].LeadsIG != "" {
 		t.Errorf("leaders: president %q, general %q, king %q", inl[0].LeadsIG, inl[1].LeadsIG, sea[0].LeadsIG)

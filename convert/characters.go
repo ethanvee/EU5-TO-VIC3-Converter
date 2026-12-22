@@ -362,14 +362,22 @@ func (c *converter) buildCharacters() {
 		nRulers, nHeirs, nCommanders, shift)
 }
 
-// electedRulers lets the ruler of a republic lead its strongest ruling interest
-// group (RulingGroups = estates). Republics elect the leader of a ruling group,
-// so Victoria 3 replaces a ruler who leads none.
+// electsRuler tells whether Victoria 3 elects the ruler under these laws: in a
+// republic whose people vote. Without a voting law a republic is a dictatorship.
+func electsRuler(laws []string) bool {
+	has := func(l string) bool { return slices.Contains(laws, l) }
+	return (has("law_presidential_republic") || has("law_parliamentary_republic")) && slices.ContainsFunc(votingLaws, has)
+}
+
+// electedRulers lets an elected ruler lead the country's strongest ruling
+// interest group (RulingGroups = estates). Such a country elects the leader of a
+// ruling group, so Victoria 3 replaces a ruler who leads none. A dictator or
+// monarch isn't allowed to lead a group.
 func (c *converter) electedRulers() {
 	n := 0
 	for _, tag := range sortedKeys(c.w.Characters) {
 		cc := c.w.Countries[tag]
-		if cc == nil || len(cc.RulingGroups) == 0 || !(slices.Contains(cc.Laws, "law_presidential_republic") || slices.Contains(cc.Laws, "law_parliamentary_republic")) {
+		if cc == nil || len(cc.RulingGroups) == 0 || !electsRuler(cc.Laws) {
 			continue
 		}
 		for _, ch := range c.w.Characters[tag] {
@@ -380,7 +388,7 @@ func (c *converter) electedRulers() {
 		}
 	}
 	if n > 0 {
-		c.logf("Rulers: %d rulers of republics lead the strongest ruling interest group, so that Victoria 3 keeps them.", n)
+		c.logf("Rulers: %d elected rulers of republics lead the strongest ruling interest group, so that Victoria 3 keeps them.", n)
 	}
 }
 
