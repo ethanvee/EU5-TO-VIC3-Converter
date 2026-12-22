@@ -11,6 +11,7 @@ anglo_saxon = british
 welsh_anglo_saxon = british
 norman_anglo_saxon = british
 norse_anglo_saxon = british
+alpine_bavarian = south_german
 english = british
 scottish = scottish
 cumbrian = welsh
