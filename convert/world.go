@@ -32,6 +32,7 @@ type Options struct {
 	TechRanking         string  // size (big countries ranked among big ones, small among small; default) | world (all together, as in the ParadoxGameConverters converter)
 	CK3Cultures         string  // closest (cultures of a CK3 campaign take after the vanilla culture closest to them, default) | language (after the rough EU5 language the CK3 converter gives them, V1.24)
 	FormableCountries   string  // eu5 (converted cultures count as the vanilla culture they are made from when a nation is formed, default) | vanilla (V1.24)
+	HolyRomanEmpire     string  // power_bloc (the Holy Roman Empire is a power bloc led by the emperor, default) | off (V1.24)
 	// RulingGroups: estates (the strongest EU5 estates by power become the
 	// ruling interest groups; default) | off (Victoria 3 forms the government).
 	// StrongCrown: on (countries with absolute rule or 65%+ crown power get a
@@ -174,6 +175,8 @@ type World struct {
 	Pacts     []Pact
 	// Formables: countries that can be formed (FormableCountries = eu5; nil = as in vanilla)
 	Formables *Formables
+	// Empire is the Holy Roman Empire as a power bloc (nil = none)
+	Empire *Empire
 	// RankScale multiplies the prestige thresholds of the country ranks
 	// (1 = vanilla). See rankScale.
 	RankScale    float64
@@ -297,6 +300,7 @@ func Convert(s *eu5.Save, g *v3.Game, pm *mapping.ProvinceMapping, names map[str
 	c.estateGovernment()
 	c.electedRulers()
 	c.formables()
+	c.holyRomanEmpire()
 	c.finalChecks()
 	return c.w, nil
 }

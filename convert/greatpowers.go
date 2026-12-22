@@ -52,14 +52,7 @@ func (c *converter) greatPowerLegacy() {
 	if n <= 0 {
 		return
 	}
-	subject := map[string]bool{}
-	for _, p := range c.w.Pacts {
-		switch p.Type {
-		case "alliance", "friendship", "rivalry", "defensive_pact":
-		default:
-			subject[p.Second] = true
-		}
-	}
+	overlord := c.overlords()
 	type cand struct {
 		tag   string
 		score float64
@@ -67,7 +60,7 @@ func (c *converter) greatPowerLegacy() {
 	var cs []cand
 	for _, tag := range c.w.Order {
 		cc := c.w.Countries[tag]
-		if cc == nil || cc.Kind != "converted" || cc.EU5 == nil || cc.Type != "recognized" || subject[tag] || !cc.EU5.GreatPower || cc.EU5.GreatPowerScore <= 0 {
+		if cc == nil || cc.Kind != "converted" || cc.EU5 == nil || cc.Type != "recognized" || overlord[tag] != "" || !cc.EU5.GreatPower || cc.EU5.GreatPowerScore <= 0 {
 			continue
 		}
 		cs = append(cs, cand{tag, cc.EU5.GreatPowerScore})

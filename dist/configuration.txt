@@ -348,6 +348,14 @@ CK3Cultures = closest
 #             have. (V1.24)
 FormableCountries = eu5
 
+# The Holy Roman Empire.
+#   power_bloc - (default) it becomes a power bloc: the emperor leads it, all
+#                princes of the Empire are in it, whatever their number. It
+#                holds together as long as the emperor is respected; when a
+#                prince outgrows him, the crown can pass to that prince.
+#   off        - the princes start without any tie to each other. (V1.24)
+HolyRomanEmpire = power_bloc
+
 # Ruling interest groups: off = Victoria 3 forms the first government.
 #              estates (default) = the strongest EU5 estate by power rules,
 #              with the second when it holds 90%+ of the first's power:

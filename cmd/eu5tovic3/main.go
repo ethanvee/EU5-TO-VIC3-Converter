@@ -218,6 +218,7 @@ func main() {
 		TechRanking:       strings.ToLower(get("", "TechRanking", "size")),
 		CK3Cultures:       strings.ToLower(get("", "CK3Cultures", "closest")),
 		FormableCountries: strings.ToLower(get("", "FormableCountries", "eu5")),
+		HolyRomanEmpire:   strings.ToLower(get("", "HolyRomanEmpire", "power_bloc")),
 		SlaveryLaw:        strings.ToLower(get("", "SlaveryLaw", "slaves")),
 		WorkerLaws:        strings.ToLower(get("", "WorkerLaws", "eu5")),
 		Bureaucrats:       strings.ToLower(get("", "Bureaucrats", "eu5")),
