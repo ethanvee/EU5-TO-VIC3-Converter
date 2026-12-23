@@ -187,7 +187,8 @@ type World struct {
 	// Transit: treaties by which the second country trades through the ports of
 	// the first (StartingTrade = needs)
 	Transit []Pact
-	// Trade is what trade centers import and export at the start (StartingTrade = needs)
+	// Trade is what trade centers import and export at the start (StartingTrade
+	// = needs, and the opium of the Opium Wars)
 	Trade []TradeLine
 	// Formables: countries that can be formed (FormableCountries = eu5; nil = as in vanilla)
 	Formables *Formables
@@ -273,6 +274,7 @@ type converter struct {
 	academia          []string                 // countries that got Academia for them
 	nations           map[string]*v3.Formation // historical.go
 	lands             *marketLand              // markets.go
+	opium             *opiumDeal               // opium.go
 }
 
 type provWeight struct {

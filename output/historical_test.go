@@ -306,6 +306,25 @@ func TestChinaEvents(t *testing.T) {
 	}
 }
 
+func TestOpiumTariffs(t *testing.T) {
+	o := &convert.OpiumWars{Country: "CHI", Seller: "BGL"}
+	for _, x := range []struct {
+		o         *convert.OpiumWars
+		tag, want string
+	}{
+		{o, "CHI", "set_import_tariff_level = { goods = g:opium level = no_tariffs_or_subventions }"},
+		{o, "BGL", "set_export_tariff_level = { goods = g:opium level = no_tariffs_or_subventions }"},
+		{o, "RAJ", ""},
+		{&convert.OpiumWars{Country: "CHI"}, "CHI", ""}, // nobody sells it opium
+		{&convert.OpiumWars{Country: "CHI"}, "", ""},
+		{nil, "CHI", ""},
+	} {
+		if got := squeeze(opiumTariffs(x.o, x.tag)); got != x.want {
+			t.Errorf("%+v %s: got %q, want %q", x.o, x.tag, got, x.want)
+		}
+	}
+}
+
 func TestWithKin(t *testing.T) {
 	got := convert.WithKin([]string{"han", "hakka"}, map[string][]string{"han": {"eu5_wu", "hakka"}, "zhuang": {"eu5_bouxcuengh"}})
 	if want := []string{"han", "hakka", "eu5_wu"}; !reflect.DeepEqual(got, want) {

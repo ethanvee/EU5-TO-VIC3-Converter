@@ -21,6 +21,7 @@ func tradeWorld(t *testing.T) *converter {
 			small_arms = { cost = 60 traded_quantity = 4 }
 			services = { cost = 30 local = yes }
 			gold = { cost = 100 tradeable = no }
+			opium = { cost = 50 traded_quantity = 5 }
 			odd = { cost = 1 }`,
 		"pop_needs/00_pop_needs.txt": `popneed_heating = { default = coal entry = { goods = coal weight = 1 } }
 			popneed_leisure = { default = services entry = { goods = small_arms weight = 1 } }`,

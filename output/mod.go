@@ -226,8 +226,11 @@ func (wr *writer) countryHistory() error {
 			fmt.Fprintf(&c, "\t\tadd_modifier = {\n\t\t\tname = eu5tovic3_great_power_legacy\n\t\t\tmonths = %d\n\t\t\tis_decaying = yes\n\t\t\tmultiplier = %d\n\t\t}\n",
 				convert.LegacyMonths, cc.PrestigeLegacy)
 		}
-		if ev := wr.w.Events; ev != nil && ev.CivilWar != nil && ev.CivilWar.Country == tag {
-			c.WriteString(warStart)
+		if ev := wr.w.Events; ev != nil {
+			if ev.CivilWar != nil && ev.CivilWar.Country == tag {
+				c.WriteString(warStart)
+			}
+			c.WriteString(opiumTariffs(ev.OpiumWars, tag))
 		}
 		c.WriteString("\t}\n")
 		fmt.Fprintf(&p, "\tc:%s ?= {\n\t\teffect_starting_pop_wealth_%s = yes\n", tag, cc.Wealth)

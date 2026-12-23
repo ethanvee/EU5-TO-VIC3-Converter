@@ -33,8 +33,10 @@ import (
 //
 // Landlocked markets get the right to trade through a neighbour (markets.go).
 //
-// StartingTrade = off leaves the trade centers empty and gives no treaties
-// (V1.24).
+// The opium of the Opium Wars comes on top of it (opium.go).
+//
+// StartingTrade = off leaves the trade centers empty but for that opium and gives
+// no treaties (V1.24).
 
 const (
 	// tradePerLevel is the trade capacity of one trade center level.
@@ -54,6 +56,20 @@ const (
 type TradeLine struct {
 	State, Country, Good string
 	Units                int
+}
+
+// sortTrade puts the lines of a state, and in it those of a country, together.
+func sortTrade(lines []TradeLine) {
+	sort.Slice(lines, func(i, j int) bool {
+		a, b := lines[i], lines[j]
+		if a.State != b.State {
+			return a.State < b.State
+		}
+		if a.Country != b.Country {
+			return a.Country < b.Country
+		}
+		return a.Good < b.Good
+	})
 }
 
 // goodUse is what buildings do with a good.
@@ -269,16 +285,7 @@ func (c *converter) startingTrade() {
 			c.w.Trade = append(c.w.Trade, l)
 		}
 	}
-	sort.Slice(c.w.Trade, func(i, j int) bool {
-		a, b := c.w.Trade[i], c.w.Trade[j]
-		if a.State != b.State {
-			return a.State < b.State
-		}
-		if a.Country != b.Country {
-			return a.Country < b.Country
-		}
-		return a.Good < b.Good
-	})
+	sortTrade(c.w.Trade)
 	total := 0
 	names := sortedKeys(moved)
 	sort.SliceStable(names, func(i, j int) bool { return moved[names[i]] > moved[names[j]] })

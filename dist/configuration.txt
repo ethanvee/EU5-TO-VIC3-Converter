@@ -361,7 +361,8 @@ TradeCenters = eu5
 #           vanilla (TradeCenters = eu5).
 #   off   - the trade centers start empty; the game fills them with what sells
 #           best in the first weeks. Landlocked countries can't trade and get
-#           no trade centers. (V1.24)
+#           no trade centers. Only the opium for the Opium Wars is traded from
+#           the start (HistoricalEvents = adapted). (V1.24)
 StartingTrade = needs
 
 # Technology ranking: how EU5 advances become Victoria 3 technologies.
@@ -419,9 +420,14 @@ HolyRomanEmpire = power_bloc
 #             Civil war: for the biggest country in the Americas with slaves in
 #             some of its states and none in others.
 #             Opium Wars and Heavenly Kingdom: for China as a recognized power
-#             too. The wars still need a China that buys its opium abroad. The
-#             Heavenly Kingdom grows on unrest in China's own states, and on
-#             droughts, floods and epidemics there without Emergency Relief.
+#             too. EU5 has no opium, only herbs and spices that stand in for it,
+#             so China keeps the part of the opium fields it has in 1836 and
+#             grows silk and grain on the others. A great power that isn't its
+#             friend and has the land gets them, and China starts with buying
+#             much of its opium there. Whether it comes to a war over a ban is up
+#             to the game. The Heavenly Kingdom grows on unrest in China's own
+#             states, and on droughts, floods and epidemics there without
+#             Emergency Relief.
 #   vanilla - as in the normal game, where most of them need the countries and
 #             cultures of 1836 and so never start. (V1.24)
 HistoricalEvents = adapted

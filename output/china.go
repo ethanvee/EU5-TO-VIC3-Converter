@@ -17,9 +17,10 @@ import (
 // The normal game only has unrecognized countries ban opium, and only sends
 // missionaries to c:CHI through a treaty port of a Christian country. Both come
 // from the China of 1836, which is weak and closed. A converted China can be a
-// recognized great power without treaty ports. For the Opium Wars everything
-// after that is still up to the game: China has to buy much of its opium from
-// one great power.
+// recognized great power without treaty ports. For the Opium Wars China also has
+// to buy much of its opium from one great power. The converter starts that trade
+// (convert/opium.go), and here neither of them has a tariff on it. The rest is up
+// to the game.
 //
 // The cult of the Heavenly Kingdom needs a China in turmoil: more than 15% of a
 // state's people have to be radicals. In a 35-year test game a content, well-fed
@@ -46,6 +47,20 @@ func (e *eventFiles) opiumWars(o *convert.OpiumWars) {
 	if o.Country != "CHI" {
 		e.replace(opiumEntries, 1, "c:CHI = THIS", "c:"+o.Country+" = THIS")
 	}
+}
+
+// opiumTariffs keeps the opium trade of the Opium Wars free of tariffs, as China
+// has it in the normal game. There the seller even subsidizes it, but opium is
+// far cheaper with the seller than in China anyway.
+func opiumTariffs(o *convert.OpiumWars, tag string) string {
+	if o == nil || o.Seller == "" || tag != o.Country && tag != o.Seller {
+		return ""
+	}
+	way := "import"
+	if tag == o.Seller {
+		way = "export"
+	}
+	return "\t\tset_" + way + "_tariff_level = {\n\t\t\tgoods = g:opium\n\t\t\tlevel = no_tariffs_or_subventions\n\t\t}\n"
 }
 
 // christianPower is a country that sends missionaries without a treaty port.

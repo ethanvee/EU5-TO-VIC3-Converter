@@ -30,8 +30,10 @@ import (
 //     slavery debate, and with the United States' slavery law. States that
 //     leave it form a country with its cultures.
 //   - The Opium Wars: the biggest country whose people are obsessed with opium
-//     can ban it as well when it is a recognized power. The game goes on to
-//     decide whether another power sells it enough opium for a war.
+//     can ban it as well when it is a recognized power. It starts with buying
+//     much of its opium from a great power that isn't its friend, as China did
+//     from Britain (opium.go). The game goes on to decide whether that power
+//     dares to go to war over a ban.
 //   - The Heavenly Kingdom (the Taiping rebellion): the biggest country of the
 //     Chinese. Missionaries come from any Christian great power, with the faith
 //     most Christian countries have. Their cult grows on unrest, and on
@@ -84,7 +86,8 @@ type CivilWar struct {
 // OpiumWars is the country that takes China's part in the Opium Wars.
 type OpiumWars struct {
 	Country    string
-	Recognized bool // the normal game only has unrecognized countries do this
+	Recognized bool   // the normal game only has unrecognized countries do this
+	Seller     string // the great power that sells it opium at the start ("" = none)
 }
 
 // HeavenlyKingdom is the country that takes China's part in the Taiping
@@ -354,17 +357,19 @@ func (c *converter) biggest(suits func(tag string, cc *Country) bool) string {
 	return best
 }
 
-// opiumWars finds the country for the Opium Wars.
+// opiumWars finds the countries for the Opium Wars.
 func (c *converter) opiumWars() (*OpiumWars, string) {
-	tag := c.biggest(func(_ string, cc *Country) bool {
-		return slices.ContainsFunc(cc.Cultures, func(cu string) bool { return c.obsessed(cu, "opium") })
-	})
-	if tag == "" || c.countryPeople()[tag] <= opiumPeople {
+	tag := c.opiumBuyer()
+	if tag == "" {
 		return nil, "no big country whose people are obsessed with opium"
 	}
 	cc := c.w.Countries[tag]
-	return &OpiumWars{Country: tag, Recognized: cc.Type != "unrecognized"},
-		fmt.Sprintf("the people of %s (%s) are obsessed with opium; it takes China's part once it buys enough of it from another power", cc.Name, tag)
+	o, why := &OpiumWars{Country: tag, Recognized: cc.Type != "unrecognized"}, fmt.Sprintf("the people of %s (%s) are obsessed with opium; ", cc.Name, tag)
+	if d := c.opium; d != nil && d.week > 0 {
+		o.Seller = d.seller
+		return o, why + fmt.Sprintf("it starts with buying %.0f%% of it from %s (%s)", 100*d.part, c.w.Countries[d.seller].Name, d.seller)
+	}
+	return o, why + "it takes China's part once it buys enough of it from another power"
 }
 
 // obsessed says whether a culture is obsessed with a good.
