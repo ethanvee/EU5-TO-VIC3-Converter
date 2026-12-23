@@ -177,6 +177,17 @@ const (
 	missionText = `je_chinese_missions = { possible = {
 	any_neighbouring_state = { is_treaty_port = yes custom_tooltip = { text = owner_is_christian_tt owner = { religion = { has_discrimination_trait = heritage_christian } } } }
 } religion = rel:protestant c:CHI ?= THIS }
+je_heavenly_kingdom_main = {
+	possible = { any_scope_state = { is_capital = no turmoil > 0.15 } }
+	immediate = { random_scope_state = { limit = { is_capital = no turmoil > 0.15 } } }
+	on_monthly_pulse = {
+		random_events = {
+			5 = 0
+			1 = heavenly.3
+		}
+	}
+	outcome = { trigger = { any_scope_state = { turmoil >= 0.15 } } }
+}
 `
 	heavenText = `heavenly.1 = {
 	immediate = {
@@ -193,6 +204,27 @@ const (
 		religion = rel:protestant target = rel:confucian culture = cu:manchu country = c:CHI
 	}
 }
+heavenly.2 = { option = { name = heavenly.2.a x = 1 } }
+heavenly.3 = {
+	trigger = { any_neighbouring_state = { turmoil >= 0.10 } }
+	immediate = { limit = { turmoil >= 0.10 } random_neighbouring_state = { limit = { turmoil >= 0.10 } } }
+}
+heavenly.4 = { immediate = {
+	random_scope_state = {
+		limit = {
+			has_variable = cult_center
+			radical_fraction = { value >= 0.15 }
+		}
+		save_scope_as = heavenly_kingdom_spawn
+	}
+} }
+`
+	effectsText = `other_effect = { religion = rel:protestant c:CHI ?= { x = 1 } }
+assign_taiping_states = {
+	culture = cu:manchu # not the court's culture
+	religion = rel:protestant add_claim = c:CHI
+}
+create_taiping_characters = { NOT = { c:CHI ?= THIS } religion = rel:protestant }
 `
 	leadersText = "CHI_emperor = {\n\treligion = rel:protestant\n}\nTPG_hong = {\n\treligion = rel:protestant\n}\n"
 )
@@ -203,7 +235,7 @@ func TestChinaEvents(t *testing.T) {
 			Heaven: &convert.HeavenlyKingdom{Country: "Z05", Court: "eu5_wu", Faith: "eu5_quranist", Mission: "catholic"}}
 	}
 	files := map[string]string{opiumEvents: opiumText, opiumEntries: "je_opium_obsession = { is_shown_in_lobby = { c:CHI = THIS } }\n",
-		missionEntries: missionText, missionEvents: heavenText, missionPeople: leadersText,
+		missionEntries: missionText, missionEvents: heavenText, missionPeople: leadersText, missionEffects: effectsText,
 		"localization/english/content_304_l_english.yml": "l_english:\n CHI_missionaries.1.d: \"[GetReligion('protestant').GetName] missionaries\" # note\n other: \"Nothing\"\n"}
 	var log []string
 	wr := &writer{root: t.TempDir(), w: &convert.World{Game: &v3.Game{Dir: gameFiles(t, files)}, Events: events()}, logf: func(f string, a ...any) { log = append(log, f) }}
@@ -225,6 +257,9 @@ func TestChinaEvents(t *testing.T) {
 		missionEvents: {"limit = { NOT = { exists = scope:missionary_state } }", "save_scope_as = treaty_port_owner capital = { save_scope_as = treaty_port_scope }",
 			"option = { name = heavenly.1.a religion = rel:catholic target = rel:eu5_quranist culture = cu:eu5_wu country = c:Z05 }"},
 		missionPeople: {"CHI_emperor = { religion = rel:protestant } TPG_hong = { religion = rel:catholic }"},
+		missionEffects: {"other_effect = { religion = rel:protestant c:CHI ?= { x = 1 } } assign_taiping_states = { culture = cu:manchu # not the court's culture " +
+			"religion = rel:catholic add_claim = c:Z05 } create_taiping_characters = { NOT = { c:Z05 ?= THIS } religion = rel:catholic }"},
+		hardTimesFile: {"eu5tovic3_hard_times = {", "NOT = { has_decree = decree_emergency_relief }", "has_harvest_condition = drought"},
 	} {
 		got := squeeze(read(rel))
 		for _, s := range want {
@@ -235,6 +270,23 @@ func TestChinaEvents(t *testing.T) {
 	}
 	if got := wr.heavenTexts("english", wr.w.Events.Heaven); !strings.Contains(got, " CHI_missionaries.1.d:0 \"[GetReligion('catholic').GetName] missionaries\"\n") || strings.Contains(got, "other") {
 		t.Errorf("texts %s", got)
+	}
+	// hard times: where the cult can start and spread, and what it does each month
+	for rel, want := range map[string]string{
+		missionEntries: "possible = { any_scope_state = { is_capital = no OR = { turmoil > 0.15 eu5tovic3_hard_times = yes } } } " +
+			"immediate = { random_scope_state = { limit = { is_capital = no OR = { turmoil > 0.15 eu5tovic3_hard_times = yes } } } } on_monthly_pulse = { effect = { every_scope_state = {",
+		missionEvents: "heavenly.2 = { option = { name = heavenly.2.a custom_tooltip = { text = eu5tovic3_relief_tt } x = 1 } } " +
+			"heavenly.3 = { trigger = { any_neighbouring_state = { OR = { turmoil >= 0.10 has_variable = eu5tovic3_hard_times_var } } } " +
+			"immediate = { limit = { OR = { turmoil >= 0.10 has_variable = eu5tovic3_hard_times_var } } random_neighbouring_state = { limit = { OR = { turmoil >= 0.10 has_variable = eu5tovic3_hard_times_var } } } } } " +
+			"heavenly.4 = { immediate = { random_scope_state = { limit = { has_variable = cult_center radical_fraction = { value >= 0.15 } } alternative_limit = { has_variable = cult_center } save_scope_as = heavenly_kingdom_spawn } } }",
+	} {
+		if got := squeeze(read(rel)); !strings.Contains(got, want) {
+			t.Errorf("%s: %s\nis not in %s", rel, want, got)
+		}
+	}
+	entry := oneNode(t, read(missionEntries)[strings.Index(read(missionEntries), "je_heavenly"):])
+	if pulse := entry.Get("on_monthly_pulse"); len(pulse.Get("effect").Children) != 4 || pulse.Get("random_events").Str("1", "") != "heavenly.3" || entry.Get("outcome") == nil {
+		t.Errorf("the monthly pulse is %s", pdx.Write([]*pdx.Node{pulse}, 0))
 	}
 	def := oneNode(t, "TPG = { cultures = { han hakka } religion = protestant }")
 	if got, want := squeeze(pdx.Write([]*pdx.Node{wr.rebelDefinition(def, []string{"han", "hakka", "eu5_wu"}, wr.w.Events.Heaven)}, 0)), "TPG = { cultures = { han hakka eu5_wu } religion = catholic }"; got != want {

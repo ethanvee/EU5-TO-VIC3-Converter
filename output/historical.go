@@ -65,6 +65,26 @@ func (e *eventFiles) replace(rel string, n int, old, new string) {
 	e.set(rel, re.ReplaceAllLiteralString(t, new))
 }
 
+// either lets a condition that is in the file exactly n times be met in another
+// way as well.
+func (e *eventFiles) either(rel string, n int, cond, other string) {
+	t := e.get(rel)
+	at := looseRe(cond).FindAllStringIndex(t, -1)
+	if len(at) != n {
+		e.fail("%s: %q is there %d times, not %d", rel, cond, len(at), n)
+		return
+	}
+	var sb strings.Builder
+	from := 0
+	for _, m := range at {
+		line := t[strings.LastIndexByte(t[:m[0]], '\n')+1 : m[0]]
+		in := "\n" + line[:len(line)-len(strings.TrimLeft(line, " \t"))]
+		sb.WriteString(t[from:m[0]] + "OR = {" + in + "\t" + cond + in + "\t" + other + in + "}")
+		from = m[1]
+	}
+	e.set(rel, sb.String()+t[from:])
+}
+
 func looseRe(s string) *regexp.Regexp {
 	words := strings.Fields(s)
 	for i, w := range words {
@@ -149,6 +169,22 @@ func repeatEffects(text string, in map[string]bool, kin map[string][]string) str
 	}
 	sb.WriteString(text)
 	return sb.String()
+}
+
+// within changes one entry of a file.
+func (e *eventFiles) within(rel, key string, change func(string) string) {
+	t := e.get(rel)
+	m := regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(key) + `\s*=\s*\{`).FindStringIndex(t)
+	if m == nil {
+		e.fail("%s: %s is not there", rel, key)
+		return
+	}
+	end := matchBrace(t, m[1]-1)
+	if end < 0 {
+		e.fail("%s: %s has no end", rel, key)
+		return
+	}
+	e.set(rel, t[:m[0]]+change(t[m[0]:end+1])+t[end+1:])
 }
 
 // orCultures turns "cu:X ?= { ... }" conditions into one that a converted
@@ -238,6 +274,11 @@ func (wr *writer) historicalEvents() error {
 			t = strings.ReplaceAll(t, "\n", "\r\n")
 		}
 		if err := wr.write(rel, bom+t); err != nil {
+			return err
+		}
+	}
+	if ev.Heaven != nil {
+		if err := wr.write(hardTimesFile, bom+hardTimesTrigger); err != nil {
 			return err
 		}
 	}

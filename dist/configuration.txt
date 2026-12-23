@@ -419,8 +419,9 @@ HolyRomanEmpire = power_bloc
 #             Civil war: for the biggest country in the Americas with slaves in
 #             some of its states and none in others.
 #             Opium Wars and Heavenly Kingdom: for China as a recognized power
-#             too. They still need a China that buys its opium abroad, and
-#             unrest in the south of it.
+#             too. The wars still need a China that buys its opium abroad. The
+#             Heavenly Kingdom grows on unrest in China's own states, and on
+#             droughts, floods and epidemics there without Emergency Relief.
 #   vanilla - as in the normal game, where most of them need the countries and
 #             cultures of 1836 and so never start. (V1.24)
 HistoricalEvents = adapted

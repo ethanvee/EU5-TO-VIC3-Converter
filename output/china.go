@@ -17,9 +17,16 @@ import (
 // The normal game only has unrecognized countries ban opium, and only sends
 // missionaries to c:CHI through a treaty port of a Christian country. Both come
 // from the China of 1836, which is weak and closed. A converted China can be a
-// recognized great power without treaty ports. Everything after that is still
-// up to the game: China has to buy much of its opium from one great power, and
-// the south of China has to be in turmoil.
+// recognized great power without treaty ports. For the Opium Wars everything
+// after that is still up to the game: China has to buy much of its opium from
+// one great power.
+//
+// The cult of the Heavenly Kingdom needs a China in turmoil: more than 15% of a
+// state's people have to be radicals. In a 35-year test game a content, well-fed
+// China never had more than 12% anywhere. So the cult also grows on what drove
+// people to it in the 1840s, disasters without help from the court (hardTimes).
+// The game has these itself: droughts, floods and epidemics, each of which hits
+// about ten Chinese states at once, for half a year to two years.
 
 const (
 	opiumEvents    = "events/opium_wars_events.txt"
@@ -27,6 +34,7 @@ const (
 	missionEntries = "common/journal_entries/00_taiping.txt"
 	missionEvents  = "events/heavenly_kingdom_events.txt"
 	missionPeople  = "common/character_templates/country_chi.txt"
+	missionEffects = "common/scripted_effects/00_victoria_scripted_effects.txt"
 	missionTexts   = "content_304" // localization/<language>/content_304_l_<language>.yml
 	rebelTag       = "TPG"
 )
@@ -78,6 +86,7 @@ func (e *eventFiles) heavenlyKingdom(h *convert.HeavenlyKingdom) {
 					is_capital = no
 					is_coastal = yes
 					region = sr:region_south_china
+					any_neighbouring_state = { owner = ROOT }
 				}
 				alternative_limit = {
 					is_incorporated = yes
@@ -114,6 +123,100 @@ func (e *eventFiles) heavenlyKingdom(h *convert.HeavenlyKingdom) {
 		t = regexp.MustCompile(`\bc:CHI\b`).ReplaceAllLiteralString(t, "c:"+h.Country)
 		e.set(rel, t)
 	}
+	// the states that join the rebels and their leaders. What these do to the
+	// Manchu stays with the Manchu: people of the court's culture can live all
+	// over a converted China
+	for _, effect := range []string{"assign_taiping_states", "create_taiping_characters"} {
+		e.within(missionEffects, effect, func(s string) string {
+			s = strings.ReplaceAll(s, "rel:protestant", "rel:"+h.Mission)
+			return strings.ReplaceAll(s, "c:CHI", "c:"+h.Country)
+		})
+	}
+	e.hardTimes()
+}
+
+// hardTimesFile has the condition for hard times in a state. The cult remembers
+// them for a year (eu5tovic3_hard_times_var), unless relief comes.
+const (
+	hardTimesFile    = "common/scripted_triggers/zz_eu5tovic3_events.txt"
+	hardTimesTrigger = `# Historical events (EU5 to Victoria 3 converter)
+
+# for a state: a drought, a flood or an epidemic without relief from the government
+eu5tovic3_hard_times = {
+	custom_tooltip = {
+		text = eu5tovic3_hard_times_tt
+		NOT = { has_decree = decree_emergency_relief }
+		state_region = {
+			OR = {
+				has_harvest_condition = drought
+				has_harvest_condition = flood
+				has_harvest_condition = disease_outbreak
+			}
+		}
+	}
+}
+`
+)
+
+// hardTimes makes the cult of the Heavenly Kingdom grow on disasters that get no
+// relief, besides the unrest it needs in the normal game. It starts in such a
+// state, stirs up unrest in the states it holds and spreads to neighbours that
+// suffer as well, no faster than in the normal game. The game's own decree
+// Emergency Relief keeps a state out of its hands and breaks the cult up there.
+func (e *eventFiles) hardTimes() {
+	e.either(missionEntries, 2, "turmoil > 0.15", "eu5tovic3_hard_times = yes")
+	e.replace(missionEntries, 1, "on_monthly_pulse = { random_events = { 5 = 0 1 = heavenly.3 } }", `on_monthly_pulse = {
+		effect = {
+			every_scope_state = {
+				limit = { eu5tovic3_hard_times = yes }
+				set_variable = {
+					name = eu5tovic3_hard_times_var
+					value = yes
+					days = 365
+				}
+			}
+			# relief: people stop listening, and in a few months the cult breaks up
+			every_scope_state = {
+				limit = {
+					has_decree = decree_emergency_relief
+					has_variable = eu5tovic3_hard_times_var
+				}
+				remove_variable = eu5tovic3_hard_times_var
+			}
+			every_scope_state = {
+				limit = {
+					has_decree = decree_emergency_relief
+					has_modifier = god_worshippers
+				}
+				random = {
+					chance = 25
+					remove_modifier = god_worshippers
+					remove_variable = cult_center
+				}
+			}
+			# no relief: the cult turns the people against the court
+			every_scope_state = {
+				limit = {
+					has_modifier = god_worshippers
+					has_variable = eu5tovic3_hard_times_var
+					turmoil < 0.2
+				}
+				add_radicals_in_state = {
+					value = small_radicals
+					strata = lower
+				}
+			}
+		}
+		random_events = {
+			5 = 0
+			1 = heavenly.3
+		}
+	}`)
+	e.either(missionEvents, 3, "turmoil >= 0.10", "has_variable = eu5tovic3_hard_times_var")
+	e.replace(missionEvents, 1, "name = heavenly.2.a", "name = heavenly.2.a\n\t\tcustom_tooltip = { text = eu5tovic3_relief_tt }")
+	// the rebels always get a state to start in
+	e.replace(missionEvents, 1, "radical_fraction = { value >= 0.15 } } save_scope_as = heavenly_kingdom_spawn",
+		"radical_fraction = { value >= 0.15 }\n\t\t\t}\n\t\t\talternative_limit = { has_variable = cult_center }\n\t\t\tsave_scope_as = heavenly_kingdom_spawn")
 }
 
 // rebelDefinition is the Heavenly Kingdom: of all the Chinese, with the faith
@@ -134,6 +237,10 @@ func (wr *writer) heavenTexts(lang string, h *convert.HeavenlyKingdom) string {
 	var sb strings.Builder
 	sb.WriteString(wr.retold(lang, missionTexts, "GetReligion('protestant')", "GetReligion('"+h.Mission+"')"))
 	sb.WriteString(" eu5tovic3_christian_power_tt:0 \"A Christian great or major power has dealings with our country\"\n")
+	const relief = "[GetDecreeType('decree_emergency_relief').GetName]"
+	sb.WriteString(" eu5tovic3_hard_times_tt:0 \"A drought, a flood or an epidemic goes without " + relief + "\"\n")
+	sb.WriteString(" eu5tovic3_relief_tt:0 \"The cult finds its followers where droughts, floods and epidemics go without help. " + relief + " keeps a state out of its hands.\"\n")
+	sb.WriteString(" je_heavenly_kingdom_main_status:0 \"The cult finds its followers where a drought, a flood or an epidemic goes without help, and for a year after it. A state that gets " + relief + " is safe from it, and there it breaks up within a few months. With four states it will rise against us.\"\n")
 	if lang == "english" {
 		sb.WriteString(" je_taiping_revolution_status:0 \"Defeat the devils of [SCOPE.sCountry('china_scope').GetName].\"\n")
 	}

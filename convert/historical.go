@@ -34,7 +34,8 @@ import (
 //     decide whether another power sells it enough opium for a war.
 //   - The Heavenly Kingdom (the Taiping rebellion): the biggest country of the
 //     Chinese. Missionaries come from any Christian great power, with the faith
-//     most Christian countries have. The rebellion still needs unrest.
+//     most Christian countries have. Their cult grows on unrest, and on
+//     droughts, floods and epidemics that get no relief.
 //
 // The output package makes the changes in copies of the installed game's files.
 //
