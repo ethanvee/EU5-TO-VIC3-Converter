@@ -114,15 +114,29 @@ const warEventsText = `acw_je_events.1 = {
 }
 `
 
+const warDebateText = `acw_events.1 = { trigger = { exists = c:USA c:USA = ROOT } }
+acw_events.5 = {
+	trigger = { any_scope_state = {
+		is_slave_state = no
+		is_incorporated = no
+	} }
+	limit = { is_slave_state = no is_incorporated = no }
+}
+acw_events.9 = { limit = { exists = c:USA } else = { s:STATE_DISTRICT_OF_COLUMBIA ?= { x = 1 } } }
+`
+
 func TestCivilWar(t *testing.T) {
 	dir := gameFiles(t, map[string]string{
+		warDebate:    warDebateText,
+		warWest:      "wild_west.1 = { OR = { has_pop_culture = dixie has_pop_culture = yankee } }\n",
+		warLaws:      "slavery_law_events.7 = { NOR = { c:USA ?= this has_variable = slavery_recently_abolished } }\n",
 		warEvents:    warEventsText,
 		warEntries:   "je_acw_war = { is_shown_in_lobby = { c:USA ?= THIS } text = dont_lose_dixie_culture is_homeland = cu:dixie culture = cu:yankee }\n",
 		warAftermath: "e.1 = { exists = c:USA culture = cu:afro_american is_homeland = cu:afro_american is_homeland = cu:yankee }\n",
 		warValues:    "dixie_loyalist_fraction = { value = 0 add = \"loyalist_fraction(cu:dixie)\" }\n",
 	})
 	e := &eventFiles{gameDir: dir, text: map[string]string{}, crlf: map[string]bool{}}
-	w := &convert.CivilWar{Country: "Z03", People: "eu5_goryeo", Slaves: "eu5_maya", Capital: "STATE_TEXAS"}
+	w := &convert.CivilWar{Country: "Z03", People: "eu5_goryeo", Slaves: "eu5_maya", Seat: "STATE_CALIFORNIA", Capital: "STATE_TEXAS"}
 	e.civilWar(w)
 	if e.err != nil {
 		t.Fatal(e.err)
@@ -131,8 +145,13 @@ func TestCivilWar(t *testing.T) {
 		warEvents: `acw_je_events.1 = { trigger = { c:CSA ?= { save_scope_as = csa_scope every_scope_state = { state_region = { set_variable = eu5tovic3_seceded_state } } } ` +
 			`c:FSA ?= { save_scope_as = fsa_scope every_scope_state = { state_region = { set_variable = eu5tovic3_seceded_state } } } c:Z03 ?= { always = yes } } ` +
 			`limit = { has_variable = eu5tovic3_seceded_state } limit = { has_variable = eu5tovic3_seceded_state } add_primary_culture = cu:eu5_maya }`,
+		warDebate: `acw_events.1 = { trigger = { exists = c:Z03 c:Z03 = ROOT } } ` +
+			`acw_events.5 = { trigger = { any_scope_state = { is_slave_state = no is_capital = no } } limit = { is_slave_state = no is_capital = no } } ` +
+			`acw_events.9 = { limit = { exists = c:Z03 } else = { s:STATE_CALIFORNIA ?= { x = 1 } } }`,
+		warWest:      `wild_west.1 = { OR = { has_pop_culture = eu5_goryeo has_pop_culture = eu5_goryeo } }`,
+		warLaws:      `slavery_law_events.7 = { NOR = { c:Z03 ?= this has_variable = slavery_recently_abolished } }`,
 		warEntries:   `je_acw_war = { is_shown_in_lobby = { c:Z03 ?= THIS } text = eu5tovic3_seceded_states_back has_variable = eu5tovic3_seceded_state culture = cu:eu5_goryeo }`,
-		warAftermath: `e.1 = { exists = c:USA culture = cu:eu5_maya has_variable = eu5tovic3_seceded_state NOT = { has_variable = eu5tovic3_seceded_state } }`,
+		warAftermath: `e.1 = { exists = c:Z03 culture = cu:eu5_maya has_variable = eu5tovic3_seceded_state NOT = { has_variable = eu5tovic3_seceded_state } }`,
 		warValues:    `dixie_loyalist_fraction = { value = 0 add = "loyalist_fraction(cu:eu5_goryeo)" }`,
 	} {
 		if got := squeeze(e.text[rel]); got != want {

@@ -27,7 +27,8 @@ import (
 //     still be formed.
 //   - The American Civil War: the biggest independent country of the Americas
 //     with slaves in some of its states and none in others starts with the
-//     slavery debate. States that leave it form a country with its cultures.
+//     slavery debate, and with the United States' slavery law. States that
+//     leave it form a country with its cultures.
 //   - The Opium Wars: the biggest country whose people are obsessed with opium
 //     can ban it as well when it is a recognized power. The game goes on to
 //     decide whether another power sells it enough opium for a war.
@@ -75,6 +76,7 @@ type CivilWar struct {
 	Country string
 	People  string // the culture of most of its citizens
 	Slaves  string // the culture of most of its slaves
+	Seat    string // its capital
 	Capital string // of the slave states, should they leave
 }
 
@@ -184,6 +186,9 @@ func (c *converter) historicalEvents() {
 	war, why := c.civilWar()
 	ev.CivilWar = war
 	note("the American Civil War", why, war != nil)
+	if war != nil {
+		c.legacySlavery(c.w.Countries[war.Country])
+	}
 	ev.OpiumWars, why = c.opiumWars()
 	note("the Opium Wars", why, ev.OpiumWars != nil)
 	ev.Heaven, why = c.heavenlyKingdom(ev.Kin)
@@ -309,13 +314,27 @@ func (c *converter) civilWar() (*CivilWar, string) {
 		if best != nil && people[best.Country] >= people[tag] {
 			continue
 		}
-		best = &CivilWar{Country: tag, People: most(citizens), Slaves: most(bySlaves), Capital: capital}
+		best = &CivilWar{Country: tag, People: most(citizens), Slaves: most(bySlaves), Seat: cc.Capital, Capital: capital}
 		why = fmt.Sprintf("%s (%s) takes the part of the United States: %.1fM people, %.2fM of them slaves, %d slave states and %d free states", cc.Name, tag, float64(people[tag])/1e6, float64(slaves)/1e6, slave, free)
 	}
 	if best == nil {
 		return nil, "no independent country in the Americas with both slave states and free states"
 	}
 	return best, why
+}
+
+// legacySlavery gives the country of the civil war the slavery law the United
+// States have in 1836. Only under Legacy Slavery the game keeps slave states
+// and free states apart. Under Slave Trade every state is a slave state, and the
+// debate has no other side that could leave.
+func (c *converter) legacySlavery(cc *Country) {
+	i := slices.Index(cc.Laws, "law_slave_trade")
+	if i < 0 {
+		return
+	}
+	cc.Laws = slices.Clone(cc.Laws)
+	cc.Laws[i] = "law_legacy_slavery"
+	c.report("country %s (%s) starts with Legacy Slavery instead of Slave Trade, so that it has slave states and free states for the American Civil War", cc.Tag, cc.Name)
 }
 
 // biggest is the independent settled country with the most people for which

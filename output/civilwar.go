@@ -16,12 +16,17 @@ import (
 // 1836 history, and its slave states leave it as c:CSA or its free states as
 // c:FSA. After the war it asks what happened to "Dixie" homelands and Afro-
 // American people. Here the country starts with the same entry, the states that
-// left are remembered with a variable, and the two tags get its cultures.
+// left are remembered with a variable, and the two tags get its cultures. The
+// events that heat up the debate and those of the war and the years after it
+// are about this country as well.
 
 const (
 	warEntries   = "common/journal_entries/00_acw_entries.txt"
+	warDebate    = "events/american_civil_war/acw_events.txt"
 	warEvents    = "events/american_civil_war/acw_je_events.txt"
 	warAftermath = "events/american_civil_war/acw_followup_events.txt"
+	warWest      = "events/american_civil_war/acw_wild_west_events.txt"
+	warLaws      = "events/law_events/slavery_laws.txt"
 	warValues    = "common/script_values/event_values.txt"
 	// seceded marks the states that left the country, for the time after the war
 	seceded = "eu5tovic3_seceded_state"
@@ -41,9 +46,15 @@ func (e *eventFiles) civilWar(w *convert.CivilWar) {
 	}
 	// its own people stay a primary culture, however the rebuilding goes
 	e.replace(warEvents, 1, "if = { limit = { NOT = { has_variable = acw_keep_dixie } } remove_primary_culture = cu:dixie }", "")
-	for _, rel := range []string{warEvents, warEntries} {
+	// both sides pour into a free state next to a slave state. In 1854 that was
+	// a territory; a country that has settled its land has none
+	e.replace(warDebate, 2, "is_slave_state = no is_incorporated = no", "is_slave_state = no\n\t\t\tis_capital = no")
+	// the capital, when the slave states won and the country is gone
+	e.replace(warDebate, 1, "s:STATE_DISTRICT_OF_COLUMBIA ?=", "s:"+w.Seat+" ?=")
+	for _, rel := range []string{warEntries, warDebate, warEvents, warAftermath, warLaws} {
 		e.set(rel, strings.ReplaceAll(e.get(rel), "c:USA", "c:"+w.Country))
 	}
+	e.set(warWest, regexp.MustCompile(`\bhas_pop_culture = (dixie|yankee)\b`).ReplaceAllLiteralString(e.get(warWest), "has_pop_culture = "+w.People))
 	e.replace(warEntries, 1, "text = dont_lose_dixie_culture", "text = eu5tovic3_seceded_states_back")
 	e.replace(warValues, 1, `"loyalist_fraction(cu:dixie)"`, `"loyalist_fraction(cu:`+w.People+`)"`)
 	for _, rel := range []string{warEntries, warEvents, warAftermath} {
@@ -128,6 +139,12 @@ func warTexts(lang string, w *convert.CivilWar) string {
 		add("acw_je_events.1.t1", "The Declaration of Secession")
 		add("acw_je_events.1.t2", "The Declaration of Secession")
 		add("je_acw_equality_status", equal)
+		add("acw_events.2.d", "A slave belonging to [SCOPE.sCharacter('slaver_ig_leader').GetFullName] has escaped [SCOPE.sCharacter('slaver_ig_leader').GetHerHis] estate and fled to a free state. [SCOPE.sCharacter('slaver_ig_leader').GetLastName] has demanded his return, but abolitionists are calling for [SCOPE.sCharacter('slaver_ig_leader').GetHerHis] demands to be ignored.")
+		add("acw_events.5.d", "Abolitionists and proponents of slavery have been pouring into [SCOPE.sState('bleeding_kansas').GetName], hoping to shape its government to their liking. Paramilitary groups have begun committing acts of violence against each other and civilians.")
+		add("acw_events_5_free_state_tt", "[SCOPE.sState('bleeding_kansas').GetName] will remain a free state.")
+		add("acw_events.7.t", "The Free State of [SCOPE.sState('free_state_of_county').GetName]")
+		add("acw_events.9.t_1", "Independence")
+		add("acw_followup_events.1.d", "A sympathizer of the recent rebellion has taken the life of [SCOPE.sCharacter('lincoln_proxy').GetFullName]. Although he was captured after the deed and his co-conspirators were exposed, the death of [SCOPE.sCharacter('lincoln_proxy').GetLastName] remains a somber end to this tragic era in our history.")
 		add("acw_followup_events.5.d", "Violence against freed slaves has caused significant tension in [SCOPE.sState('supremacist_violence_state').GetName].")
 		add("acw_followup_events.8.d", "Newcomers from the loyal states in [SCOPE.sState('carpetbagger_state').GetName] have been targeted by locals who denounce them as troublemakers and exploiters. Writers and orators in [SCOPE.sState('carpetbagger_home').GetName], however, have demanded that the government protect them.")
 		add("acw_followup_events.8.b", "We must protect all our citizens, even if it angers some.")

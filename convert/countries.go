@@ -109,12 +109,16 @@ func (c *converter) assignTags() {
 	}
 	// a nation such as Italy stays free for whoever unites it, unless the
 	// country holds a good part of it (historical.go)
+	c.leftTag = map[int64]string{}
 	leave := func(id int64, tag string) bool {
 		if c.adaptEvents() && slices.Contains(eventTags, tag) {
 			return true
 		}
 		if !c.keepsNationFree(tag, func(st string) bool { return ownsState(id, st) }) {
 			return false
+		}
+		if c.leftTag[id] == "" {
+			c.leftTag[id] = tag
 		}
 		ec := c.s.Countries[id]
 		c.report("country %-8s (%s) doesn't get the tag %s: it holds too little of that nation, which can now be formed", ec.Tag, c.countryName(ec), tag)
@@ -185,6 +189,17 @@ func (c *converter) assignTags() {
 		}
 		use(id, c.newTag(), "new tag")
 	}
+}
+
+// recognizedTag says whether the game recognizes the country of a tag from the
+// start. A country that left its tag to a nation (leftTag) is still as
+// recognized as on that tag.
+func (c *converter) recognizedTag(tag string, id int64) bool {
+	def := c.g.Countries[tag]
+	if def == nil {
+		def = c.g.Countries[c.leftTag[id]]
+	}
+	return def != nil && def.Type == "recognized"
 }
 
 var tagSeq = 0
@@ -588,7 +603,7 @@ func (c *converter) setupCountries() {
 		default:
 			cc.Type = "unrecognized"
 		}
-		if def := c.g.Countries[tag]; def != nil && def.Type == "recognized" {
+		if c.recognizedTag(tag, ec.ID) {
 			cc.Type = "recognized"
 		}
 		if ec.Government == "republic" && !c.techsOf(cc)["democracy"] {

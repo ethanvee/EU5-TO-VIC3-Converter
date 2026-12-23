@@ -99,6 +99,45 @@ func TestKeepsNationFree(t *testing.T) {
 	}
 }
 
+func TestRecognizedTag(t *testing.T) {
+	c := historicalWorld()
+	c.g.Countries = map[string]*v3.CountryDef{"ITA": {Type: "recognized"}, "SCA": {Type: "recognized"}, "IND": {Type: "unrecognized"}}
+	c.leftTag = map[int64]string{1: "ITA", 2: "IND"}
+	for _, x := range []struct {
+		tag  string
+		id   int64
+		want bool
+	}{
+		{"SCA", 9, true},
+		{"IND", 9, false},
+		{"Z0I", 1, true},  // Italy in Lombardy: its tag is free for the nation
+		{"Z0J", 2, false}, // and so is India's
+		{"Z0K", 3, false}, // a new country that never had a tag
+		{"IND", 1, false}, // the tag it got after all counts
+	} {
+		if got := c.recognizedTag(x.tag, x.id); got != x.want {
+			t.Errorf("%s (country %d): recognized %v, want %v", x.tag, x.id, got, x.want)
+		}
+	}
+}
+
+func TestLegacySlavery(t *testing.T) {
+	laws := []string{"law_monarchy", "law_slave_trade", "law_serfdom"}
+	c := historicalWorld()
+	cc, other := &Country{Tag: "Z03", Laws: laws}, &Country{Tag: "BRZ", Laws: laws}
+	c.legacySlavery(cc)
+	if want := []string{"law_monarchy", "law_legacy_slavery", "law_serfdom"}; !reflect.DeepEqual(cc.Laws, want) {
+		t.Errorf("got %v, want %v", cc.Laws, want)
+	}
+	if other.Laws[1] != "law_slave_trade" {
+		t.Error("the laws of another country changed")
+	}
+	c.legacySlavery(cc)
+	if cc.Laws[1] != "law_legacy_slavery" {
+		t.Errorf("Legacy Slavery became %v", cc.Laws)
+	}
+}
+
 func TestCivilWar(t *testing.T) {
 	c := historicalWorld(
 		&Country{Tag: "Z03", Name: "New Korea", Capital: "A1", Cultures: []string{"goryeo", "nahua"}, Laws: []string{"law_slave_trade"}},
@@ -128,7 +167,7 @@ func TestCivilWar(t *testing.T) {
 		}
 	}
 	w, why := c.civilWar()
-	if want := (&CivilWar{Country: "Z03", People: "goryeo", Slaves: "maya", Capital: "A3"}); !reflect.DeepEqual(w, want) {
+	if want := (&CivilWar{Country: "Z03", People: "goryeo", Slaves: "maya", Seat: "A1", Capital: "A3"}); !reflect.DeepEqual(w, want) {
 		t.Fatalf("got %+v (%s), want %+v", w, why, want)
 	}
 	c.w.Countries["Z03"].Laws = []string{"law_slavery_banned"}

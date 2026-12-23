@@ -241,6 +241,7 @@ type converter struct {
 	locPops           map[string]map[[2]int]float64 // eu5 location -> (culture,religion) -> people
 	provPops          map[string]map[[2]int]float64 // v3 province -> (culture,religion) -> people
 	eu5ToTag          map[int64]string
+	leftTag           map[int64]string // EU5 country -> the tag it left to a nation that can be formed
 	pmShares          map[methodGroup][]float64
 	provOwnerID       map[string]int64
 	vanillaStateTotal map[string]float64
