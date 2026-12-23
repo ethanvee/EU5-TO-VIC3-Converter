@@ -210,6 +210,9 @@ func (wr *writer) countryHistory() error {
 				fmt.Fprintf(&c, "\t\t# EU5: %s, %s, %d advances, tech tier %d\n", cc.EU5.Tag, cc.EU5.Government, cc.EU5.Advances, cc.TechTier)
 			}
 		}
+		if cc.MarketCapital != "" {
+			fmt.Fprintf(&c, "\t\tset_market_capital = %s\n", cc.MarketCapital)
+		}
 		if len(cc.Acceptance) > 0 {
 			fmt.Fprintf(&c, "\t\tadd_modifier = { name = %s }\n", acceptanceModifier(tag))
 		}
@@ -315,7 +318,11 @@ func (wr *writer) diplomacy() error {
 		sb.WriteString("\t}\n")
 	}
 	sb.WriteString("}\n")
+	tr.WriteString(transitTreaties(wr.w.Transit))
 	tr.WriteString("}\n")
+	if err := wr.write("common/history/trade/00_historical_trade.txt", startingTrade(wr.w.Trade)); err != nil {
+		return err
+	}
 	if err := wr.write("common/history/treaties/00_eu5tovic3_treaties.txt", tr.String()); err != nil {
 		return err
 	}
@@ -632,7 +639,7 @@ func escapeLoc(s string) string { return strings.ReplaceAll(s, "\"", "'") }
 func (wr *writer) localization() error {
 	for _, lang := range languages {
 		var sb strings.Builder
-		fmt.Fprintf(&sb, "%sl_%s:\n eu5tovic3_treaty_alliance:0 \"Old Alliance\"\n", bom, lang)
+		fmt.Fprintf(&sb, "%sl_%s:\n eu5tovic3_treaty_alliance:0 \"Old Alliance\"\n eu5tovic3_treaty_transit:0 \"Transit Agreement\"\n", bom, lang)
 		for _, tag := range wr.w.Order {
 			cc := wr.w.Countries[tag]
 			if cc == nil || cc.Reused {

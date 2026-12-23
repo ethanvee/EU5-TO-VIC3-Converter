@@ -67,13 +67,15 @@ func (c *converter) ownerOfBuilding(st, t string) string {
 }
 
 // fleetPorts is where each country can base a fleet: owner -> states where it
-// has a port on the sea.
+// has a port on the sea. The ports that only connect a coast to its market
+// (markets.go) don't count when the state's harbour belongs to someone else:
+// ships find no way in.
 func (c *converter) fleetPorts() map[string]map[string]bool {
 	out := map[string]map[string]bool{}
 	for st, owners := range c.w.Buildings {
 		for o, bs := range owners {
 			for _, b := range bs {
-				if t, _ := buildingLevels(b); t == "building_port" && c.touchesSea(st, o) {
+				if t, _ := buildingLevels(b); t == "building_port" && c.touchesSea(st, o) && (c.lands == nil || !c.lands.noHarbour[subKey{st, o}]) {
 					if out[o] == nil {
 						out[o] = map[string]bool{}
 					}

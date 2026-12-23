@@ -90,14 +90,7 @@ func (c *converter) goodsFlow(good string, market func(string) string) (made, us
 
 // supplyMills gives the paper mills what they need.
 func (c *converter) supplyMills() {
-	over := c.overlords()
-	// subjects are in the market of their overlord
-	market := func(o string) string {
-		for i := 0; over[o] != "" && i < 10; i++ {
-			o = over[o]
-		}
-		return o
-	}
+	market := c.markets()
 	c.plainPaper(market)
 	c.millWood(market)
 }

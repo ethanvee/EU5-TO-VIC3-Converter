@@ -344,12 +344,25 @@ Universities = countries
 #         with a market of their own that would have none, and then to the
 #         others by wealth. They stand at the EU5 market centers and trade
 #         buildings. Countries with too few ports for the ships they need get
-#         more. Countries under isolationism, which forbids trade, get none.
-#         The world has as many as vanilla 1836, or fewer when the EU5 world
-#         is poorer.
+#         more. Countries under isolationism, which forbids trade, get none,
+#         nor do places that can't reach the world market. The world has as
+#         many as vanilla 1836, or fewer when the EU5 world is poorer.
 #   vanilla - in the states that had them in 1836, whoever owns those now, so
 #             a trading power elsewhere starts without any. (V1.24)
 TradeCenters = eu5
+
+# Starting trade.
+#   needs - (default) trade is going on when the game begins, as in vanilla
+#           1836: a country whose buildings make less than half of a good they
+#           need imports it, up to 60%, from countries that make more than
+#           they use. At most half of a trade center is taken; the game fills
+#           the rest. Landlocked countries that traded in EU5 start with the
+#           right to trade through a neighbour's ports, as Switzerland has in
+#           vanilla (TradeCenters = eu5).
+#   off   - the trade centers start empty; the game fills them with what sells
+#           best in the first weeks. Landlocked countries can't trade and get
+#           no trade centers. (V1.24)
+StartingTrade = needs
 
 # Technology ranking: how EU5 advances become Victoria 3 technologies.
 #   size  - (default) big countries (2M+ people in a world the size of 1836's)

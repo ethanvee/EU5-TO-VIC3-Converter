@@ -36,6 +36,7 @@ type Options struct {
 	HolyRomanEmpire     string  // power_bloc (the Holy Roman Empire is a power bloc led by the emperor, default) | off (V1.24)
 	HistoricalEvents    string  // adapted (Victoria 3's historical events happen where the converted world has countries for them, default) | vanilla (V1.24)
 	TradeCenters        string  // eu5 (by each country's part of EU5's foreign trade, default) | vanilla (where they were in 1836, V1.24)
+	StartingTrade       string  // needs (imports of what industries lack and transit rights for landlocked traders at the start, default) | off (V1.24)
 	// RulingGroups: estates (the strongest EU5 estates by power become the
 	// ruling interest groups; default) | off (Victoria 3 forms the government).
 	// StrongCrown: on (countries with absolute rule or 65%+ crown power get a
@@ -122,6 +123,7 @@ type Country struct {
 	Cultures        []string
 	Religion        string
 	Capital         string
+	MarketCapital   string // where its market is connected to, when that isn't the capital (markets.go)
 	TechTier        int
 	Laws            []string
 	Politics        string
@@ -182,6 +184,11 @@ type World struct {
 	Homelands map[string][]string
 	Claims    map[string][]string
 	Pacts     []Pact
+	// Transit: treaties by which the second country trades through the ports of
+	// the first (StartingTrade = needs)
+	Transit []Pact
+	// Trade is what trade centers import and export at the start (StartingTrade = needs)
+	Trade []TradeLine
 	// Formables: countries that can be formed (FormableCountries = eu5; nil = as in vanilla)
 	Formables *Formables
 	// Empire is the Holy Roman Empire as a power bloc (nil = none)
@@ -264,6 +271,7 @@ type converter struct {
 	eu5Unis           map[string]float64       // V3 tag -> EU5 universities on its land (universities.go)
 	academia          []string                 // countries that got Academia for them
 	nations           map[string]*v3.Formation // historical.go
+	lands             *marketLand              // markets.go
 }
 
 type provWeight struct {
@@ -306,6 +314,7 @@ func Convert(s *eu5.Save, g *v3.Game, pm *mapping.ProvinceMapping, names map[str
 	c.markRecentColonies()
 	c.buildDiplomacy()
 	c.buildRivalsAndTruces()
+	c.joinMarkets()
 	c.buildBuildings()
 	c.fitArableToJobs()
 	c.buildCharacters()

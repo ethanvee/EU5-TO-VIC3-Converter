@@ -21,7 +21,8 @@ import (
 // most to trade.
 //
 // Within a country they stand where EU5's trade was: half by the goods that
-// passed through the market centers there, half by the trade buildings.
+// passed through the market centers there, half by the trade buildings. Only
+// places that can reach the world market get one (markets.go).
 
 const (
 	vicTradeCenter = "building_trade_center"
@@ -66,11 +67,12 @@ func (c *converter) tradeCenters(scale float64, wealth map[subKey]float64) map[s
 		c.logf("Trade centers: no converted country traded in EU5, so they stay where vanilla 1836 has them.")
 		return nil
 	}
+	c.transitRights(trade)
 	place := c.tradePlaces(traffic, wealth)
 	jobs := c.jobsPerLevel(vicTradeCenter)
 	room := map[subKey]int{}
 	for _, k := range sortedSubKeys(place) {
-		if reg := c.w.Regions[k.st][k.o]; reg != nil && c.canTrade(k) {
+		if reg := c.w.Regions[k.st][k.o]; reg != nil && c.canTrade(k) && c.reachesWorld(k) {
 			room[k] = int(float64(reg.Total) * workingAdultRatio * maxEmployment * tradeJobs / jobs)
 		}
 	}
@@ -107,6 +109,7 @@ func (c *converter) tradeCenters(scale float64, wealth map[subKey]float64) map[s
 		fill(n[o], at, func(st string) int { return room[subKey{st, o}] - out[subKey{st, o}] },
 			func(st string, lv int) { out[subKey{st, o}] += lv })
 	}
+	c.keepTransit(out)
 	c.logTradeCenters(total, trade, n, first)
 	return out
 }
@@ -321,73 +324,4 @@ func (c *converter) logTradeCenters(total int, trade map[string]float64, n, firs
 	}
 	c.logf("Trade centers: %d of %d levels in %d countries, %d by their part of EU5's foreign trade and %d to traders without one and by wealth (%s, ...).",
 		sum, total, len(n), byTrade, sum-byTrade, strings.Join(parts, ", "))
-}
-
-const (
-	merchantMarine = "merchant_marine"
-	// portLevels: levels supplyShips fills a port up to (vanilla's usual most).
-	portLevels = 5
-)
-
-// supplyShips gives countries whose ports can't supply their new trade centers
-// with merchant ships the port levels they lack, in the states whose port they
-// hold, the largest first. The 1836 ports are in the states that had the 1836
-// trade centers, so without this Korea has 11 trade centers and one port.
-func (c *converter) supplyShips(gen econ) {
-	center, port := c.tech.PMs["pm_trade_center_trade_quantity_normal"], c.tech.PMs["pm_basic_port"]
-	if center == nil || port == nil || center.In[merchantMarine] <= 0 || port.Out[merchantMarine] <= 0 {
-		return
-	}
-	perPort := port.Out[merchantMarine] / center.In[merchantMarine] // trade centers one port level supplies
-	centers := map[string]int{}
-	for _, owners := range gen {
-		for o, bs := range owners {
-			centers[o] += bs[vicTradeCenter]
-		}
-	}
-	ports, at := map[string]int{}, map[subKey]int{}
-	for st, owners := range c.w.Buildings {
-		for o, bs := range owners {
-			for _, b := range bs {
-				if t, lv := buildingLevels(b); t == "building_port" {
-					ports[o] += lv
-					at[subKey{st, o}] += lv
-				}
-			}
-		}
-	}
-	added, countries := 0, 0
-	for _, o := range sortedKeys(centers) {
-		cc := c.w.Countries[o]
-		lack := int(math.Ceil(float64(centers[o])/perPort)) - ports[o]
-		if cc == nil || centers[o] == 0 || lack <= 0 {
-			continue
-		}
-		if req := c.tech.BuildingReq["building_port"]; len(req) > 0 && !anyTech(c.techsOf(cc), req) {
-			continue
-		}
-		people := map[string]float64{}
-		for _, st := range sortedKeys(c.w.Regions) {
-			if c.holdsPort(st, o) && c.touchesSea(st, o) {
-				people[st] = float64(c.w.Regions[st][o].Total)
-			}
-		}
-		more := map[string]int{}
-		fill(lack, people, func(st string) int { return portLevels - at[subKey{st, o}] - more[st] }, func(st string, lv int) { more[st] += lv })
-		if len(more) == 0 {
-			continue
-		}
-		countries++
-		for _, st := range sortedKeys(more) {
-			if c.w.Buildings[st] == nil {
-				c.w.Buildings[st] = map[string][]*buildingOut{}
-			}
-			c.w.Buildings[st][o] = append(c.w.Buildings[st][o], &buildingOut{c.econBuilding("building_port", st, o, more[st])})
-			added += more[st]
-			c.report("trade    %-4s +%d port levels in %s for the ships of its trade centers", o, more[st], st)
-		}
-	}
-	if added > 0 {
-		c.logf("Trade centers: %d port levels added in %d countries whose ports could not supply their trade centers with ships.", added, countries)
-	}
 }

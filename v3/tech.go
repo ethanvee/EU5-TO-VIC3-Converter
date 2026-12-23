@@ -18,6 +18,7 @@ type TechData struct {
 	BuildingGroup    map[string]string
 	BuildingJobs     map[string]float64 // employees per level with the first production method of every group
 	BuildingCoastal  map[string]bool    // potential = { is_coastal = yes }
+	BuildingInfra    map[string]float64 // infrastructure one level uses
 	TaxCapacityTechs map[string]float64 // technologies that add state_tax_capacity_add
 	PMTaxCapacity    map[string]float64 // production method -> state_tax_capacity_add per level
 	PMBureaucracy    map[string]float64 // production method -> country_bureaucracy_add per level
@@ -289,6 +290,7 @@ func (g *Game) LoadTech() *TechData {
 			}
 		}
 	})
+	t.BuildingInfra = buildingInfra(common, t.BuildingGroup)
 	for k, n := range g.Religions {
 		h := n.Str("heritage", "")
 		if h == "" {

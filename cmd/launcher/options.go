@@ -134,6 +134,10 @@ var optionColumns = []optionColumn{
 			{"eu5", "eu5 — by each country's foreign trade and wealth in EU5 (default)"},
 			{"vanilla", "vanilla — in the states that had them in 1836 (V1.24)"},
 		}},
+		{Key: "StartingTrade", Label: "Starting trade", Default: "needs", Choices: []choice{
+			{"needs", "needs — imports of what industries lack; landlocked traders use a neighbour's ports (default)"},
+			{"off", "off — trade centers start empty; landlocked countries can't trade (V1.24)"},
+		}},
 		{Key: "Taxation", Label: "Taxation", Default: "eu5", Choices: []choice{
 			{"off", "off — tax law from EU5 laws and government (V1.24)"},
 			{"eu5", "eu5 — tax law from who paid EU5's taxes, tax level from how much they paid (default)"},
