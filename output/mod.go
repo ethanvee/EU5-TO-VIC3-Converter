@@ -47,7 +47,7 @@ func WriteMod(w *convert.World, outDir, modDir, displayName string, logf func(st
 		return "", err
 	}
 	wr := &writer{root: root, w: w, logf: logf}
-	steps := []func() error{wr.metadata(modDir, displayName), wr.historicalEvents, wr.states, wr.pops, wr.buildings, wr.countryHistory,
+	steps := []func() error{wr.metadata(modDir, displayName), wr.historicalEvents, wr.literacyEffects, wr.states, wr.pops, wr.buildings, wr.countryHistory,
 		wr.diplomacy, wr.countryDefinitions, wr.countryFormations, wr.coatOfArms, wr.religions, wr.portraits, wr.cultures, wr.acceptanceModifiers, wr.countryRanks, wr.legacyModifier, wr.strongCrownModifier, wr.empirePowerBloc, wr.localization, wr.dynamicNames, wr.dynamicMapColors, wr.globalHistory, wr.arableLand, wr.military, wr.characters, wr.cityNames, wr.blankVanillaHistory}
 	for _, s := range steps {
 		if err := s(); err != nil {

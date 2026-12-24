@@ -82,6 +82,10 @@ var optionColumns = []optionColumn{
 			{"off", "off — no boost (V1.24)"},
 			{"fading", "fading — recent EU5 colonies take on their rulers' culture and religion faster for 20 years (default)"},
 		}},
+		{Key: "LiteracyEffects", Label: "Literacy effects", Default: "adapted", Choices: []choice{
+			{"adapted", "adapted — unrest from high EU5 literacy starts as in a normal game and grows over the years (default)"},
+			{"vanilla", "vanilla — the normal rules; most people can read, so they want change from the first day (V1.24)"},
+		}},
 		{Key: "TabooSource", Label: "Religious taboos", Default: "group", Choices: []choice{
 			{"group", "group — taboos of the Victoria 3 religion group (default)"},
 			{"eu5", "eu5 — from the EU5 religion and its goods rules"},

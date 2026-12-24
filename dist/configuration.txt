@@ -176,6 +176,21 @@ Homelands = eu5
 #   fading - the boost above (default)
 ColonyConversion = fading
 
+# What literacy stirs up. The people keep their EU5 literacy in any case. In a
+# campaign that runs to 1836 most of them can read (75% in one save), where
+# Victoria 3 counts on 20%. By its rules people who can read want a better life,
+# join political movements and follow agitators.
+#   adapted - (default) this starts as strong as in a normal game. What people
+#             expect grows with technology, and the support for movements grows
+#             with the years, until about 1911 if 75% can read at the start. The
+#             fewer can read, the less there is to adapt; at 20% nothing changes.
+#             Computer players also stop building universities sooner, because
+#             a high literacy gives them room for very many. How much research
+#             your own country can use stays the same, and so does cultural
+#             fervor, which the unification of Germany and Italy needs.
+#   vanilla - the normal rules from the first day. (V1.24)
+LiteracyEffects = adapted
+
 # Army size: how many battalions each country starts with.
 #   regiments - every EU5 regiment counts once, however full; levies raised
 #               at the time of the save become conscripts (V1.24)

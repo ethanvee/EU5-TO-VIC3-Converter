@@ -40,6 +40,7 @@ type Options struct {
 	FormableCountries   string  // eu5 (converted cultures count as the vanilla culture they are made from when a nation is formed, default) | vanilla (V1.24)
 	HolyRomanEmpire     string  // power_bloc (the Holy Roman Empire is a power bloc led by the emperor, default) | off (V1.24)
 	HistoricalEvents    string  // adapted (Victoria 3's historical events happen where the converted world has countries for them, default) | vanilla (V1.24)
+	LiteracyEffects     string  // adapted (what people do because they can read starts as strong as in a normal game, default) | vanilla (the normal rules, V1.24)
 	TradeCenters        string  // eu5 (by each country's part of EU5's foreign trade, default) | vanilla (where they were in 1836, V1.24)
 	StartingTrade       string  // needs (imports of what industries lack and transit rights for landlocked traders at the start, default) | off (V1.24)
 	// RulingGroups: estates (the strongest EU5 estates by power become the
@@ -207,6 +208,9 @@ type World struct {
 	Relations map[[2]string]int
 	// Events: Victoria 3's historical events for this world (HistoricalEvents = adapted; nil = none)
 	Events *Events
+	// Readers is the part of the people that can read at the start (0 to 1),
+	// with LiteracyEffects = adapted; 0 = leave the game's rules as they are
+	Readers float64
 	// RankScale multiplies the prestige thresholds of the country ranks
 	// (1 = vanilla). See rankScale.
 	RankScale    float64
@@ -344,6 +348,7 @@ func Convert(s *eu5.Save, g *v3.Game, pm *mapping.ProvinceMapping, names map[str
 	c.formables()
 	c.holyRomanEmpire()
 	c.historicalEvents()
+	c.readers()
 	c.finalChecks()
 	return c.w, nil
 }

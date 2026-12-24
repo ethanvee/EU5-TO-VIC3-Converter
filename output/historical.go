@@ -2,9 +2,11 @@ package output
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"eu5tovic3/convert"
@@ -22,16 +24,27 @@ import (
 // eventFiles holds the text of the game files a chain changes.
 type eventFiles struct {
 	gameDir string
+	modDir  string            // the mod, when its own copies of the files come first ("" = none yet)
 	text    map[string]string // changed files, by path under the game folder
 	crlf    map[string]bool
 	err     error
+}
+
+func changedFiles(gameDir, modDir string) *eventFiles {
+	return &eventFiles{gameDir: gameDir, modDir: modDir, text: map[string]string{}, crlf: map[string]bool{}}
 }
 
 func (e *eventFiles) get(rel string) string {
 	if t, ok := e.text[rel]; ok {
 		return t
 	}
-	b, err := os.ReadFile(filepath.Join(e.gameDir, filepath.FromSlash(rel)))
+	b, err := []byte(nil), os.ErrNotExist
+	if e.modDir != "" {
+		b, err = os.ReadFile(filepath.Join(e.modDir, filepath.FromSlash(rel)))
+	}
+	if err != nil {
+		b, err = os.ReadFile(filepath.Join(e.gameDir, filepath.FromSlash(rel)))
+	}
 	if err != nil {
 		e.fail("%s can't be read", rel)
 		return ""
@@ -95,6 +108,36 @@ func looseRe(s string) *regexp.Regexp {
 
 // changed lists the files with changes, in order.
 func (e *eventFiles) changed() []string { return keys(e.text) }
+
+// try makes changes that belong together, or none of them when a file isn't as
+// expected.
+func (e *eventFiles) try(change func(e *eventFiles)) error {
+	n := &eventFiles{gameDir: e.gameDir, modDir: e.modDir, text: maps.Clone(e.text), crlf: e.crlf}
+	change(n)
+	for _, f := range n.changed() {
+		if n.err == nil && !balanced(n.text[f]) {
+			n.fail("%s: the braces don't match", f)
+		}
+	}
+	if n.err == nil {
+		e.text = n.text
+	}
+	return n.err
+}
+
+// writeChanged writes the changed files into the mod.
+func (wr *writer) writeChanged(e *eventFiles) error {
+	for _, rel := range e.changed() {
+		t := e.text[rel]
+		if e.crlf[rel] {
+			t = strings.ReplaceAll(t, "\n", "\r\n")
+		}
+		if err := wr.write(rel, bom+t); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
 var (
 	primaryRe = regexp.MustCompile(`country_has_primary_culture\s*=\s*cu:(\w+)`)
@@ -171,20 +214,42 @@ func repeatEffects(text string, in map[string]bool, kin map[string][]string) str
 	return sb.String()
 }
 
-// within changes one entry of a file.
-func (e *eventFiles) within(rel, key string, change func(string) string) {
-	t := e.get(rel)
+// entry finds one entry of a file: t[from:to], empty when it isn't there.
+func (e *eventFiles) entry(rel, key string) (t string, from, to int) {
+	t = e.get(rel)
 	m := regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(key) + `\s*=\s*\{`).FindStringIndex(t)
 	if m == nil {
 		e.fail("%s: %s is not there", rel, key)
-		return
+		return t, 0, 0
 	}
 	end := matchBrace(t, m[1]-1)
 	if end < 0 {
 		e.fail("%s: %s has no end", rel, key)
-		return
+		return t, 0, 0
 	}
-	e.set(rel, t[:m[0]]+change(t[m[0]:end+1])+t[end+1:])
+	return t, m[0], end + 1
+}
+
+// within changes one entry of a file.
+func (e *eventFiles) within(rel, key string, change func(string) string) {
+	if t, from, to := e.entry(rel, key); to > 0 {
+		e.set(rel, t[:from]+change(t[from:to])+t[to:])
+	}
+}
+
+// number reads a number in one entry of a file.
+func (e *eventFiles) number(rel, key, name string) float64 {
+	t, from, to := e.entry(rel, key)
+	m := regexp.MustCompile(`(?m)^[ \t]*` + regexp.QuoteMeta(name) + `[ \t]*=[ \t]*(-?[\d.]+)`).FindStringSubmatch(t[from:to])
+	if m == nil {
+		e.fail("%s: %s has no %s", rel, key, name)
+		return 0
+	}
+	v, err := strconv.ParseFloat(m[1], 64)
+	if err != nil {
+		e.fail("%s: %s = %s is not a number", rel, name, m[1])
+	}
+	return v
 }
 
 // orCultures turns "cu:X ?= { ... }" conditions into one that a converted
@@ -228,23 +293,12 @@ func (wr *writer) historicalEvents() error {
 	if ev == nil || wr.w.Game == nil || wr.w.Game.Dir == "" {
 		return nil
 	}
-	all := &eventFiles{gameDir: wr.w.Game.Dir, text: map[string]string{}, crlf: map[string]bool{}}
+	all := changedFiles(wr.w.Game.Dir, "")
 	chain := func(what string, change func(e *eventFiles)) bool {
-		e := &eventFiles{gameDir: all.gameDir, text: map[string]string{}, crlf: all.crlf}
-		for k, v := range all.text {
-			e.text[k] = v
-		}
-		change(e)
-		for _, f := range e.changed() {
-			if e.err == nil && !balanced(e.text[f]) {
-				e.fail("%s: the braces don't match", f)
-			}
-		}
-		if e.err != nil {
-			wr.logf("Historical events: %s is left as in the normal game, because its files are not as expected (%v). Another version of Victoria 3?", what, e.err)
+		if err := all.try(change); err != nil {
+			wr.logf("Historical events: %s is left as in the normal game, because its files are not as expected (%v). Another version of Victoria 3?", what, err)
 			return false
 		}
-		all.text = e.text
 		return true
 	}
 	var globals []string
@@ -279,14 +333,8 @@ func (wr *writer) historicalEvents() error {
 			d.Route = nil
 		}
 	}
-	for _, rel := range all.changed() {
-		t := all.text[rel]
-		if all.crlf[rel] {
-			t = strings.ReplaceAll(t, "\n", "\r\n")
-		}
-		if err := wr.write(rel, bom+t); err != nil {
-			return err
-		}
+	if err := wr.writeChanged(all); err != nil {
+		return err
 	}
 	if ev.Heaven != nil {
 		if err := wr.write(hardTimesFile, bom+hardTimesTrigger); err != nil {

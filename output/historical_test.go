@@ -344,3 +344,33 @@ func TestWithKin(t *testing.T) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }
+
+// Changes that belong together are made all, or not at all.
+func TestTryChanges(t *testing.T) {
+	dir := gameFiles(t, map[string]string{"a.txt": "a = { x = 1 }\n", "b.txt": "b = { y = 1 }\n"})
+	e := changedFiles(dir, "")
+	if err := e.try(func(e *eventFiles) { e.replace("a.txt", 1, "x = 1", "x = 2") }); err != nil {
+		t.Fatal(err)
+	}
+	for what, change := range map[string]func(e *eventFiles){
+		"a file that isn't there": func(e *eventFiles) {
+			e.replace("a.txt", 1, "x = 2", "x = 3")
+			e.get("c.txt")
+		},
+		"other text": func(e *eventFiles) {
+			e.replace("a.txt", 1, "x = 2", "x = 3")
+			e.replace("b.txt", 1, "z = 1", "z = 2")
+		},
+		"braces": func(e *eventFiles) {
+			e.replace("a.txt", 1, "x = 2", "x = 3")
+			e.replace("b.txt", 1, "y = 1 }", "y = 1")
+		},
+	} {
+		if err := e.try(change); err == nil {
+			t.Errorf("%s: no error", what)
+		}
+		if got := squeeze(e.get("a.txt")); got != "a = { x = 2 }" || len(e.changed()) != 1 || e.err != nil {
+			t.Errorf("%s: %s, changed %v, %v", what, got, e.changed(), e.err)
+		}
+	}
+}
