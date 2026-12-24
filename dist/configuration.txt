@@ -52,7 +52,8 @@ Flags = eu5
 
 # Cultures: "eu5" makes every EU5 culture its own Victoria 3 culture with its
 # EU5 name, colour and religion (traits, names and graphics from the closest
-# Victoria 3 culture). "vanilla" matches them to existing Victoria 3 cultures.
+# Victoria 3 culture). A culture group unified in EU5 ("Chinese") is a culture
+# too. "vanilla" matches them to existing Victoria 3 cultures.
 Cultures = eu5
 
 # Religious taboos of the new religions the converter creates for EU5 faiths

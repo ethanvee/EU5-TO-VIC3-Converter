@@ -147,8 +147,12 @@ func countryName(n *pdx.Node) (key, custom, base string) {
 
 type Culture struct {
 	ID    int
-	Name  string
+	Name  string // its definition in common/cultures
 	Color [3]int
+	// Group is the culture group this culture unified ("Unify culture group"),
+	// else empty. It is called after the group; Name is the definition of the
+	// culture that unified it, which lives on beside it.
+	Group string
 }
 
 type Religion struct {
@@ -256,7 +260,7 @@ func Load(b []byte, logf func(string, ...any)) (*Save, error) {
 				if !n.IsBlock {
 					return
 				}
-				c := &Culture{ID: atoi(k), Name: n.Str("culture_definition", n.Str("name", ""))}
+				c := &Culture{ID: atoi(k), Name: n.Str("culture_definition", n.Str("name", "")), Group: n.Str("merged_culture_group", "")}
 				c.Color, _ = color3(n.Get("color"))
 				s.Cultures[c.ID] = c
 			})

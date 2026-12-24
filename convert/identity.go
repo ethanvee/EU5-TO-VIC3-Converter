@@ -59,6 +59,19 @@ func (c *converter) cultName(id int) string {
 	return ""
 }
 
+// ownName is the key of the name a culture goes by: its definition's, or for a
+// culture group unified in EU5 the group's ("Chinese", with the definition
+// Sino-Viet-Sino-Arabian). If both are called the same they stay one culture.
+func (c *converter) ownName(id int) string {
+	name := c.cultName(id)
+	if cu := c.s.Cultures[id]; cu != nil && cu.Group != "" {
+		if d := c.w.Names[cu.Group]; d == "" || d != c.w.Names[name] {
+			return cu.Group
+		}
+	}
+	return name
+}
+
 func (c *converter) relName(id int) string {
 	if r := c.s.Religions[id]; r != nil {
 		return r.Name
@@ -136,7 +149,7 @@ func (c *converter) culture(id int) string {
 	if c.oneToOneCultures() {
 		if k := c.ownCulture(id, v); k != "" {
 			v = k
-			if how != "same name" {
+			if k != c.cultureBase[id] {
 				how = "own culture, traits of " + c.cultureBase[id]
 			}
 		}
@@ -151,9 +164,10 @@ func (c *converter) oneToOneCultures() bool { return !strings.EqualFold(c.opt.Cu
 // ownCulture gives an EU5 culture its own Victoria 3 culture: the vanilla one
 // of the same key, or a new culture "eu5_<key>" with the EU5 name, colour and
 // main religion, and the traits, names and graphics of the vanilla culture it
-// matches (base; by geography when no rule matches).
+// matches (base; by geography when no rule matches). A culture group unified in
+// EU5 is a culture of its own, with the traits of the culture that unified it.
 func (c *converter) ownCulture(id int, base string) string {
-	name := c.cultName(id)
+	name := c.ownName(id)
 	if name == "" {
 		return ""
 	}
@@ -175,7 +189,7 @@ func (c *converter) ownCulture(id int, base string) string {
 		return ""
 	}
 	if display == "" {
-		display = prettify(name)
+		display = prettify(strings.TrimSuffix(name, "_group"))
 	}
 	rel := c.g.Cultures[base]
 	best := 0.0
@@ -191,7 +205,7 @@ func (c *converter) ownCulture(id int, base string) string {
 	if col == [3]int{} {
 		col = colorOfNode(c.g.CultureNodes[base])
 	}
-	nc := &NewCulture{Key: key, Name: display, Base: base, Religion: rel, Color: col, EU5: name}
+	nc := &NewCulture{Key: key, Name: display, Base: base, Religion: rel, Color: col, EU5: c.cultName(id)}
 	c.newCulture[key] = nc
 	c.w.NewCultures = append(c.w.NewCultures, nc)
 	c.g.Cultures[key] = rel
@@ -287,14 +301,36 @@ func (c *converter) mapIdentities() error {
 	for _, id := range ids {
 		v := c.culture(id)
 		how[c.cultureHow[id]]++
-		c.report("culture  %-28s -> %-22s (%s, %.0f people)", c.cultName(id), v, c.cultureHow[id], people[id])
+		c.report("culture  %-28s -> %-22s (%s, %.0f people)", c.ownName(id), v, c.cultureHow[id], people[id])
 	}
+	c.logUnified(ids, people)
 	if c.oneToOneCultures() {
 		c.logf("Cultures one to one: %d EU5 cultures, %d of them new Victoria 3 cultures with their EU5 name, colour and religion (traits, names and graphics from the closest vanilla culture).", len(ids), len(c.w.NewCultures))
 	} else {
 		c.logf("Mapped %d EU5 cultures (%s); regional rules can still change them per state.", len(ids), formatCounts(how))
 	}
 	return nil
+}
+
+// logUnified names the culture groups unified in EU5 and what became of them.
+func (c *converter) logUnified(ids []int, people map[int]float64) {
+	var s []string
+	for _, id := range ids {
+		if cu := c.s.Cultures[id]; cu != nil && cu.Group != "" {
+			name := c.w.Names[cu.Group]
+			if name == "" {
+				name = cu.Group
+			}
+			size := fmt.Sprintf("%.1f million", people[id]/1e6)
+			if people[id] < 1e6 {
+				size = fmt.Sprintf("%.0f thousand", people[id]/1e3)
+			}
+			s = append(s, fmt.Sprintf("%s (%s, %s people)", name, c.w.CultureMap[id], size))
+		}
+	}
+	if len(s) > 0 {
+		c.logf("Culture groups unified in EU5: %s.", strings.Join(s, ", "))
+	}
 }
 
 func formatCounts(m map[string]int) string {
