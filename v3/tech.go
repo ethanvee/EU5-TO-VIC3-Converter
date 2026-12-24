@@ -34,6 +34,8 @@ type TechData struct {
 	TechReq          map[string][]string // technology -> unlocking_technologies (all needed)
 	TechCategory     map[string]string   // technology -> production, military or society
 	UnitReq          map[string][]string // combat unit and ship types -> unlocking_technologies
+	UnitCrew         map[string]float64  // ship type -> sailors it needs
+	PMSailors        map[string]float64  // production method -> country_sailors_max_add per level
 	CharacterTraits  map[string]bool
 	// InstitutionMax: technology or law -> institution -> levels it adds to
 	// the highest level a country may have (never under 1 nor over 5)
@@ -118,7 +120,7 @@ func (g *Game) LoadTech() *TechData {
 	common := filepath.Join(g.Dir, "common")
 	t := &TechData{TierTechs: map[int]map[string]bool{}, CountryTechs: map[string]map[string]bool{}, LawGroup: map[string]string{}, LawReq: map[string][]string{},
 		BuildingReq: map[string][]string{}, BuildingGroup: map[string]string{}, BuildingJobs: map[string]float64{}, BuildingCoastal: map[string]bool{}, TaxCapacityTechs: map[string]float64{}, PMTaxCapacity: map[string]float64{}, PMBureaucracy: map[string]float64{}, PMPaperIn: map[string]float64{}, PMPaperOut: map[string]float64{}, PMGs: map[string][]string{}, BuildingPMGs: map[string][]string{}, PMReq: map[string][]string{}, PMs: map[string]*PMDef{}, ReligionHeritage: map[string]string{},
-		Laws: map[string]*LawDef{}, Techs: map[string]bool{}, TechReq: map[string][]string{}, TechCategory: map[string]string{}, UnitReq: map[string][]string{}, CharacterTraits: map[string]bool{}, InstitutionMax: map[string]map[string]int{}}
+		Laws: map[string]*LawDef{}, Techs: map[string]bool{}, TechReq: map[string][]string{}, TechCategory: map[string]string{}, UnitReq: map[string][]string{}, UnitCrew: map[string]float64{}, PMSailors: map[string]float64{}, CharacterTraits: map[string]bool{}, InstitutionMax: map[string]map[string]int{}}
 	maxInstitution := func(n *pdx.Node) {
 		for _, m := range n.Get("modifier").Kids() {
 			if s := instMaxRe.FindStringSubmatch(m.Key); s != nil {
@@ -136,6 +138,9 @@ func (g *Game) LoadTech() *TechData {
 			for _, n := range ns {
 				if n.IsBlock {
 					t.UnitReq[n.Key] = n.ListOf("unlocking_technologies")
+					if v := n.Get("modifier").Float("ship_crew_max_add", 0); v > 0 {
+						t.UnitCrew[n.Key] = v
+					}
 				}
 			}
 		})
@@ -253,6 +258,9 @@ func (g *Game) LoadTech() *TechData {
 				}
 				if v := n.Get("country_modifiers").Get("workforce_scaled").Float("country_bureaucracy_add", 0); v > 0 {
 					t.PMBureaucracy[n.Key] = v
+				}
+				if v := n.Get("country_modifiers").Get("workforce_scaled").Float("country_sailors_max_add", 0); v > 0 {
+					t.PMSailors[n.Key] = v
 				}
 				goods := n.Get("building_modifiers").Get("workforce_scaled")
 				if v := goods.Float("goods_input_paper_add", 0); v > 0 {

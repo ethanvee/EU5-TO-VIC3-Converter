@@ -171,6 +171,8 @@ func (c *converter) buildForces() {
 		return math.Hypot(pa[0]-pb[0], pa[1]-pb[1])
 	}
 	battalions, shipCount, moved, conscripted, dropped, landlocked := 0, 0, 0, 0, 0, 0
+	crewLevels, crewShort := map[string]int{}, map[string]int{} // Naval Administrations for the fleets, and those there were too few people for
+	sailors := 0.0
 	for _, tag := range sortedKeys(c.w.Countries) {
 		if regiments[tag] == nil && ships[tag] == nil {
 			continue
@@ -358,7 +360,7 @@ func (c *converter) buildForces() {
 				return order[i].Category < order[j].Category
 			})
 			fleet := Formation{Fleet: true, Ships: map[string]int{}}
-			byState := map[string]int{}
+			byState, crew := map[string]int{}, map[string]float64{}
 			scaled := scaleCounts(s, order, navyRatio)
 			for _, k := range order {
 				n := scaled[k]
@@ -379,6 +381,8 @@ func (c *converter) buildForces() {
 				}
 				fleet.Ships[t] += n
 				byState[berth] += n
+				crew[berth] += float64(n) * c.tech.UnitCrew[t]
+				sailors += float64(n) * c.tech.UnitCrew[t]
 				shipCount += n
 			}
 			best, bn := "", 0
@@ -390,6 +394,12 @@ func (c *converter) buildForces() {
 			if best != "" && len(fleet.Ships) > 0 {
 				fleet.Region = c.g.StrategicOf[best]
 				c.w.Formations[tag] = append(c.w.Formations[tag], fleet)
+			}
+			if c.fleetsBringSailors() {
+				placed, short := c.crewFleet(tag, crew)
+				if n := sumOf(placed); n+short > 0 {
+					crewLevels[tag], crewShort[tag] = n, short
+				}
 			}
 		}
 		nb, ns := 0, 0
@@ -409,6 +419,9 @@ func (c *converter) buildForces() {
 		eu5Reg, eu5Ships, skipped, vanBat, vanShips, armyRatio, navyRatio)
 	c.logf("Armies: raised %d battalions and %d ships for %d countries. Barracks were full for %d battalions: %d moved to other states, %d made conscripts, %d fit nowhere; %d ships had no port to berth at.",
 		battalions, shipCount, len(c.w.Formations), moved+conscripted+dropped, moved, conscripted, dropped, landlocked)
+	if c.fleetsBringSailors() {
+		c.logSailors(sailors, crewLevels, crewShort)
+	}
 }
 
 func sumCounts(m map[unitKey]int) int {

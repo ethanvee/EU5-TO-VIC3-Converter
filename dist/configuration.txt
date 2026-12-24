@@ -186,6 +186,17 @@ ColonyConversion = fading
 #               law allows per state. (default)
 ArmySize = eu5
 
+# Sailors: the crews of the fleets. In Victoria 3 they come from Naval
+# Administrations, 1,000 sailors a level, which the state pays for whether it
+# has ships or not. A fleet with less than a tenth of its crew can't sail.
+#   fleets  - every country gets the Naval Administrations its converted fleet
+#             needs, and a quarter more, in the states where the ships berth;
+#             those of 1836 are left out (default)
+#   vanilla - they stand where they stood in 1836, whoever owns the land now:
+#             most of China's ships then have no crew, and England pays for
+#             those of the British navy (V1.24)
+Sailors = fleets
+
 # Unclothed portraits: followers of EU5 religions that go unclothed (the
 # Adamites: a mod's EU5 portraits leave them unclothed, or
 # data\religion_taboos.txt gives them a clothes taboo) are shown without

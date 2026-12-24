@@ -29,7 +29,7 @@ func (c *converter) buildBuildings() {
 		c.supplyPaper(gen, admin)
 		c.logBureaucracy()
 	}
-	reused, noOwner, noTech, droppedMil, droppedNaval := 0, 0, 0, 0, 0
+	reused, noOwner, noTech, droppedMil, droppedNaval, oldSailors := 0, 0, 0, 0, 0, 0
 	hasAdmin := map[string]bool{}
 	people := map[string]int{}
 	for _, owners := range c.w.Regions {
@@ -57,9 +57,14 @@ func (c *converter) buildBuildings() {
 			noOwner++
 			continue
 		}
+		// so do the fleets, with the naval administrations for their crews (sailors.go)
+		if btype == navalAdministration && c.fleetsBringSailors() {
+			oldSailors++
+			continue
+		}
 		// 1836 naval administrations and coastal forts are state-paid; a small country that
 		// inherits Spain's or Britain's (Valencia: 10 levels for 600,000 people) goes bankrupt
-		if (btype == "building_naval_administration" || btype == "building_naval_fortification") && people[o] < smallCountry {
+		if (btype == navalAdministration || btype == "building_naval_fortification") && people[o] < smallCountry {
 			droppedNaval++
 			continue
 		}
@@ -180,7 +185,11 @@ func (c *converter) buildBuildings() {
 	}
 	c.startingTrade()
 	c.opiumTrade()
-	c.logf("Buildings: re-used %d vanilla buildings, dropped %d (no suitable owner), %d (owner lacks the technology), %d 1836 barracks (the armies come from EU5) and %d naval administrations and coastal forts of countries under 2M people (they can't pay for them), added %d government administrations and %d ports.", reused, noOwner, noTech, droppedMil, droppedNaval, added, ports)
+	small := "naval administrations and coastal forts"
+	if oldSailors > 0 {
+		small = "coastal forts"
+	}
+	c.logf("Buildings: re-used %d vanilla buildings, dropped %d (no suitable owner), %d (owner lacks the technology), %d 1836 barracks and %d 1836 naval administrations (the armies and fleets come from EU5) and %d %s of countries under 2M people (they can't pay for them), added %d government administrations and %d ports.", reused, noOwner, noTech, droppedMil, oldSailors, droppedNaval, small, added, ports)
 }
 
 // mergeBuildings joins the buildings of one type in a state part, because the

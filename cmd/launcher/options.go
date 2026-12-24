@@ -158,6 +158,10 @@ var optionColumns = []optionColumn{
 			{"eu5", "eu5 — men, EU5 expected army size or manpower; levies become conscripts (default)"},
 			{"regiments", "regiments — every EU5 regiment counts once (V1.24)"},
 		}},
+		{Key: "Sailors", Label: "Sailors", Default: "fleets", Choices: []choice{
+			{"fleets", "fleets — naval bases for the crews each fleet needs (default)"},
+			{"vanilla", "vanilla — naval bases where they stood in 1836; many fleets lack crews (V1.24)"},
+		}},
 		{Key: "RankThresholds", Label: "Great power bar", Default: "scaled", Choices: []choice{
 			{"vanilla", "vanilla — the Victoria 3 rule (V1.24)"},
 			{"scaled", "scaled — bar raised to the 1836 level, so fewer great powers (default)"},

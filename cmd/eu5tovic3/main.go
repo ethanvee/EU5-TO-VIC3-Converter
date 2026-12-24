@@ -208,6 +208,7 @@ func main() {
 		Homelands:         strings.ToLower(get("", "Homelands", "eu5")),
 		ColonyConversion:  strings.ToLower(get("", "ColonyConversion", "fading")),
 		ArmySize:          strings.ToLower(get("", "ArmySize", "eu5")),
+		Sailors:           strings.ToLower(get("", "Sailors", "fleets")),
 		Taxation:          strings.ToLower(get("", "Taxation", "eu5")),
 		SocietalValues:    strings.ToLower(get("", "SocietalValues", "weighted")),
 		StartingTech:      strings.ToLower(get("", "StartingTech", "vanilla")),

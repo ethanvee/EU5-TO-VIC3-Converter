@@ -341,7 +341,7 @@ func (c *converter) eu5Economy() (econ, map[string]bool) {
 	// jobs and arable land taken by the vanilla buildings that stay
 	for _, vb := range c.g.Buildings {
 		t, lv := vanillaLevels(vb.Node)
-		if targets[t] || strings.HasPrefix(t, "building_subsistence") || (centers != nil && t == vicTradeCenter) {
+		if targets[t] || strings.HasPrefix(t, "building_subsistence") || (centers != nil && t == vicTradeCenter) || (t == navalAdministration && c.fleetsBringSailors()) {
 			continue
 		}
 		o := c.ownerOfBuilding(vb.State, t)
@@ -662,7 +662,7 @@ func (c *converter) econBuilding(t, st, o string, levels int) *pdx.Node {
 		kind = "building_manor_house"
 	}
 	switch t {
-	case "building_university", "building_construction_sector", "building_arms_industry", "building_government_administration", "building_port", "building_railway", vicTradeCenter:
+	case "building_university", "building_construction_sector", "building_arms_industry", "building_government_administration", "building_port", "building_railway", vicTradeCenter, navalAdministration:
 		kind = "country"
 	}
 	n := &pdx.Node{Key: "create_building", Op: "=", IsBlock: true, Children: []*pdx.Node{
