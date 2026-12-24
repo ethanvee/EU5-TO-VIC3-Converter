@@ -230,6 +230,9 @@ func (wr *writer) countryHistory() error {
 			if ev.CivilWar != nil && ev.CivilWar.Country == tag {
 				c.WriteString(warStart)
 			}
+			if ev.Destiny != nil && ev.Destiny.Country == tag {
+				c.WriteString(destinyStart)
+			}
 			c.WriteString(opiumTariffs(ev.OpiumWars, tag))
 		}
 		c.WriteString("\t}\n")
@@ -629,8 +632,13 @@ func (wr *writer) localization() error {
 		for n := 1; n <= 20; n++ {
 			fmt.Fprintf(&sb, " eu5tovic3_roads_%d:0 \"EU5 Roads\"\n eu5tovic3_roads_%d_desc:0 \"The roads this state had in Europa Universalis V.\"\n", n, n)
 		}
-		if ev := wr.w.Events; ev != nil && ev.Native != nil {
-			sb.WriteString(nativeTexts)
+		if ev := wr.w.Events; ev != nil {
+			if ev.Native != nil {
+				sb.WriteString(nativeTexts)
+			}
+			if ev.Destiny != nil {
+				sb.WriteString(destinyTexts(ev.Destiny))
+			}
 		}
 		if wr.recentColonies() != "" {
 			sb.WriteString(" eu5tovic3_recent_colony:0 \"Recent Colony\"\n eu5tovic3_recent_colony_desc:0 \"Settled in Europa Universalis V less than a century ago. Its people take on the culture and religion of their rulers faster, a little less every year.\"\n")

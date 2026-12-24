@@ -57,6 +57,7 @@ type Game struct {
 	HeritageGroup   map[string]string // heritage -> its group, like heritage_group_european
 	CultureNodes    map[string]*pdx.Node
 	StrategicOf     map[string]string // state -> strategic region
+	Seas            map[string]string // id of a sea region -> its name
 	RankFiles       map[string]string // file name -> text of common/country_ranks
 	techCache       *TechData
 	Religions       map[string]*pdx.Node
@@ -109,7 +110,7 @@ func Load(install string, logf func(string, ...any)) (*Game, error) {
 	g := &Game{Dir: dir, States: map[string]*State{}, ProvinceState: map[string]string{}, Countries: map[string]*CountryDef{},
 		CountryFileTags: map[string][]string{}, VanillaOwner: map[string]string{}, VanillaHomes: map[string][]string{},
 		Cultures: map[string]string{}, CultureHeritage: map[string]string{}, HeritageGroup: map[string]string{}, CultureNodes: map[string]*pdx.Node{}, Religions: map[string]*pdx.Node{},
-		HistoryFiles: map[string][]string{}, Regions: map[string]map[string]bool{}, StrategicOf: map[string]string{}}
+		HistoryFiles: map[string][]string{}, Regions: map[string]map[string]bool{}, StrategicOf: map[string]string{}, Seas: map[string]string{}}
 	common := filepath.Join(dir, "common")
 	g.RankFiles = map[string]string{}
 	for _, f := range scriptFiles(filepath.Join(common, "country_ranks")) {
@@ -118,9 +119,12 @@ func Load(install string, logf func(string, ...any)) (*Game, error) {
 		}
 	}
 
-	// state regions (land only)
+	// state regions; of the seas only the names
 	eachFile(filepath.Join(dir, "map_data", "state_regions"), func(f string, ns []*pdx.Node) {
 		if strings.HasPrefix(f, "99_") {
+			for _, n := range ns {
+				g.Seas[n.Str("id", "")] = n.Key
+			}
 			return
 		}
 		for _, n := range ns {

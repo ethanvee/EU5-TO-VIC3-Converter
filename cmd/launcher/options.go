@@ -232,7 +232,7 @@ var optionColumns = []optionColumn{
 			{"off", "off — the princes start without ties to each other (V1.24)"},
 		}},
 		{Key: "HistoricalEvents", Label: "Historical events", Default: "adapted", Choices: []choice{
-			{"adapted", "adapted — unifications, civil war and Opium Wars for EU5's countries (default)"},
+			{"adapted", "adapted — unifications, civil war, Opium Wars and more for EU5's countries (default)"},
 			{"vanilla", "vanilla — only for Victoria 3's own countries and cultures (V1.24)"},
 		}},
 		{Key: "UnownedLand", Label: "Tribal land", Default: "natives", Choices: []choice{

@@ -470,8 +470,10 @@ Truces = eu5
 HolyRomanEmpire = power_bloc
 
 # Historical events of Victoria 3: the unifications of Germany and Italy, the
-# American Civil War, the Opium Wars, the Heavenly Kingdom (Taiping rebellion)
-# and Turtle Island (the union of the Native nations of North America).
+# American Civil War, the Opium Wars, the Heavenly Kingdom (Taiping rebellion),
+# Turtle Island (the union of the Native nations of North America), and Manifest
+# Destiny with what belongs to it: the Monroe Doctrine, the Louisiana Purchase
+# and the railway from coast to coast.
 #   adapted - (default) they can happen where the converted world has suitable
 #             countries for them; the log says for each one which.
 #             Unifications: cultures from EU5 count as the Victoria 3 culture
@@ -492,6 +494,17 @@ HolyRomanEmpire = power_bloc
 #             Turtle Island: only for countries whose main culture is Native
 #             American, not for colonies that accept such a culture. Colonies of
 #             other countries can't be annexed by it.
+#             Manifest Destiny: for the biggest independent country in what is
+#             now the United States and Canada, if it has a million people and its
+#             main culture isn't Native American. It claims the land that others
+#             hold there. From the east that is the Great Plains and the
+#             Southwest, as in the normal game; from the Pacific the plains and
+#             the Mississippi; from Canada the prairies and the Pacific coast.
+#             With the Monroe Doctrine its computer player looks at that land
+#             first. For the Louisiana Purchase it offers money for colonies on
+#             the Mississippi and the plains, which their owner can refuse. The
+#             railway runs from the Pacific through its capital to the Atlantic
+#             or the Gulf of Mexico, over its own land where that is possible.
 #   vanilla - as in the normal game, where most of them need the countries and
 #             cultures of 1836 and so never start. (V1.24)
 HistoricalEvents = adapted

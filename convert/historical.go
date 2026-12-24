@@ -43,6 +43,12 @@ import (
 //     any such primary culture, and EU5's accepted cultures are primary cultures
 //     too. In two test games a Korean and a Dutch colony became Turtle Island,
 //     and the Korean one annexed a French colony without a war.
+//   - Manifest Destiny, the Monroe Doctrine, the Louisiana Purchase and the
+//     railway from coast to coast: the biggest independent country of what is now
+//     the United States and Canada that isn't a Native nation (destiny.go). What
+//     it claims depends on where it comes from. The purchase is new, because
+//     1803 is before Victoria 3 begins: the country offers money for colonies on
+//     the Mississippi and the Great Plains, and their owner can refuse.
 //
 // The output package makes the changes in copies of the installed game's files.
 //
@@ -57,6 +63,7 @@ type Events struct {
 	OpiumWars    *OpiumWars
 	Heaven       *HeavenlyKingdom
 	Native       *NativeNations
+	Destiny      *Destiny
 }
 
 // Unification is a nation that several countries could unite.
@@ -212,6 +219,16 @@ func (c *converter) historicalEvents() {
 	var unite bool
 	ev.Native, why, unite = c.nativeNations()
 	note("Turtle Island", why, unite)
+	ev.Destiny, why = c.destiny()
+	note("Manifest Destiny", why, ev.Destiny != nil)
+	if d := ev.Destiny; d != nil {
+		note("the Louisiana Purchase", c.purchaseNote(d), true)
+		why = "as in the normal game, from Nebraska to California"
+		if d.Route != nil {
+			why = stateNames(d.Route)
+		}
+		note("the railway from coast to coast", why, true)
+	}
 	c.w.Events = ev
 	c.logf("HistoricalEvents = adapted: %s. Without suitable countries: %s.", listOr(on, "none"), listOr(off, "none"))
 }
@@ -447,10 +464,15 @@ func (c *converter) heavenlyKingdom(kin map[string][]string) (*HeavenlyKingdom, 
 // Europe came.
 const nativeAmerican = "heritage_group_indigenous_american"
 
+// nativeCulture: the culture is one of theirs.
+func (c *converter) nativeCulture(cu string) bool {
+	return c.g.HeritageGroup[c.g.CultureHeritage[cu]] == nativeAmerican
+}
+
 // nativeNations finds the countries that can unite into Turtle Island, and says
 // whether there are any in North America. A country's main culture comes first.
 func (c *converter) nativeNations() (n *NativeNations, why string, unite bool) {
-	native := func(cu string) bool { return c.g.HeritageGroup[c.g.CultureHeritage[cu]] == nativeAmerican }
+	native := c.nativeCulture
 	over, people := c.overlords(), c.countryPeople()
 	n = &NativeNations{}
 	var can, others []string

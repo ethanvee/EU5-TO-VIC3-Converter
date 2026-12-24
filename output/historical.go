@@ -271,6 +271,14 @@ func (wr *writer) historicalEvents() error {
 	if ev.Native != nil && !chain("Turtle Island", func(e *eventFiles) { e.turtleIsland() }) {
 		ev.Native = nil
 	}
+	if d := ev.Destiny; d != nil {
+		if !chain("Manifest Destiny", func(e *eventFiles) { e.manifestDestiny(d) }) {
+			d.Frontier, d.Beyond = nil, nil
+		}
+		if d.Route != nil && !chain("the railway from coast to coast", func(e *eventFiles) { e.railway(d) }) {
+			d.Route = nil
+		}
+	}
 	for _, rel := range all.changed() {
 		t := all.text[rel]
 		if all.crlf[rel] {
@@ -288,6 +296,14 @@ func (wr *writer) historicalEvents() error {
 	if ev.Native != nil {
 		if err := wr.write(nativeFile, bom+nativeTriggers(ev.Native)); err != nil {
 			return err
+		}
+	}
+	if ev.Destiny != nil {
+		own := destinyOwn(ev.Destiny)
+		for _, rel := range keys(own) {
+			if err := wr.write(rel, own[rel]); err != nil {
+				return err
+			}
 		}
 	}
 	if len(globals) > 0 {
