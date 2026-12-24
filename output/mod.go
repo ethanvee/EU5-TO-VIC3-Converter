@@ -246,7 +246,7 @@ func (wr *writer) countryHistory() error {
 		fmt.Fprintf(&lit, "\tc:%s ?= { # EU5 literacy %.1f%%\n", tag, cc.Literacy)
 		states := wr.statesOf(tag)
 		ls := stateLiteracy(cc, states, wr.w.Regions)
-		access := wr.schoolsAccess(cc)
+		access := wr.educationAccess(cc)
 		for i, st := range states {
 			p.WriteString(fmt.Sprintf("\t\ts:%s ?= { region_state:%s ?= { %s } }\n", st, tag, literacyCall(ls[i])))
 			legacy := ""
@@ -354,11 +354,14 @@ func stateLiteracy(cc *convert.Country, states []string, regions map[string]map[
 	return ls
 }
 
-// schoolsAccess is the education access (0..1) a country's education law and
-// schools institution give at the start.
-func (wr *writer) schoolsAccess(cc *convert.Country) float64 {
+// educationAccess is the education access (0..1) that a country's education law,
+// schools and technologies give at the start.
+func (wr *writer) educationAccess(cc *convert.Country) float64 {
 	t := wr.w.Game.LoadTechCached()
 	a := 0.0
+	for _, tech := range keys(cc.StartTechs(t)) {
+		a += t.TechEducation[tech]
+	}
 	for _, l := range cc.Laws {
 		if d := t.Laws[l]; d != nil {
 			a += d.EduFlat
@@ -372,7 +375,9 @@ func (wr *writer) schoolsAccess(cc *convert.Country) float64 {
 
 // educationLegacy is the extra education access (in %, steps of 5) a state
 // needs so that its literacy stays at the EU5 level: in Victoria 3 each new
-// generation's literacy moves towards the state's education access.
+// generation's literacy moves towards the education access of its state. Without
+// the part of the technologies in it (20% with rationalism, academia and
+// empiricism) the world of a 50-year test went from 77% to 92% in twenty years.
 func educationLegacy(lit, access float64) int {
 	g := lit/100 - access
 	if g < 0.025 {

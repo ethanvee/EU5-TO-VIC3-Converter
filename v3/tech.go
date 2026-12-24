@@ -20,6 +20,7 @@ type TechData struct {
 	BuildingCoastal  map[string]bool    // potential = { is_coastal = yes }
 	BuildingInfra    map[string]float64 // infrastructure one level uses
 	TaxCapacityTechs map[string]float64 // technologies that add state_tax_capacity_add
+	TechEducation    map[string]float64 // technologies that add education access, at a wealth of EduWealth
 	PMTaxCapacity    map[string]float64 // production method -> state_tax_capacity_add per level
 	PMBureaucracy    map[string]float64 // production method -> country_bureaucracy_add per level
 	PMPaperIn        map[string]float64 // production method -> paper used per level
@@ -61,12 +62,21 @@ type LawDef struct {
 	Disallowing     []string
 	Institution     string
 	// education access the law gives: flat, and per level of its institution
-	// (state_education_access_wealth_add is counted at a wealth of 10)
 	EduFlat, EduPerLevel float64
 	// most barracks and conscription center levels per state the law allows (0 = no limit from this law)
 	BarrackCap, ConscriptCap int
 	// changes to the bureaucracy the people and the institutions cost (-0.25 = 25% less)
 	BureaucracyPop, BureaucracyInst float64
+}
+
+// EduWealth is the wealth at which education access that grows with people's
+// wealth is counted: about the average of a converted world, in which it goes
+// from 9 at the start to 10.4 after fifty years.
+const EduWealth = 10
+
+// education is the education access that a list of modifiers gives.
+func education(n *pdx.Node) float64 {
+	return n.Float("state_education_access_add", 0) + EduWealth*n.Float("state_education_access_wealth_add", 0)
 }
 
 // HasAll reports whether every tech in req is in set.
@@ -119,7 +129,7 @@ func (g *Game) LoadTechCached() *TechData {
 func (g *Game) LoadTech() *TechData {
 	common := filepath.Join(g.Dir, "common")
 	t := &TechData{TierTechs: map[int]map[string]bool{}, CountryTechs: map[string]map[string]bool{}, LawGroup: map[string]string{}, LawReq: map[string][]string{},
-		BuildingReq: map[string][]string{}, BuildingGroup: map[string]string{}, BuildingJobs: map[string]float64{}, BuildingCoastal: map[string]bool{}, TaxCapacityTechs: map[string]float64{}, PMTaxCapacity: map[string]float64{}, PMBureaucracy: map[string]float64{}, PMPaperIn: map[string]float64{}, PMPaperOut: map[string]float64{}, PMGs: map[string][]string{}, BuildingPMGs: map[string][]string{}, PMReq: map[string][]string{}, PMs: map[string]*PMDef{}, ReligionHeritage: map[string]string{},
+		BuildingReq: map[string][]string{}, BuildingGroup: map[string]string{}, BuildingJobs: map[string]float64{}, BuildingCoastal: map[string]bool{}, TaxCapacityTechs: map[string]float64{}, TechEducation: map[string]float64{}, PMTaxCapacity: map[string]float64{}, PMBureaucracy: map[string]float64{}, PMPaperIn: map[string]float64{}, PMPaperOut: map[string]float64{}, PMGs: map[string][]string{}, BuildingPMGs: map[string][]string{}, PMReq: map[string][]string{}, PMs: map[string]*PMDef{}, ReligionHeritage: map[string]string{},
 		Laws: map[string]*LawDef{}, Techs: map[string]bool{}, TechReq: map[string][]string{}, TechCategory: map[string]string{}, UnitReq: map[string][]string{}, UnitCrew: map[string]float64{}, PMSailors: map[string]float64{}, CharacterTraits: map[string]bool{}, InstitutionMax: map[string]map[string]int{}}
 	maxInstitution := func(n *pdx.Node) {
 		for _, m := range n.Get("modifier").Kids() {
@@ -164,6 +174,9 @@ func (g *Game) LoadTech() *TechData {
 				maxInstitution(n)
 				if v := n.Get("modifier").Float("state_tax_capacity_add", 0); v > 0 {
 					t.TaxCapacityTechs[n.Key] = v
+				}
+				if v := education(n.Get("modifier")); v != 0 {
+					t.TechEducation[n.Key] = v
 				}
 			}
 		}
@@ -225,9 +238,8 @@ func (g *Game) LoadTech() *TechData {
 				t.Laws[n.Key] = &LawDef{Group: n.Str("group", ""), Progressiveness: n.Int("progressiveness", 0),
 					Techs: n.ListOf("unlocking_technologies"), UnlockingLaws: n.ListOf("unlocking_laws"),
 					RequiresLawOr: n.ListOf("requires_law_or"), Disallowing: n.ListOf("disallowing_laws"), Institution: n.Str("institution", ""),
-					EduFlat: n.Get("modifier").Float("state_education_access_add", 0),
-					EduPerLevel: n.Get("institution_modifier").Float("state_education_access_add", 0) +
-						10*n.Get("institution_modifier").Float("state_education_access_wealth_add", 0),
+					EduFlat:         education(n.Get("modifier")),
+					EduPerLevel:     education(n.Get("institution_modifier")),
 					BarrackCap:      n.Get("modifier").Int("state_building_barrack_max_level_add", 0),
 					ConscriptCap:    n.Get("modifier").Int("state_building_conscription_center_max_level_add", 0),
 					BureaucracyPop:  n.Get("modifier").Float("state_bureaucracy_population_base_cost_factor_mult", 0),

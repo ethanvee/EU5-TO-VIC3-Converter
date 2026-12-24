@@ -4,6 +4,7 @@ import (
 	"eu5tovic3/eu5"
 	"eu5tovic3/mapping"
 	"eu5tovic3/pdx"
+	"eu5tovic3/v3"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -697,7 +698,10 @@ func (c *converter) lawsFor(cc *Country, ec *eu5.Country) []string {
 }
 
 // techsOf returns the technologies a country starts with.
-func (c *converter) techsOf(cc *Country) map[string]bool {
+func (c *converter) techsOf(cc *Country) map[string]bool { return cc.StartTechs(c.tech) }
+
+// StartTechs returns the technologies the country starts with.
+func (cc *Country) StartTechs(t *v3.TechData) map[string]bool {
 	if cc.Techs != nil {
 		if len(cc.ExtraTechs) == 0 {
 			return cc.Techs
@@ -715,7 +719,7 @@ func (c *converter) techsOf(cc *Country) map[string]bool {
 	if cc.Kind != "converted" {
 		tier = 6
 	}
-	set := c.tech.TierTechs[tier]
+	set := t.TierTechs[tier]
 	if len(cc.ExtraTechs) == 0 {
 		return set
 	}
