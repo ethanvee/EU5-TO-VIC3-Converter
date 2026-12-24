@@ -418,6 +418,25 @@ CK3Cultures = closest
 #             have. (V1.24)
 FormableCountries = eu5
 
+# Unions, leagues and guarantees of EU5.
+#   eu5 - (default) countries that share their king become a personal union:
+#         the junior partners keep their own land and laws, but are ruled by
+#         the king of the senior partner and follow it to war. That lasts as
+#         long as both are monarchies. Members of a league or a marriage union
+#         defend each other by treaty, and guarantees, rights of passage and
+#         embargoes stay in force too.
+#   off - they start without any of these ties. (V1.24)
+Unions = eu5
+
+# Relations: how much countries like each other at the start.
+#   eu5    - (default) from what they think of each other in EU5: envoys,
+#            insults, broken promises, conquests and wars, and on top of that
+#            marriages, alliances and rivalries (the points for those stand in
+#            data/official/diplomatic_map.txt). Friends start at 20 or more,
+#            rivals at -20 or less.
+#   allies - allies start at 60, all others at 0. (V1.24)
+Relations = eu5
+
 # Truces: countries that made peace in EU5 not long ago can't go to war with
 # each other again at once.
 #   eu5 - (default) each pair starts with what is left of its EU5 truce: five

@@ -71,9 +71,7 @@ func imperialLaws(laws map[string]string) (authority int, principle string, oneF
 func (c *converter) overlords() map[string]string {
 	out := map[string]string{}
 	for _, p := range c.w.Pacts {
-		switch p.Type {
-		case "alliance", "friendship", "relations", "rivalry", "defensive_pact", "truce":
-		default:
+		if _, subject := subjectTypes[p.Type]; subject {
 			out[p.Second] = p.First
 		}
 	}

@@ -159,7 +159,7 @@ type Religion struct {
 // Relation is a diplomatic link between two countries.
 type Relation struct {
 	First, Second int64
-	Kind          string // dependency subject type, or "alliance"
+	Kind          string // dependency subject type, "alliance", "royal_marriage" or a one-way relation (guarantee, military_access ...)
 }
 
 // Save is the subset of an EU5 save that the converter uses.
@@ -193,6 +193,9 @@ type Save struct {
 	Truces         []Truce
 	Organizations  []Organization
 	Canals         []Canal
+	Marriages      []Relation // royal marriages
+	OneWay         []Relation // what the first country gives the second
+	Views          []View
 	// RoadInfo says what was found of the road network (for the log).
 	RoadInfo string
 	// Player is the EU5 id of the country the player played (-1 = none, e.g. observer).
@@ -482,9 +485,12 @@ func Load(b []byte, logf func(string, ...any)) (*Save, error) {
 		pdx.ForEachEntry(b, sp, func(k string, n *pdx.Node) {
 			if id, err := strconv.ParseInt(k, 10, 64); err == nil {
 				s.readCountryDiplomacy(id, n)
+				s.readViews(id, n)
 				return
 			}
-			if k != "dependency" && k != "scripted_mutual" {
+			switch k {
+			case "dependency", "scripted_mutual", "scripted_oneway", "royal_marriage":
+			default:
 				return
 			}
 			first, second := atoi64(n.Str("first", "0")), atoi64(n.Str("second", "0"))
@@ -496,9 +502,14 @@ func Load(b []byte, logf func(string, ...any)) (*Save, error) {
 					}
 				}
 			}
-			if k == "dependency" {
+			switch {
+			case k == "dependency":
 				s.Subjects = append(s.Subjects, Relation{first, second, kind})
-			} else if kind == "alliance" {
+			case k == "royal_marriage":
+				s.Marriages = append(s.Marriages, Relation{first, second, k})
+			case k == "scripted_oneway":
+				s.OneWay = append(s.OneWay, Relation{first, second, kind})
+			case kind == "alliance":
 				s.Alliances = append(s.Alliances, Relation{first, second, kind})
 			}
 		})

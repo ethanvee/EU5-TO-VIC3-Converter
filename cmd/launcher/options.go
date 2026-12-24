@@ -211,6 +211,14 @@ var optionColumns = []optionColumn{
 			{"eu5", "eu5 — cultures from EU5 count, so Bavarians and Saxons can form Germany (default)"},
 			{"vanilla", "vanilla — only for Victoria 3's own cultures (V1.24)"},
 		}},
+		{Key: "Unions", Label: "Unions", Default: "eu5", Choices: []choice{
+			{"eu5", "eu5 — countries with one king become personal unions, leagues and guarantees treaties (default)"},
+			{"off", "off — nothing holds them together (V1.24)"},
+		}},
+		{Key: "Relations", Label: "Relations", Default: "eu5", Choices: []choice{
+			{"eu5", "eu5 — from EU5's opinions, marriages, rivalries and wars (default)"},
+			{"allies", "allies — allies like each other, all others are neutral (V1.24)"},
+		}},
 		{Key: "Truces", Label: "Truces", Default: "eu5", Choices: []choice{
 			{"eu5", "eu5 — countries that made peace not long ago start with a truce, up to five years (default)"},
 			{"off", "off — nobody starts with a truce (V1.24)"},

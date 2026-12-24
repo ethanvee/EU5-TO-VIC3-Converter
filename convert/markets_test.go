@@ -134,11 +134,38 @@ func TestTransitRights(t *testing.T) {
 	if len(c.lands.through) != 0 {
 		t.Error("a market without trade centers keeps its treaty")
 	}
+	// with two neighbours at the sea it takes the one it is on better terms with
+	for _, x := range []struct {
+		pacts     []Pact
+		relations map[[2]string]int
+		want      string
+	}{
+		{nil, nil, "ENG"},
+		{nil, map[[2]string]int{{"ENG", "INL"}: -45}, "ENG"},
+		{nil, map[[2]string]int{{"ENG", "INL"}: -60}, "WAL"},
+		{nil, map[[2]string]int{{"ENG", "INL"}: -60, {"INL", "WAL"}: -60}, "ENG"},
+		{[]Pact{{First: "INL", Second: "ENG", Type: "truce"}}, nil, "WAL"},
+		{[]Pact{{First: "INL", Second: "WAL", Type: "defensive_pact"}}, nil, "WAL"},
+		{[]Pact{{First: "WAL", Second: "INL", Type: "embargo"}}, map[[2]string]int{{"ENG", "INL"}: -60}, "ENG"},
+	} {
+		c := marketWorld()
+		c.adj["l"], c.adj["x"] = []string{"e2", "x"}, []string{"w", "e1", "l"}
+		c.w.Pacts, c.w.Relations = x.pacts, x.relations
+		diplomats(c, "INL", "ENG", "WAL").transitRights(trade)
+		if got := c.lands.through["INL"]; got != x.want {
+			t.Errorf("with %v and %v INL trades through %q, want %s", x.pacts, x.relations, got, x.want)
+		}
+	}
 	for what, c := range map[string]*converter{
 		"a neighbour without diplomats": diplomats(marketWorld(), "INL"),
 		"a rival": func() *converter {
 			c := marketWorld()
 			c.w.Pacts = []Pact{{First: "ENG", Second: "INL", Type: "rivalry"}}
+			return diplomats(c, "INL", "ENG")
+		}(),
+		"an embargo": func() *converter {
+			c := marketWorld()
+			c.w.Pacts = []Pact{{First: "ENG", Second: "INL", Type: "embargo"}}
 			return diplomats(c, "INL", "ENG")
 		}(),
 		"a closed country": func() *converter {

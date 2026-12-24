@@ -312,6 +312,12 @@ func (c *converter) lawsByVote(cc *Country, lm map[string]*lawGroupRules, decent
 				pick = l
 			}
 		}
+		// countries that share their king have a king
+		if g == "lawgroup_governance_principles" && c.sharedCrown[ec.ID] {
+			if l := c.firstAllowed(have, techs, "law_monarchy"); l != "" {
+				pick = l
+			}
+		}
 		if g == "lawgroup_economic_system" && weighted {
 			if l := c.econLaw(ec, el, intent, pick, have, techs); l != "" {
 				pick = l

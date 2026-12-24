@@ -336,7 +336,7 @@ func (c *converter) transitRights(trade map[string]float64) {
 				liked[k] += first
 			case "truce":
 				liked[k] -= first
-			case "rivalry":
+			case "rivalry", "embargo":
 				rival[k] = true
 			}
 		}
@@ -345,6 +345,9 @@ func (c *converter) transitRights(trade map[string]float64) {
 		best, score := "", 0
 		for _, n := range sortedKeys(ns) {
 			s := ns[n] + liked[[2]string{o, n}]
+			if c.w.Relation(o, n) <= -50 { // enemies
+				s -= first
+			}
 			if (best == "" || s > score) && !rival[[2]string{o, n}] && !c.closed(n) && c.techsOf(c.w.Countries[n])[treaties] {
 				best, score = n, s
 			}

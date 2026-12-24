@@ -13,6 +13,7 @@ func TestLoadDiplomaticMap(t *testing.T) {
 		"vassal": "vassal", "tributary": "tributary", "march": "puppet", "colonial_nation": "colony",
 		"dominion": "dominion", "trade_company": "chartered_company", "personal_union": "personal_union",
 		"alliance": "alliance", "guarantee": "guarantee_independence", "hanseatic_member": "power_bloc",
+		"marriage_union": "defensive_pact", "defensive_league": "defensive_pact", "military_access": "military_access", "embargo_nation": "embargo",
 	}
 	for k, v := range want {
 		if m[k] != v {
@@ -21,6 +22,12 @@ func TestLoadDiplomaticMap(t *testing.T) {
 	}
 	if _, ok := m["royal_marriage"]; ok {
 		t.Errorf("royal_marriage is only a relations boost, got type %q", m["royal_marriage"])
+	}
+	b := c.loadBoosts()
+	for k, v := range map[string]float64{"alliance": 50, "royal_marriage": 25, "personal_union": 25, "defensive_league": 25, "vassal": 10, "embargo_nation": 0} {
+		if b[k] != v {
+			t.Errorf("%s is worth %v relations, want %v", k, b[k], v)
+		}
 	}
 }
 

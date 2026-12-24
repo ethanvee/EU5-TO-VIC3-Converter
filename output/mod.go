@@ -292,44 +292,14 @@ func (wr *writer) countryHistory() error {
 }
 
 func (wr *writer) diplomacy() error {
-	var sb, tr strings.Builder
-	sb.WriteString(bom + "DIPLOMACY = {\n")
-	tr.WriteString(bom + "TREATIES = {\n")
-	byFirst := map[string][]convert.Pact{}
-	for _, p := range wr.w.Pacts {
-		byFirst[p.First] = append(byFirst[p.First], p)
-		if p.Type == "alliance" || p.Type == "friendship" {
-			// relations are set from both sides
-			byFirst[p.Second] = append(byFirst[p.Second], convert.Pact{First: p.Second, Second: p.First, Type: "relations"})
-		}
-		if p.Type == "alliance" {
-			fmt.Fprintf(&tr, "\tcreate_treaty = {\n\t\tname = eu5tovic3_treaty_alliance\n\t\tfirst_country = c:%s\n\t\tsecond_country = c:%s\n\t\tis_draft = no\n\t\tentered_into_force_on = 1836.1.1\n\t\tbinding_period = { years = 5 }\n\t\tarticles_to_create = {\n\t\t\t{ article = alliance }\n\t\t}\n\t}\n", p.First, p.Second)
-		}
-	}
-	for _, a := range keys(byFirst) {
-		fmt.Fprintf(&sb, "\tc:%s ?= {\n", a)
-		for _, p := range byFirst[a] {
-			switch p.Type {
-			case "alliance", "friendship", "relations":
-				fmt.Fprintf(&sb, "\t\tset_relations = { country = c:%s value = 60 }\n", p.Second)
-			case "truce":
-				fmt.Fprintf(&sb, "\t\tcreate_bidirectional_truce = {\n\t\t\tcountry = c:%s\n\t\t\tmonths = %d\n\t\t}\n", p.Second, p.Months)
-			default:
-				fmt.Fprintf(&sb, "\t\tcreate_diplomatic_pact = {\n\t\t\tcountry = c:%s\n\t\t\ttype = %s\n\t\t}\n", p.Second, p.Type)
-			}
-		}
-		sb.WriteString("\t}\n")
-	}
-	sb.WriteString("}\n")
-	tr.WriteString(transitTreaties(wr.w.Transit))
-	tr.WriteString("}\n")
+	pacts, signed := diplomacyHistory(wr.w)
 	if err := wr.write("common/history/trade/00_historical_trade.txt", startingTrade(wr.w.Trade)); err != nil {
 		return err
 	}
-	if err := wr.write("common/history/treaties/00_eu5tovic3_treaties.txt", tr.String()); err != nil {
+	if err := wr.write("common/history/treaties/00_eu5tovic3_treaties.txt", signed); err != nil {
 		return err
 	}
-	return wr.write("common/history/diplomacy/00_eu5tovic3_diplomacy.txt", sb.String())
+	return wr.write("common/history/diplomacy/00_eu5tovic3_diplomacy.txt", pacts)
 }
 
 // statesOf lists the state regions where a country has a state, sorted.
@@ -642,7 +612,10 @@ func escapeLoc(s string) string { return strings.ReplaceAll(s, "\"", "'") }
 func (wr *writer) localization() error {
 	for _, lang := range languages {
 		var sb strings.Builder
-		fmt.Fprintf(&sb, "%sl_%s:\n eu5tovic3_treaty_alliance:0 \"Old Alliance\"\n eu5tovic3_treaty_transit:0 \"Transit Agreement\"\n", bom, lang)
+		fmt.Fprintf(&sb, "%sl_%s:\n", bom, lang)
+		for i := 0; i < len(treatyNames); i += 2 {
+			fmt.Fprintf(&sb, " %s:0 \"%s\"\n", treatyNames[i], treatyNames[i+1])
+		}
 		for _, tag := range wr.w.Order {
 			cc := wr.w.Countries[tag]
 			if cc == nil || cc.Reused {

@@ -188,18 +188,23 @@ func (c *converter) buildCharacters() {
 	if shift < 0 {
 		shift = 0
 	}
-	// a ruler shared by several countries (personal unions) rules only the biggest
+	// one ruler can rule several countries in EU5, such as an overlord and its
+	// fiefdoms. He goes to the country he belongs to there, or else to the
+	// biggest; the junior partners of a personal union have none of their own.
+	crowns, people := c.crowns(), c.countryPeople()
 	rulerOf := map[int64]string{}
 	for _, tag := range c.w.Order {
 		cc := c.w.Countries[tag]
-		if cc == nil || cc.EU5 == nil || cc.Kind != "converted" {
+		if cc == nil || cc.EU5 == nil || cc.Kind != "converted" || crowns[tag] != "" {
 			continue
 		}
 		for _, id := range []int64{cc.EU5.Ruler, cc.EU5.Heir} {
-			if id == 0 {
+			ch := c.s.Characters[id]
+			if ch == nil {
 				continue
 			}
-			if o := rulerOf[id]; o == "" || c.w.Countries[o].Pop < cc.Pop {
+			o := rulerOf[id]
+			if o == "" || ch.Country == cc.EU5.ID || ch.Country != c.w.Countries[o].EU5.ID && people[o] < people[tag] {
 				rulerOf[id] = tag
 			}
 		}
@@ -428,6 +433,7 @@ func (c *converter) buildRivals() {
 		friends[[2]string{p.First, p.Second}] = true
 		friends[[2]string{p.Second, p.First}] = true
 	}
+	idle := c.idleSubjects()
 	seen := map[[2]string]bool{}
 	rivals, dropped := 0, 0
 	for _, r := range c.s.Rivals {
@@ -438,7 +444,7 @@ func (c *converter) buildRivals() {
 		// recognized and unrecognized countries (and colonies) are not relevant to each other:
 		// in the V1.20 playtest 147 of 148 broken rivalries mixed country types
 		ta, tb := c.w.Countries[a].Type, c.w.Countries[b].Type
-		if ta != tb || ta == "colonial" || !relevant(a, b) || friends[[2]string{a, b}] {
+		if ta != tb || ta == "colonial" || !relevant(a, b) || friends[[2]string{a, b}] || idle[a] || idle[b] {
 			dropped++
 			continue
 		}
@@ -446,5 +452,5 @@ func (c *converter) buildRivals() {
 		c.w.Pacts = append(c.w.Pacts, Pact{First: a, Second: b, Type: "rivalry"})
 		rivals++
 	}
-	c.logf("Diplomacy: %d EU5 rivalries carried over (%d dropped: Victoria 3 would break them at once, the rival being out of reach, of another country type (recognized / unrecognized / colonial) or an ally).", rivals, dropped)
+	c.logf("Diplomacy: %d EU5 rivalries carried over (%d dropped: Victoria 3 would break them at once, the rival being out of reach, of another country type (recognized / unrecognized / colonial), an ally, or one of the two a subject without diplomacy of its own).", rivals, dropped)
 }

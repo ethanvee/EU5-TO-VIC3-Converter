@@ -113,6 +113,9 @@ func (c *converter) buildDiplomacy() {
 			continue
 		}
 		t = validSubjectType(t, c.w.Countries[a], c.w.Countries[b])
+		if t == "personal_union" && !c.unionHolds(a, b) {
+			t = ""
+		}
 		if t == "" {
 			// Victoria 3 has no subject relation between these two (e.g. a decentralized nation)
 			c.w.Pacts = append(c.w.Pacts, Pact{First: a, Second: b, Type: "friendship"})
@@ -122,18 +125,20 @@ func (c *converter) buildDiplomacy() {
 		c.w.Pacts = append(c.w.Pacts, Pact{First: a, Second: b, Type: t})
 		nSub++
 	}
+	idle := c.idleSubjects()
 	for _, r := range c.s.Alliances {
 		a, b := c.eu5ToTag[r.First], c.eu5ToTag[r.Second]
 		if !have(a) || !have(b) || a == b {
 			continue
 		}
-		if c.techsOf(c.w.Countries[a])["international_relations"] && c.techsOf(c.w.Countries[b])["international_relations"] {
+		if c.techsOf(c.w.Countries[a])[treatyTech] && c.techsOf(c.w.Countries[b])[treatyTech] && !idle[a] && !idle[b] {
 			c.w.Pacts = append(c.w.Pacts, Pact{First: a, Second: b, Type: "alliance"})
 		} else {
 			c.w.Pacts = append(c.w.Pacts, Pact{First: a, Second: b, Type: "friendship"})
 		}
 		nAll++
 	}
+	c.buildTreaties(subj)
 	sort.SliceStable(c.w.Pacts, func(i, j int) bool { return c.w.Pacts[i].First < c.w.Pacts[j].First })
 	c.logf("Diplomacy: %d subject relations, %d alliances/friendships (alliances become treaties when both sides have International Relations).", nSub, nAll)
 	if nSkip > 0 {

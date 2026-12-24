@@ -28,6 +28,8 @@ type Options struct {
 	Sailors             string  // fleets (naval administrations for the crews each fleet needs, default) | vanilla (where they stood in 1836, V1.24)
 	Canals              string  // eu5 (a Suez or Panama Canal dug in EU5 is there from the start, default) | vanilla (never, V1.24)
 	Truces              string  // eu5 (what is left of EU5's truces, five years at most, default) | off (none, V1.24)
+	Unions              string  // eu5 (unions become personal unions, leagues and guarantees treaties, default) | off (nothing holds them together, V1.24)
+	Relations           string  // eu5 (relations from EU5's opinions, marriages, rivalries and wars, default) | allies (only allies like each other, V1.24)
 	Taxation            string  // eu5 (tax law and tax level from who paid EU5's taxes and how much, default) | off (law_map.txt votes, V1.24)
 	SocietalValues      string  // weighted (EU5 societal values vote by strength; farming law from serfdom leaning, nobles and peasants; trade and economic system from the free trade leaning, burghers and policies, default) | off (V1.24)
 	StartingTech        string  // vanilla (every settled country gets the technologies vanilla's tiers 1-5 start with, default) | off (V1.24)
@@ -132,7 +134,6 @@ type Country struct {
 	Politics        string
 	ExtraTechs      []string
 	Literacy        float64
-	Pop             float64
 	Reused          bool
 	Wealth          string
 	Techs           map[string]bool // technologies from EU5 advances (nil = use the tier effect)
@@ -199,6 +200,9 @@ type World struct {
 	Empire *Empire
 	// Canals are the global variables of the canals that stand from the start (Canals = eu5)
 	Canals []string
+	// Relations between countries (first tag < second tag), -100 to 100, with
+	// Relations = eu5; nil = 60 between allies
+	Relations map[[2]string]int
 	// Events: Victoria 3's historical events for this world (HistoricalEvents = adapted; nil = none)
 	Events *Events
 	// RankScale multiplies the prestige thresholds of the country ranks
@@ -274,6 +278,7 @@ type converter struct {
 	wealth            []step
 	litScale          float64
 	lawFacts          map[int64]*lawFact       // lawrules.go
+	sharedCrown       map[int64]bool           // EU5 countries in a union (unions.go)
 	burStats          bureaucracyStats         // bureaucracy.go
 	eu5Unis           map[string]float64       // V3 tag -> EU5 universities on its land (universities.go)
 	academia          []string                 // countries that got Academia for them
@@ -306,6 +311,7 @@ func Convert(s *eu5.Save, g *v3.Game, pm *mapping.ProvinceMapping, names map[str
 		return nil, err
 	}
 	c.assignOwnership()
+	c.readUnions()
 	c.absorbSmall()
 	c.assignTags()
 	c.fillUnowned()
@@ -323,6 +329,7 @@ func Convert(s *eu5.Save, g *v3.Game, pm *mapping.ProvinceMapping, names map[str
 	c.buildDiplomacy()
 	c.buildRivals()
 	c.buildTruces()
+	c.buildRelations()
 	c.joinMarkets()
 	c.buildBuildings()
 	c.fitArableToJobs()

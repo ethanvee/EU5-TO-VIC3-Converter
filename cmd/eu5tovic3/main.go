@@ -211,6 +211,8 @@ func main() {
 		Sailors:           strings.ToLower(get("", "Sailors", "fleets")),
 		Canals:            strings.ToLower(get("", "Canals", "eu5")),
 		Truces:            strings.ToLower(get("", "Truces", "eu5")),
+		Unions:            strings.ToLower(get("", "Unions", "eu5")),
+		Relations:         strings.ToLower(get("", "Relations", "eu5")),
 		Taxation:          strings.ToLower(get("", "Taxation", "eu5")),
 		SocietalValues:    strings.ToLower(get("", "SocietalValues", "weighted")),
 		StartingTech:      strings.ToLower(get("", "StartingTech", "vanilla")),

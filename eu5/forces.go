@@ -147,10 +147,8 @@ const (
 // names it (war = <id>), and there is no truce.
 func (s *Save) readCountryDiplomacy(id int64, n *pdx.Node) {
 	for _, r := range n.Get("rivals_2").Get("list").Kids() {
-		if r.IsBlock {
-			if t := atoi64(r.Str("country", "0")); t != 0 {
-				s.Rivals = append(s.Rivals, [2]int64{id, t})
-			}
+		if r.IsBlock && r.Get("country") != nil { // country 0 is a country too
+			s.Rivals = append(s.Rivals, [2]int64{id, atoi64(r.Str("country", ""))})
 		}
 	}
 	for _, rel := range n.Get("relations").Kids() {
