@@ -660,6 +660,8 @@ func (c *converter) econBuilding(t, st, o string, levels int) *pdx.Node {
 	switch c.tech.BuildingGroup[t] {
 	case "bg_staple_crops", "bg_agriculture", "bg_ranching", "bg_plantations":
 		kind = "building_manor_house"
+	case "bg_canals":
+		kind = "country"
 	}
 	switch t {
 	case "building_university", "building_construction_sector", "building_arms_industry", "building_government_administration", "building_port", "building_railway", vicTradeCenter, navalAdministration:

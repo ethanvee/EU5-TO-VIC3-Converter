@@ -376,6 +376,14 @@ TradeCenters = eu5
 #           the start (HistoricalEvents = adapted). (V1.24)
 StartingTrade = needs
 
+# Canals through Suez and Panama.
+#   eu5     - (default) a canal that was dug in EU5 (its decision costs 200,000
+#             gold) is there from the start, owned by whoever holds its banks,
+#             who pays its 5,000 workers. Where nobody dug one it can be
+#             surveyed and built in Victoria 3 as usual.
+#   vanilla - neither is there at the start, as in 1836. (V1.24)
+Canals = eu5
+
 # Technology ranking: how EU5 advances become Victoria 3 technologies.
 #   size  - (default) big countries (2M+ people in a world the size of 1836's)
 #           are compared with big ones and small ones with small ones, and each

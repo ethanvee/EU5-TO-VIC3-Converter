@@ -147,6 +147,7 @@ func (c *converter) buildBuildings() {
 	c.supplyShips(gen)
 	c.buildRoads()
 	c.buildForces()
+	c.digCanals()
 	added := 0
 	adminReq := c.tech.BuildingReq["building_government_administration"]
 	for _, tag := range c.w.Order {

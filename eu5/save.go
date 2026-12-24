@@ -192,6 +192,7 @@ type Save struct {
 	Rivals         [][2]int64
 	Truces         []Truce
 	Organizations  []Organization
+	Canals         []Canal
 	// RoadInfo says what was found of the road network (for the log).
 	RoadInfo string
 	// Player is the EU5 id of the country the player played (-1 = none, e.g. observer).
@@ -504,6 +505,7 @@ func Load(b []byte, logf func(string, ...any)) (*Save, error) {
 	}
 	logf("Read %d subject relations, %d alliances, %d rivalries and %d truces.", len(s.Subjects), len(s.Alliances), len(s.Rivals), len(s.Truces))
 	s.readOrganizations(b, idx)
+	s.readCanals(b, idx)
 	s.readForces(b, idx)
 	s.readProvinceLevies(b, idx)
 	s.readCharacters(b, idx)

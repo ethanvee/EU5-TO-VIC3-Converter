@@ -138,6 +138,10 @@ var optionColumns = []optionColumn{
 			{"needs", "needs — imports of what industries lack; landlocked traders use a neighbour's ports (default)"},
 			{"off", "off — trade centers start empty; landlocked countries can't trade (V1.24)"},
 		}},
+		{Key: "Canals", Label: "Canals", Default: "eu5", Choices: []choice{
+			{"eu5", "eu5 — a Suez or Panama Canal dug in EU5 is there from the start (default)"},
+			{"vanilla", "vanilla — neither is there at the start, as in 1836 (V1.24)"},
+		}},
 		{Key: "Taxation", Label: "Taxation", Default: "eu5", Choices: []choice{
 			{"off", "off — tax law from EU5 laws and government (V1.24)"},
 			{"eu5", "eu5 — tax law from who paid EU5's taxes, tax level from how much they paid (default)"},

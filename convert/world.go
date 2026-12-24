@@ -26,6 +26,7 @@ type Options struct {
 	ColonyConversion    string  // fading (recent EU5 colonies assimilate and convert faster; default) | off (V1.24)
 	ArmySize            string  // eu5 (men, expected army size, manpower; levies as conscripts; default) | regiments (every EU5 regiment once, V1.24)
 	Sailors             string  // fleets (naval administrations for the crews each fleet needs, default) | vanilla (where they stood in 1836, V1.24)
+	Canals              string  // eu5 (a Suez or Panama Canal dug in EU5 is there from the start, default) | vanilla (never, V1.24)
 	Taxation            string  // eu5 (tax law and tax level from who paid EU5's taxes and how much, default) | off (law_map.txt votes, V1.24)
 	SocietalValues      string  // weighted (EU5 societal values vote by strength; farming law from serfdom leaning, nobles and peasants; trade and economic system from the free trade leaning, burghers and policies, default) | off (V1.24)
 	StartingTech        string  // vanilla (every settled country gets the technologies vanilla's tiers 1-5 start with, default) | off (V1.24)
@@ -195,6 +196,8 @@ type World struct {
 	Formables *Formables
 	// Empire is the Holy Roman Empire as a power bloc (nil = none)
 	Empire *Empire
+	// Canals are the global variables of the canals that stand from the start (Canals = eu5)
+	Canals []string
 	// Events: Victoria 3's historical events for this world (HistoricalEvents = adapted; nil = none)
 	Events *Events
 	// RankScale multiplies the prestige thresholds of the country ranks

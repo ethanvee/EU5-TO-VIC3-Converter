@@ -768,7 +768,15 @@ func (wr *writer) globalHistory() error {
 			wr.logf("Global history: kept %d of %d vanilla global setups (global variables and law-based setups for every country).", kept, kept+dropped)
 		}
 	}
-	return nil
+	if len(wr.w.Canals) == 0 {
+		return nil
+	}
+	// a canal that stands from the start is not surveyed or dug again
+	text := bom + "GLOBAL = {\n"
+	for _, v := range wr.w.Canals {
+		text += "\tset_global_variable = " + v + "\n"
+	}
+	return wr.write("common/history/global/01_eu5tovic3_canals.txt", text+"}\n")
 }
 
 var arableRe = regexp.MustCompile(`(arable_land\s*=\s*)(\d+)`)
