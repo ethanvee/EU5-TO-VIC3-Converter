@@ -418,6 +418,15 @@ CK3Cultures = closest
 #             have. (V1.24)
 FormableCountries = eu5
 
+# Truces: countries that made peace in EU5 not long ago can't go to war with
+# each other again at once.
+#   eu5 - (default) each pair starts with what is left of its EU5 truce: five
+#         years from the peace, up to ten more after a clear victory. Victoria
+#         3's own truces last five years, so longer ones end then. Countries
+#         that are still at war in the save start without one.
+#   off - nobody starts with a truce. (V1.24)
+Truces = eu5
+
 # The Holy Roman Empire.
 #   power_bloc - (default) it becomes a power bloc: the emperor leads it, all
 #                princes of the Empire are in it, whatever their number. It

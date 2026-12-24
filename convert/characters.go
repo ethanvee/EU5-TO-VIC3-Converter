@@ -392,8 +392,8 @@ func (c *converter) electedRulers() {
 	}
 }
 
-// buildRivalsAndTruces turns EU5 rivalries into rivalry pacts and EU5 truces into truces.
-func (c *converter) buildRivalsAndTruces() {
+// buildRivals turns EU5 rivalries into rivalry pacts.
+func (c *converter) buildRivals() {
 	ok := func(tag string) bool {
 		cc := c.w.Countries[tag]
 		return cc != nil && cc.Type != "decentralized"
@@ -429,7 +429,7 @@ func (c *converter) buildRivalsAndTruces() {
 		friends[[2]string{p.Second, p.First}] = true
 	}
 	seen := map[[2]string]bool{}
-	rivals, truces, dropped := 0, 0, 0
+	rivals, dropped := 0, 0
 	for _, r := range c.s.Rivals {
 		a, b := c.eu5ToTag[r[0]], c.eu5ToTag[r[1]]
 		if a == "" || b == "" || a == b || !ok(a) || !ok(b) || seen[[2]string{a, b}] {
@@ -446,20 +446,5 @@ func (c *converter) buildRivalsAndTruces() {
 		c.w.Pacts = append(c.w.Pacts, Pact{First: a, Second: b, Type: "rivalry"})
 		rivals++
 	}
-	sy, sm, sd := eu5.ParseDate(c.s.Date)
-	for _, t := range c.s.Truces {
-		a, b := c.eu5ToTag[t.A], c.eu5ToTag[t.B]
-		if a == "" || b == "" || a == b || !ok(a) || !ok(b) || seen[[2]string{"truce" + a, b}] || seen[[2]string{"truce" + b, a}] {
-			continue
-		}
-		ey, em, ed := eu5.ParseDate(t.End)
-		months := int(math.Round(float64((ey-sy)*365+(em-sm)*30+(ed-sd)) / 30.417))
-		if months <= 0 {
-			continue
-		}
-		seen[[2]string{"truce" + a, b}] = true
-		c.w.Pacts = append(c.w.Pacts, Pact{First: a, Second: b, Type: "truce", Months: months})
-		truces++
-	}
-	c.logf("Diplomacy: %d EU5 rivalries and %d truces carried over (%d rivalries dropped: Victoria 3 would break them at once, the rival being out of reach, of another country type (recognized / unrecognized / colonial) or an ally).", rivals, truces, dropped)
+	c.logf("Diplomacy: %d EU5 rivalries carried over (%d dropped: Victoria 3 would break them at once, the rival being out of reach, of another country type (recognized / unrecognized / colonial) or an ally).", rivals, dropped)
 }

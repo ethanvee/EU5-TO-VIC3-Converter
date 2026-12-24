@@ -117,6 +117,15 @@ func TestTransitRights(t *testing.T) {
 	if c.lands.through["INL"] != "ENG" || !c.reachesWorld(subKey{"LAND", "INL"}) {
 		t.Errorf("INL trades through %v", c.lands.through)
 	}
+	// a neighbour it made peace with only just is better than none
+	c = marketWorld()
+	c.w.Pacts = []Pact{{First: "ENG", Second: "INL", Type: "truce", Months: 60}}
+	if c = diplomats(c, "INL", "ENG"); c.lands != nil {
+		c.transitRights(trade)
+	}
+	if c.lands.through["INL"] != "ENG" {
+		t.Errorf("with a truce INL trades through %v", c.lands.through)
+	}
 	c.keepTransit(map[subKey]int{{"LAND", "INL"}: 2})
 	if len(c.w.Transit) != 1 || c.w.Transit[0].First != "ENG" || c.w.Transit[0].Second != "INL" {
 		t.Errorf("treaties %v", c.w.Transit)

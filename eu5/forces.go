@@ -1,7 +1,7 @@
 package eu5
 
 import (
-	"regexp"
+	"math"
 	"strconv"
 	"strings"
 
@@ -130,8 +130,21 @@ func (s *Save) readCharacters(b []byte, idx map[string]pdx.Span) {
 	})
 }
 
+// EU5's defines: a truce lasts TRUCE_YEARS and up to SCALED_TRUCE_YEARS more, at a
+// war score of 100.
+const (
+	truceMonths  = 5 * 12
+	scaledMonths = 10 * 12
+)
+
 // readCountryDiplomacy reads one country's entry of diplomacy_manager:
-// rivals_2 = { list = { { country = X } } } and relations = { X = { truce = ... } }.
+// rivals_2 = { list = { { country = X } } } and
+// relations = { X = { last_war = 1834.10.1 war_score = 41 } }.
+//
+// A save has no truces, only what they follow from: last_war is the day the two made
+// peace (checked in four saves against the days countries left the wars that are still
+// listed) and war_score how clearly the war was won. While they are at war the entry
+// names it (war = <id>), and there is no truce.
 func (s *Save) readCountryDiplomacy(id int64, n *pdx.Node) {
 	for _, r := range n.Get("rivals_2").Get("list").Kids() {
 		if r.IsBlock {
@@ -145,28 +158,23 @@ func (s *Save) readCountryDiplomacy(id int64, n *pdx.Node) {
 		if err != nil || !rel.IsBlock {
 			continue
 		}
-		tr := rel.Get("truce")
-		if tr == nil {
+		peace := rel.Str("last_war", "")
+		if peace == "" || rel.Get("war") != nil {
 			continue
 		}
-		end := ""
-		if !tr.IsBlock && dateRe.MatchString(strings.Trim(tr.Value, "\"")) {
-			end = strings.Trim(tr.Value, "\"")
-		} else if lw := strings.Trim(rel.Str("last_war", ""), "\""); lw != "" {
-			// EU5 defines: TRUCE_YEARS = 5 and SCALED_TRUCE_YEARS = 10 at 100 % war score
-			ws := rel.Float("war_score", 0)
-			if ws < 0 {
-				ws = -ws
-			}
-			end = addMonths(lw, 60+int(120*ws/100+0.5))
-		}
-		if end != "" {
+		score := math.Min(math.Abs(rel.Float("war_score", 0)), 100)
+		if end := addMonths(peace, truceMonths+int(math.Round(scaledMonths*score/100))); MonthsBetween(s.Date, end) > 0 {
 			s.Truces = append(s.Truces, Truce{A: id, B: t, End: end})
 		}
 	}
 }
 
-var dateRe = regexp.MustCompile(`^-?\d+\.\d+\.\d+$`)
+// MonthsBetween counts the months from one date to another, rounded.
+func MonthsBetween(from, to string) int {
+	y, m, d := ParseDate(from)
+	ey, em, ed := ParseDate(to)
+	return int(math.Round(float64((ey-y)*365+(em-m)*30+(ed-d)) / 30.417))
+}
 
 // ParseDate splits y.m.d (missing parts are 1).
 func ParseDate(d string) (y, m, day int) {

@@ -211,6 +211,10 @@ var optionColumns = []optionColumn{
 			{"eu5", "eu5 — cultures from EU5 count, so Bavarians and Saxons can form Germany (default)"},
 			{"vanilla", "vanilla — only for Victoria 3's own cultures (V1.24)"},
 		}},
+		{Key: "Truces", Label: "Truces", Default: "eu5", Choices: []choice{
+			{"eu5", "eu5 — countries that made peace not long ago start with a truce, up to five years (default)"},
+			{"off", "off — nobody starts with a truce (V1.24)"},
+		}},
 		{Key: "HolyRomanEmpire", Label: "Holy Roman Empire", Default: "power_bloc", Choices: []choice{
 			{"power_bloc", "power bloc — the emperor leads a power bloc of all princes; loose ties break in the first years (default)"},
 			{"off", "off — the princes start without ties to each other (V1.24)"},

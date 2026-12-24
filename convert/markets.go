@@ -295,7 +295,8 @@ func setMethod(n *pdx.Node, method string) {
 
 // transitRights finds a neighbour with ports for the landlocked markets that
 // traded in EU5: a friend if there is one, else the one with the longest
-// border. trade is what each country traded in EU5.
+// border, and one it made peace with only just if there is no other. trade is
+// what each country traded in EU5.
 func (c *converter) transitRights(trade map[string]float64) {
 	m := c.lands
 	if m == nil || c.opt.StartingTrade == "off" {
@@ -326,23 +327,25 @@ func (c *converter) transitRights(trade map[string]float64) {
 			border[o][n]++
 		}
 	}
-	friend, foe := map[[2]string]bool{}, map[[2]string]bool{}
+	const first = 1000000 // more than any border has provinces
+	liked, rival := map[[2]string]int{}, map[[2]string]bool{}
 	for _, p := range c.w.Pacts {
-		switch p.Type {
-		case "alliance", "friendship", "defensive_pact":
-			friend[[2]string{p.First, p.Second}], friend[[2]string{p.Second, p.First}] = true, true
-		case "rivalry", "truce":
-			foe[[2]string{p.First, p.Second}], foe[[2]string{p.Second, p.First}] = true, true
+		for _, k := range [][2]string{{p.First, p.Second}, {p.Second, p.First}} {
+			switch p.Type {
+			case "alliance", "friendship", "defensive_pact":
+				liked[k] += first
+			case "truce":
+				liked[k] -= first
+			case "rivalry":
+				rival[k] = true
+			}
 		}
 	}
 	for o, ns := range border {
 		best, score := "", 0
 		for _, n := range sortedKeys(ns) {
-			s := ns[n]
-			if friend[[2]string{o, n}] {
-				s += 1000
-			}
-			if s > score && !foe[[2]string{o, n}] && !c.closed(n) && c.techsOf(c.w.Countries[n])[treaties] {
+			s := ns[n] + liked[[2]string{o, n}]
+			if (best == "" || s > score) && !rival[[2]string{o, n}] && !c.closed(n) && c.techsOf(c.w.Countries[n])[treaties] {
 				best, score = n, s
 			}
 		}
