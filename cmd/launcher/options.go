@@ -199,6 +199,10 @@ var optionColumns = []optionColumn{
 			{"eu5", "eu5 — appointed or hereditary by EU5's exam and cabinet laws, else by the nobles' power (default)"},
 			{"votes", "votes — always by the votes and the nobles' power"},
 		}},
+		{Key: "Elections", Label: "Elections", Default: "eu5", Needs: &need{"SocietalValues", "weighted"}, Choices: []choice{
+			{"eu5", "eu5 — who elects a ruler in EU5 votes; kingdoms stay kingdoms, liberal ones get freer laws (default)"},
+			{"votes", "votes — a liberal leaning alone turns a kingdom into a parliamentary republic (V1.24)"},
+		}},
 		{Key: "RulingGroups", Label: "Ruling groups", Default: "estates", Choices: []choice{
 			{"off", "off — Victoria 3 forms the first government"},
 			{"estates", "estates — the strongest EU5 estates rule: nobles as landowners, clergy as devout and so on (default)"},

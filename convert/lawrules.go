@@ -198,8 +198,9 @@ func (c *converter) weightedLaw(cc *Country, gr *lawGroupRules, el map[string]bo
 		}
 	case "lawgroup_distribution_of_power":
 		// monarchies, theocracies and hordes: absolute rule gives autocracy;
-		// otherwise oligarchy where the crown holds under 40% of the country's
-		// power (estatepower.go), else autocracy. EU5's figurehead crown and
+		// otherwise oligarchy with a liberal leaning (elections.go) or where the
+		// crown holds under 40% of the country's power (estatepower.go), else
+		// autocracy. EU5's figurehead crown and
 		// nobles' electorate hardly weaken the crown in the game (measured:
 		// still 50-55% crown power), so they do not decide it on their own.
 		// Without EU5's files: the crown estate law (figurehead: oligarchy),
@@ -210,6 +211,9 @@ func (c *converter) weightedLaw(cc *Country, gr *lawGroupRules, el map[string]bo
 			return ""
 		}
 		if ec.Laws["crown_rights_laws"] != "absolute_rule_policy" {
+			if c.electionRules() && leansLiberal(ec) {
+				return c.firstAllowed(have, techs, "law_oligarchy")
+			}
 			if p := c.estatePowers(ec); p != nil {
 				if p["crown_estate"] < oligarchyCrown {
 					return c.firstAllowed(have, techs, "law_oligarchy")

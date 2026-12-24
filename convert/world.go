@@ -56,8 +56,10 @@ type Options struct {
 	// default) | unions (only from Restricted Worker Unions) |
 	// votes (law_map.txt). Bureaucrats: eu5 (EU5's cabinet
 	// and examination laws first; default) | votes (law_map.txt and the
-	// nobles' power only).
-	SlaveryLaw, WorkerLaws, Bureaucrats string
+	// nobles' power only). Elections: eu5 (countries that elect their ruler in
+	// EU5 vote, kingdoms stay kingdoms; default) | votes (a liberal leaning
+	// alone makes a parliamentary republic, V1.24).
+	SlaveryLaw, WorkerLaws, Bureaucrats, Elections string
 	// SlavePops: eu5 (EU5 slaves become slave pops where the country's law
 	// allows slavery; default) | free (they become free people).
 	SlavePops string

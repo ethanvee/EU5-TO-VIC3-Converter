@@ -247,7 +247,8 @@ Taxation = eu5
 #              Migration controls, closed borders from an inward leaning of
 #              60, none from an outward one. Monarchies: absolute rule gives
 #              autocracy; otherwise oligarchy where the crown holds under 40%
-#              of the country's power, else autocracy. Hereditary
+#              of the country's power (or with a liberal leaning, see
+#              Elections), else autocracy. Hereditary
 #              bureaucrats stay where the nobles hold 20%+ of the power;
 #              republics with a voting law get elected bureaucrats.
 #              Professional army where most men are regulars. Colonial laws
@@ -285,7 +286,7 @@ Taxation = eu5
 #              (Victoria 3's religious schools rule out serfdom).
 SocietalValues = weighted
 
-# Three laws of their own (only with SocietalValues = weighted).
+# Four laws of their own (only with SocietalValues = weighted).
 # SlaveryLaw:  slaves (default) = slavery is banned in countries where nobody
 #              is a slave in EU5. legacy = they get legacy slavery
 #              (landowners +25% political strength, influence -10%).
@@ -302,9 +303,20 @@ SocietalValues = weighted
 #              ones with Dynastic Administration or Nobles of the Robe;
 #              otherwise the votes and the nobles' power. votes = always the
 #              votes and the nobles' power.
+# Elections:   eu5 (default) = countries that elect their ruler in EU5
+#              (republics with terms of office, kingdoms with an elective
+#              succession) get a voting law and the democracy technology it
+#              needs. Without elections a kingdom stays a kingdom: a liberal
+#              or plutocratic leaning alone doesn't let its people vote, but
+#              a liberal one gives oligarchy instead of autocracy (unless the
+#              crown rules absolutely) and right of assembly. EU5 laws that
+#              give power to the commoners or a parliament still give a
+#              vote. votes = a liberal leaning alone makes a kingdom a
+#              parliamentary republic (V1.24).
 SlaveryLaw = slaves
 WorkerLaws = eu5
 Bureaucrats = eu5
+Elections = eu5
 
 # The slaves in your EU5 save.
 #   eu5  - they are slaves in Victoria 3 too, where the country's law allows

@@ -22,6 +22,7 @@ type lawRule struct {
 	gov, policies, reforms, privileges, values map[string]bool
 	oldWorldOnly, frontierOnly                 bool
 	religions, tags, cultures, notTags, notCul map[string]bool
+	onlyGov, elections                         map[string]bool // Elections = eu5 (elections.go)
 }
 
 type lawGroupRules struct {
@@ -74,7 +75,8 @@ func (c *converter) loadLawMap() map[string]*lawGroupRules {
 				reforms: set(l.ListOf("reforms")), privileges: set(l.ListOf("privileges")), values: set(l.ListOf("values")),
 				oldWorldOnly: l.Str("old_world_only", "") == "yes", frontierOnly: l.Str("frontier_only", "") == "yes",
 				religions: set(l.ListOf("religions")), tags: set(l.ListOf("tags")), cultures: set(l.ListOf("cultures")),
-				notTags: set(l.ListOf("not_tags")), notCul: set(l.ListOf("not_cultures"))})
+				notTags: set(l.ListOf("not_tags")), notCul: set(l.ListOf("not_cultures")),
+				onlyGov: set(l.ListOf("only_gov")), elections: set(l.ListOf("elections"))})
 		}
 		out[g.Key] = gr
 	}
@@ -234,6 +236,7 @@ func (c *converter) lawsByVote(cc *Country, lm map[string]*lawGroupRules, decent
 		intent = tradeIntent(ec, el)
 		techs = c.tradeTech(cc, el, techs)
 	}
+	byElections, elects := c.electionRules(), c.holdsElections(ec, lm)
 	oldWorld := cc.Type != "colonial" && (cc.Capital == "" || c.g.InRegion(cc.Capital, "geographic_region_old_world") || c.g.InRegion(cc.Capital, "old_world"))
 	frontier, coastal := false, false
 	for _, regs := range c.w.Regions {
@@ -285,13 +288,29 @@ func (c *converter) lawsByVote(cc *Country, lm map[string]*lawGroupRules, decent
 			if c.tech.Laws[r.law] == nil || !c.lawVisible(r, cc, oldWorld, frontier) {
 				continue
 			}
-			if s := r.score(ec.Government, el, vals, g, weighted); s > 0 {
+			v := vals
+			if byElections {
+				if len(r.onlyGov) > 0 && !r.onlyGov[ec.Government] {
+					continue
+				}
+				if !elects && ec.Government != "republic" && isVotingLaw(r.law) {
+					v = nil // values alone don't give the vote
+				}
+			}
+			s := r.score(ec.Government, el, v, g, weighted)
+			if elects && r.elections[ec.HeirSelection] {
+				s += 0.01 // its voting law, unless there are votes for another one
+			}
+			if s > 0 {
 				scored = append(scored, cand{r.law, s, c.tech.Laws[r.law].Progressiveness})
 			} else if !c.lawBlocked(r.law, have, techs) {
 				free = append(free, r.law)
 			}
 		}
 		sort.SliceStable(scored, func(i, j int) bool {
+			if vi, vj := isVotingLaw(scored[i].law), isVotingLaw(scored[j].law); elects && vi != vj {
+				return vi
+			}
 			if scored[i].score != scored[j].score {
 				return scored[i].score > scored[j].score
 			}

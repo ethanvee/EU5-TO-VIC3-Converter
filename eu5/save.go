@@ -66,6 +66,7 @@ type Country struct {
 	Accepted        []int
 	Tolerated       []int
 	Government      string
+	HeirSelection   string // how the next ruler is chosen (heir_selection): cognatic_primogeniture, republic_4_year_terms...
 	Laws            map[string]string
 	Owned           []int
 	Cores           []int
@@ -414,7 +415,7 @@ func Load(b []byte, logf func(string, ...any)) (*Save, error) {
 					c.Tolerated = append(c.Tolerated, atoi(a))
 				}
 				if g := n.Get("government"); g != nil {
-					c.Government = g.Str("type", "")
+					c.Government, c.HeirSelection = g.Str("type", ""), g.Str("heir_selection", "")
 					c.Ruler, c.Heir, c.Consort = atoi64(g.Str("ruler", "0")), atoi64(g.Str("heir", "0")), atoi64(g.Str("consort", "0"))
 					if il := g.Get("implemented_laws"); il != nil {
 						for _, law := range il.Children {

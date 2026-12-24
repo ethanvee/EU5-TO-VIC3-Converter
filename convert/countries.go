@@ -606,8 +606,8 @@ func (c *converter) setupCountries() {
 		if c.recognizedTag(tag, ec.ID) {
 			cc.Type = "recognized"
 		}
-		if ec.Government == "republic" && !c.techsOf(cc)["democracy"] {
-			// keep republics republics: grant the tech Victoria 3 requires for republican laws
+		if (ec.Government == "republic" || c.holdsElections(ec, lawMap)) && !c.techsOf(cc)["democracy"] {
+			// keep republics republics: grant the tech Victoria 3 requires for republican and voting laws
 			cc.ExtraTechs = append(cc.ExtraTechs, "democracy")
 		}
 		c.startingTech(cc)
@@ -625,6 +625,7 @@ func (c *converter) setupCountries() {
 	c.logf("Converted world has %d countries.", len(c.w.Countries))
 	c.logTaxation()
 	c.logSocietalValues()
+	c.logElections(lawMap)
 	c.logStartingTech()
 	c.logEstatePower()
 }

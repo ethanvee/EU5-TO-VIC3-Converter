@@ -8,6 +8,10 @@
 #	privileges = { ... }	EU5 estate privileges (in_game/common/estate_privileges)
 #	values = { ... }		EU5 societal value leanings. A societal value that leans 30 or more to one side gives that side's name:
 #							serfdom_vs_free_subjects = -60 is "serfdom", centralization_vs_decentralization = 85 is "decentralization".
+#	elections = { ... }		EU5 successions (in_game/common/heir_selections) by which people elect their ruler. With Elections = eu5 a
+#							country with one gets a voting law before any other: the one that lists it, unless the other votes are for
+#							another voting law. Without elections, values don't vote for the voting laws, except in republics.
+#	only_gov = { ... }		With Elections = eu5, the EU5 government types the law is for.
 #	old_world_only = yes	The law is only for countries with their capital in the old world that aren't colonies, as the game wants for
 #							peasant proprietorship.
 # What the game's is_visible and can_enact ask for, so Vic3 doesn't swap the law out at game start:
@@ -48,7 +52,8 @@ lawgroup_governance_principles = {
 	law_presidential_republic = { # needs democracy, which EU5 republics get when converted.
 		gov = { republic }
 	}
-	law_parliamentary_republic = {
+	law_parliamentary_republic = { # needs democracy
+		only_gov = { republic } # a kingdom that leans to liberalism stays a kingdom
 		policies = { frequent_elections }
 		values = { liberalism }
 	}
@@ -56,6 +61,8 @@ lawgroup_governance_principles = {
 }
 
 lawgroup_distribution_of_power = {
+	# Republics that elect a ruler for life from the ruling minority (oligarchic_elective and the like) are oligarchies here too, so
+	# those successions are not listed as elections.
 	law_autocracy = {
 		gov = { monarchy theocracy steppe_horde }
 		policies = { dop_favor_the_ruler absolute_rulership absolute_presidential_power_policy authoritarianism_policy yassa_decree_policy }
@@ -74,11 +81,13 @@ lawgroup_distribution_of_power = {
 	law_landed_voting = { # needs democracy
 		policies = { landholders dop_law_english_parliament }
 		reforms = { magna_carta_reform veche_republic }
+		elections = { elective_succession dynastic_elective_succession } # the nobles elect the king
 	}
 	law_wealth_voting = { # needs democracy
 		policies = { citizenry dop_favor_the_commoners }
 		reforms = { compagna_communis }
 		values = { plutocracy }
+		elections = { republic_4_year_terms republic_2_year_terms }
 	}
 	law_census_voting = { # needs democracy
 		policies = { frequent_elections }

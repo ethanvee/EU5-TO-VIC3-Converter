@@ -232,6 +232,7 @@ func main() {
 		SlavePops:         strings.ToLower(get("", "SlavePops", "eu5")),
 		WorkerLaws:        strings.ToLower(get("", "WorkerLaws", "eu5")),
 		Bureaucrats:       strings.ToLower(get("", "Bureaucrats", "eu5")),
+		Elections:         strings.ToLower(get("", "Elections", "eu5")),
 		Unclothed:         unclothed,
 		Cultures:          strings.ToLower(get("", "Cultures", "eu5")), CityNames: strings.ToLower(get("", "CityNames", "owner")),
 		TabooSource: tabooMode, Taboos: taboos, AcceptedCultures: strings.ToLower(get("", "AcceptedCultures", "all")),
