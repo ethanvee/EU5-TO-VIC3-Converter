@@ -170,6 +170,19 @@ func TestCivilWar(t *testing.T) {
 	if f := warFlags("eu5flag_USA"); strings.Count(f, "parent = \"eu5flag_USA\"") != 2 || !balanced(f) {
 		t.Errorf("flags %s", f)
 	}
+
+	// the compromise only where people vote: it gives votes itself
+	const debate = "add_journal_entry = { type = je_acw_countdown }"
+	for law, want := range map[string]string{
+		"law_oligarchy":     debate,
+		"law_autocracy":     debate,
+		"law_landed_voting": debate + " add_modifier = { name = missouri_compromise years = 50 is_decaying = yes }",
+	} {
+		cc.Laws = []string{"law_presidential_republic", law}
+		if got := squeeze(warStart(cc)); got != want {
+			t.Errorf("%s starts with %s, want %s", law, got, want)
+		}
+	}
 }
 
 const (

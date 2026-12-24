@@ -40,6 +40,9 @@ func (c *converter) holdsElections(ec *eu5.Country, lm map[string]*lawGroupRules
 
 func isVotingLaw(law string) bool { return slices.Contains(votingLaws, law) }
 
+// Votes tells whether citizens vote under these laws.
+func Votes(laws []string) bool { return slices.ContainsFunc(laws, isVotingLaw) }
+
 // leansLiberal: 30 or more to liberalism.
 func leansLiberal(ec *eu5.Country) bool {
 	v := ec.Values["absolutism_vs_liberalism"]

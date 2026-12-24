@@ -95,9 +95,18 @@ func warDefinition(def *pdx.Node, cc *convert.Country, w *convert.CivilWar) *pdx
 	return n
 }
 
-// warStart starts the slavery debate in the country's history.
-const warStart = "\t\tadd_journal_entry = { type = je_acw_countdown }\n" +
-	"\t\tadd_modifier = {\n\t\t\tname = missouri_compromise\n\t\t\tyears = 50\n\t\t\tis_decaying = yes\n\t\t}\n"
+// warStart starts the slavery debate in the country's history. The compromise
+// gives landowners and farmers extra votes. Where nobody votes, they would be the
+// only voters and make a democracy of an oligarchy, so the game takes the
+// compromise away with the elections (cleanup_voting_strength_modifiers), and
+// such a country starts without it.
+func warStart(cc *convert.Country) string {
+	s := "\t\tadd_journal_entry = { type = je_acw_countdown }\n"
+	if convert.Votes(cc.Laws) {
+		s += "\t\tadd_modifier = {\n\t\t\tname = missouri_compromise\n\t\t\tyears = 50\n\t\t\tis_decaying = yes\n\t\t}\n"
+	}
+	return s
+}
 
 // warFlags are the flags of the two sides: bars with the country's own flag in
 // the corner.

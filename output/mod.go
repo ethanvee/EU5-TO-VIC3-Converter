@@ -228,7 +228,7 @@ func (wr *writer) countryHistory() error {
 		}
 		if ev := wr.w.Events; ev != nil {
 			if ev.CivilWar != nil && ev.CivilWar.Country == tag {
-				c.WriteString(warStart)
+				c.WriteString(warStart(cc))
 			}
 			if ev.Destiny != nil && ev.Destiny.Country == tag {
 				c.WriteString(destinyStart)

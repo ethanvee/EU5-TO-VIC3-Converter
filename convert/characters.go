@@ -371,7 +371,7 @@ func (c *converter) buildCharacters() {
 // republic whose people vote. Without a voting law a republic is a dictatorship.
 func electsRuler(laws []string) bool {
 	has := func(l string) bool { return slices.Contains(laws, l) }
-	return (has("law_presidential_republic") || has("law_parliamentary_republic")) && slices.ContainsFunc(votingLaws, has)
+	return (has("law_presidential_republic") || has("law_parliamentary_republic")) && Votes(laws)
 }
 
 // electedRulers lets an elected ruler lead the country's strongest ruling
