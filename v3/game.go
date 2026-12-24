@@ -54,6 +54,7 @@ type Game struct {
 	Buildings       []Building
 	Cultures        map[string]string // culture -> default religion
 	CultureHeritage map[string]string
+	HeritageGroup   map[string]string // heritage -> its group, like heritage_group_european
 	CultureNodes    map[string]*pdx.Node
 	StrategicOf     map[string]string // state -> strategic region
 	RankFiles       map[string]string // file name -> text of common/country_ranks
@@ -107,7 +108,7 @@ func Load(install string, logf func(string, ...any)) (*Game, error) {
 	}
 	g := &Game{Dir: dir, States: map[string]*State{}, ProvinceState: map[string]string{}, Countries: map[string]*CountryDef{},
 		CountryFileTags: map[string][]string{}, VanillaOwner: map[string]string{}, VanillaHomes: map[string][]string{},
-		Cultures: map[string]string{}, CultureHeritage: map[string]string{}, CultureNodes: map[string]*pdx.Node{}, Religions: map[string]*pdx.Node{},
+		Cultures: map[string]string{}, CultureHeritage: map[string]string{}, HeritageGroup: map[string]string{}, CultureNodes: map[string]*pdx.Node{}, Religions: map[string]*pdx.Node{},
 		HistoryFiles: map[string][]string{}, Regions: map[string]map[string]bool{}, StrategicOf: map[string]string{}}
 	common := filepath.Join(dir, "common")
 	g.RankFiles = map[string]string{}
@@ -158,6 +159,13 @@ func Load(install string, logf func(string, ...any)) (*Game, error) {
 				g.Cultures[n.Key] = n.Str("religion", "")
 				g.CultureHeritage[n.Key] = n.Str("heritage", "")
 				g.CultureNodes[n.Key] = n
+			}
+		}
+	})
+	eachFile(filepath.Join(common, "discrimination_traits"), func(f string, ns []*pdx.Node) {
+		for _, n := range ns {
+			if n.IsBlock && strings.HasPrefix(n.Key, "heritage_") {
+				g.HeritageGroup[n.Key] = n.Str("trait_group", "")
 			}
 		}
 	})

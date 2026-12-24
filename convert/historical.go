@@ -38,6 +38,11 @@ import (
 //     Chinese. Missionaries come from any Christian great power, with the faith
 //     most Christian countries have. Their cult grows on unrest, and on
 //     droughts, floods and epidemics that get no relief.
+//   - Turtle Island, the union of the Native nations of North America: only for
+//     countries whose main culture is Native American. The normal game asks for
+//     any such primary culture, and EU5's accepted cultures are primary cultures
+//     too. In two test games a Korean and a Dutch colony became Turtle Island,
+//     and the Korean one annexed a French colony without a war.
 //
 // The output package makes the changes in copies of the installed game's files.
 //
@@ -51,6 +56,7 @@ type Events struct {
 	CivilWar     *CivilWar
 	OpiumWars    *OpiumWars
 	Heaven       *HeavenlyKingdom
+	Native       *NativeNations
 }
 
 // Unification is a nation that several countries could unite.
@@ -97,6 +103,12 @@ type HeavenlyKingdom struct {
 	Court   string // the culture of its rulers, in the place of the Manchu
 	Faith   string // of most of its people, in the place of Confucianism
 	Mission string // of the missionaries and the rebels, in the place of Protestantism
+}
+
+// NativeNations are the countries that can unite into Turtle Island: those with
+// only Native American primary cultures, and these.
+type NativeNations struct {
+	Mixed []string // the main culture is Native American, but others are primary cultures as well
 }
 
 // eventTags are the tags of countries that only events create. No converted
@@ -197,9 +209,10 @@ func (c *converter) historicalEvents() {
 	note("the Opium Wars", why, ev.OpiumWars != nil)
 	ev.Heaven, why = c.heavenlyKingdom(ev.Kin)
 	note("the Heavenly Kingdom", why, ev.Heaven != nil)
-	if len(on) > 0 {
-		c.w.Events = ev
-	}
+	var unite bool
+	ev.Native, why, unite = c.nativeNations()
+	note("Turtle Island", why, unite)
+	c.w.Events = ev
 	c.logf("HistoricalEvents = adapted: %s. Without suitable countries: %s.", listOr(on, "none"), listOr(off, "none"))
 }
 
@@ -428,6 +441,57 @@ func (c *converter) heavenlyKingdom(kin map[string][]string) (*HeavenlyKingdom, 
 	}
 	h := &HeavenlyKingdom{Country: tag, Court: cc.Cultures[0], Faith: most(own), Mission: most(faiths)}
 	return h, fmt.Sprintf("%s (%s) takes China's part, its people are mostly %s; the missionaries are %s", cc.Name, tag, h.Faith, h.Mission)
+}
+
+// nativeAmerican is the group of heritages of the peoples of the Americas before
+// Europe came.
+const nativeAmerican = "heritage_group_indigenous_american"
+
+// nativeNations finds the countries that can unite into Turtle Island, and says
+// whether there are any in North America. A country's main culture comes first.
+func (c *converter) nativeNations() (n *NativeNations, why string, unite bool) {
+	native := func(cu string) bool { return c.g.HeritageGroup[c.g.CultureHeritage[cu]] == nativeAmerican }
+	over, people := c.overlords(), c.countryPeople()
+	n = &NativeNations{}
+	var can, others []string
+	for _, tag := range sortedKeys(c.w.Countries) {
+		cc := c.w.Countries[tag]
+		if people[tag] == 0 || !slices.ContainsFunc(cc.Cultures, native) {
+			continue
+		}
+		main := native(cc.Cultures[0])
+		if main && slices.ContainsFunc(cc.Cultures, func(cu string) bool { return !native(cu) }) {
+			n.Mixed = append(n.Mixed, tag)
+		}
+		if cc.Type == "decentralized" || c.continentOf[cc.Capital] != "north_america" {
+			continue
+		}
+		if !main {
+			others = append(others, tag)
+		} else if over[tag] == "" {
+			can = append(can, tag)
+		}
+	}
+	names := func(tags []string) string {
+		sort.SliceStable(tags, func(i, j int) bool { return people[tags[i]] > people[tags[j]] })
+		var l []string
+		for i, t := range tags {
+			if i == 5 {
+				l = append(l, fmt.Sprintf("%d more", len(tags)-i))
+				break
+			}
+			l = append(l, fmt.Sprintf("%s (%s)", c.w.Countries[t].Name, t))
+		}
+		return strings.Join(l, ", ")
+	}
+	why = "no independent Native nation in North America"
+	if len(can) > 0 {
+		why = "the Native nations can unite it: " + names(can)
+	}
+	if len(others) > 0 {
+		why += "; not for countries with another main culture that accept a Native one: " + names(others)
+	}
+	return n, why, len(can) > 0
 }
 
 // religionHeritage is the group of religions a religion belongs to.

@@ -268,6 +268,9 @@ func (wr *writer) historicalEvents() error {
 	if h := ev.Heaven; h != nil && !chain("the Heavenly Kingdom", func(e *eventFiles) { e.heavenlyKingdom(h) }) {
 		ev.Heaven = nil
 	}
+	if ev.Native != nil && !chain("Turtle Island", func(e *eventFiles) { e.turtleIsland() }) {
+		ev.Native = nil
+	}
 	for _, rel := range all.changed() {
 		t := all.text[rel]
 		if all.crlf[rel] {
@@ -279,6 +282,11 @@ func (wr *writer) historicalEvents() error {
 	}
 	if ev.Heaven != nil {
 		if err := wr.write(hardTimesFile, bom+hardTimesTrigger); err != nil {
+			return err
+		}
+	}
+	if ev.Native != nil {
+		if err := wr.write(nativeFile, bom+nativeTriggers(ev.Native)); err != nil {
 			return err
 		}
 	}

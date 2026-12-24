@@ -470,7 +470,8 @@ Truces = eu5
 HolyRomanEmpire = power_bloc
 
 # Historical events of Victoria 3: the unifications of Germany and Italy, the
-# American Civil War, the Opium Wars and the Heavenly Kingdom (Taiping rebellion).
+# American Civil War, the Opium Wars, the Heavenly Kingdom (Taiping rebellion)
+# and Turtle Island (the union of the Native nations of North America).
 #   adapted - (default) they can happen where the converted world has suitable
 #             countries for them; the log says for each one which.
 #             Unifications: cultures from EU5 count as the Victoria 3 culture
@@ -488,6 +489,9 @@ HolyRomanEmpire = power_bloc
 #             to the game. The Heavenly Kingdom grows on unrest in China's own
 #             states, and on droughts, floods and epidemics there without
 #             Emergency Relief.
+#             Turtle Island: only for countries whose main culture is Native
+#             American, not for colonies that accept such a culture. Colonies of
+#             other countries can't be annexed by it.
 #   vanilla - as in the normal game, where most of them need the countries and
 #             cultures of 1836 and so never start. (V1.24)
 HistoricalEvents = adapted
